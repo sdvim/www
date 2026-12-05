@@ -11,13 +11,12 @@
     "lint": "exec prettier . --write"
   },
   "dependencies": {
-    "@astrojs/check": "^0.8.0",
-    "astro": "^4.11.5",
-    "astro-default-layout": "^2.0.2",
-    "typescript": "^5.5.3"
+    "@astrojs/check": "^0.9.12",
+    "astro": "^7.4.14",
+    "typescript": "^6.0.3"
   },
   "devDependencies": {
-    "prettier": "^3.3.2",
-    "prettier-plugin-astro": "^0.14.0"
+    "prettier": "^3.10.2",
+    "prettier-plugin-astro": "^1.1.2"
   }
 }
