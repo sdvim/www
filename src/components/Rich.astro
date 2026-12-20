@@ -1,0 +1,13 @@
+---
+import type { Rich } from "../data/projects";
+
+interface Props {
+  parts: Rich;
+}
+
+const { parts } = Astro.props;
+---
+
+{parts.map((part) =>
+  typeof part === "string" ? part : <a href={part.href}>{part.text}</a>,
+)}

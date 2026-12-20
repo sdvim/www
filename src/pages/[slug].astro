@@ -1,0 +1,274 @@
+---
+import Base from "../layouts/Base.astro";
+import Rich from "../components/Rich.astro";
+import renders from "../data/renders.json";
+import { diagrams, icons } from "../lib/svgs";
+import {
+  overviewLabels,
+  plainText,
+  projects,
+  type Project,
+} from "../data/projects";
+
+type Rendition = { src: string; width: number; height: number };
+
+export function getStaticPaths() {
+  return projects.map((project) => ({
+    params: { slug: project.slug },
+    props: { project },
+  }));
+}
+
+interface Props {
+  project: Project;
+}
+
+const { project: p } = Astro.props;
+const title = `Steve at ${p.company}: ${p.project}`;
+const [small, large] = (
+  renders as unknown as Record<string, [Rendition, Rendition]>
+)[p.slug]!;
+const ratio = +(small.width / small.height).toFixed(3);
+const px = (height: number) => `${Math.round(height * ratio)}px`;
+const sizes = `(min-width:900px) min(100vw - 646px, ${px(560)}), min(100vw - 44px, ${px(180)})`;
+---
+
+<Base title={title} description={plainText(p.blurbs[0])}>
+  <main>
+    <h1>{title}</h1>
+    <div class="m s">
+      <div class="h" style={`--r:${ratio};view-transition-name:v-${p.slug}`}>
+        <Fragment set:html={diagrams[p.slug]} />
+        <img
+          src={small.src}
+          srcset={`${small.src} ${small.width}w,${large.src} ${large.width}w`}
+          sizes={sizes}
+          width={small.width}
+          height={small.height}
+          alt={p.alt}
+          decoding="async"
+          onload="this.parentNode.classList.add('l')"
+        />
+      </div>
+    </div>
+    {p.blurbs.map((blurb) => (
+      <p>
+        <Rich parts={blurb} />
+      </p>
+    ))}
+    {p.press.length > 0 && (
+      <p class="x">
+        Press:{" "}
+        {p.press.map((link, i) => (
+          <>
+            {i > 0 && ", "}
+            <a href={link.href}>{link.text}</a>
+          </>
+        ))}
+      </p>
+    )}
+    <hr />
+    <dl>
+      {overviewLabels.map((label) => (
+        <div>
+          <dt>{label}</dt>
+          <dd>{p.overview[label]}</dd>
+        </div>
+      ))}
+    </dl>
+  </main>
+  <nav>
+    <a
+      href="/"
+      aria-label="Home"
+      class="H"
+      set:html={
+        icons["home-phone"] + icons["home-laptop"] + icons["home-monitor"]
+      }
+    />
+    <div>
+      {projects.map((q) => (
+        <a
+          href={`/${q.slug}`}
+          aria-label={`${q.company} ${q.project}`}
+          aria-current={q === p ? "page" : null}
+          set:html={icons[q.icon]}
+        />
+      ))}
+    </div>
+    {p.hasCommentary ? (
+      <button aria-label="Commentary">
+        <img src="/head.webp" alt="" width="26" height="26" />
+        <span class="c" />
+      </button>
+    ) : (
+      <img src="/head.webp" alt="" width="26" height="26" />
+    )}
+  </nav>
+</Base>
+
+<style is:global>
+  .s {
+    height: 184px;
+    display: grid;
+    place-items: center;
+  }
+  .h {
+    width: min(100%, calc(180px * var(--r)));
+    aspect-ratio: var(--r);
+    display: grid;
+  }
+  .h > * {
+    grid-area: 1/1;
+    transition: opacity 0.3s;
+  }
+  img {
+    display: block;
+  }
+  .h img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+  }
+  .l img {
+    opacity: 1;
+  }
+  .l svg {
+    opacity: 0;
+  }
+  .x {
+    font-size: 12.5px;
+    line-height: 19px;
+    color: rgb(var(--f) / 0.44);
+  }
+  hr {
+    border: 0;
+    height: 1px;
+    background: rgb(var(--f) / 0.09);
+    margin: 2px 0;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 11px 16px;
+  }
+  dl div {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  dt {
+    font-size: 12.5px;
+    line-height: 19px;
+    color: rgb(var(--f) / 0.44);
+    font-variant-numeric: tabular-nums;
+  }
+  dd {
+    font-size: 13.5px;
+    line-height: 20px;
+    font-weight: 500;
+  }
+  nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 6px;
+  }
+  nav div {
+    display: flex;
+    gap: 20px;
+  }
+  nav a,
+  button {
+    position: relative;
+    display: block;
+  }
+  nav a::after,
+  button::after {
+    content: "";
+    position: absolute;
+    inset: -11px;
+  }
+  nav svg {
+    width: 22px;
+    height: 22px;
+  }
+  [aria-current] {
+    --highlight: var(--a);
+  }
+  .H svg:not(:first-child) {
+    display: none;
+  }
+  @media (min-width: 600px) {
+    .H svg:first-child {
+      display: none;
+    }
+    .H svg:nth-child(2) {
+      display: block;
+    }
+  }
+  @media (min-width: 1800px) {
+    .H svg:nth-child(2) {
+      display: none;
+    }
+    .H svg:last-child {
+      display: block;
+    }
+  }
+  button {
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .c {
+    position: absolute;
+    width: 14.56px;
+    aspect-ratio: 96/67;
+    right: -7.28px;
+    top: -4.95px;
+    background: url(/thought.webp) 100% 0/500% 100% no-repeat;
+    transition: background-position-x 0.32s steps(4) 0.4s;
+  }
+  @starting-style {
+    .c {
+      background-position-x: 0;
+    }
+  }
+  [aria-expanded="true"] .c {
+    background-position-x: 0;
+    transition-delay: 0s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .c {
+      transition: none;
+    }
+  }
+  @media (min-width: 900px) {
+    .s {
+      height: auto;
+    }
+    .h {
+      width: min(100%, calc(560px * var(--r)));
+    }
+    .h svg * {
+      vector-effect: non-scaling-stroke;
+    }
+    .x {
+      font-size: 13px;
+      line-height: 20px;
+    }
+    hr {
+      margin: 4px 0;
+    }
+    dd {
+      font-size: 14px;
+    }
+    nav {
+      padding: 0;
+    }
+    nav div {
+      gap: 26px;
+    }
+  }
+</style>

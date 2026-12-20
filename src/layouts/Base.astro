@@ -1,0 +1,133 @@
+---
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta
+      name="theme-color"
+      content="#FFFFFF"
+      media="(prefers-color-scheme:light)"
+    />
+    <meta
+      name="theme-color"
+      content="#0E0E10"
+      media="(prefers-color-scheme:dark)"
+    />
+    <title>{title}</title>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
+
+<style is:global>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  :root {
+    color-scheme: light dark;
+    --a: #1e3a5f;
+    --l: #46546a;
+    --f: 0 0 0;
+    background: #fff;
+    color: #000;
+    font:
+      13px/19.5px system-ui,
+      -apple-system,
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --a: #7da3d8;
+      --l: #b0bcce;
+      --f: 255 255 255;
+      background: #0e0e10;
+      color: #fff;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+      navigation: auto;
+    }
+  }
+  body {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 16px 22px 14px;
+  }
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  h1 {
+    font-size: 15px;
+    line-height: 22px;
+  }
+  p {
+    color: rgb(var(--f) / 0.6);
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  p a {
+    color: var(--l);
+    white-space: nowrap;
+  }
+  a:hover,
+  a:focus-visible {
+    text-decoration: underline;
+  }
+  :focus-visible {
+    outline: 2px solid var(--a);
+    outline-offset: 2px;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .m {
+    --highlight: var(--a);
+  }
+  @media (min-width: 900px) {
+    body {
+      padding: 36px 56px 26px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 470px 1fr;
+      grid-template-rows: repeat(6, auto) 1fr;
+      gap: 13px 64px;
+    }
+    h1 {
+      font-size: 15.5px;
+      line-height: 24px;
+      margin-bottom: 10px;
+    }
+    p {
+      font-size: 14.5px;
+      line-height: 23px;
+    }
+    .m {
+      grid-area: 1/2/-1;
+    }
+  }
+</style>

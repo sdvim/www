@@ -1,0 +1,64 @@
+---
+import Base from "../layouts/Base.astro";
+import Rich from "../components/Rich.astro";
+import { homeBlurb, plainText, projects, socials } from "../data/projects";
+import { diagrams } from "../lib/svgs";
+---
+
+<Base title="Steve Della Valentina" description={plainText(homeBlurb)}>
+  <main>
+    <h1>Steve Della Valentina</h1>
+    <p>
+      <Rich parts={homeBlurb} />
+    </p>
+    <p>Updated December 2026.</p>
+    <div class="m g">
+      {projects.map((p) => (
+        <a
+          href={`/${p.slug}`}
+          aria-label={`${p.company} ${p.project}`}
+          style={`view-transition-name:v-${p.slug}`}
+          set:html={diagrams[p.slug]}
+        />
+      ))}
+    </div>
+  </main>
+  <footer>
+    {socials.map((s) => (
+      <a href={s.href}>{s.text}</a>
+    ))}
+  </footer>
+</Base>
+
+<style is:global>
+  .g {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 26px 18px;
+    margin: auto 0;
+  }
+  .g a {
+    aspect-ratio: 104/124;
+  }
+  footer {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13.5px;
+  }
+  @media (max-width: 899.9px) {
+    p {
+      font-size: 14px;
+      line-height: 22px;
+    }
+  }
+  @media (min-width: 900px) {
+    .g {
+      grid-template-columns: repeat(3, minmax(0, 190px));
+      gap: 34px 40px;
+      place-self: center;
+    }
+    .g a {
+      aspect-ratio: 190/215;
+    }
+  }
+</style>

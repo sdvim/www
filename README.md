@@ -1,47 +1,23 @@
-# Astro Starter Kit: Minimal
+# stevedv.com
 
-```sh
-npm create astro@latest -- --template minimal
-```
+Steve Della Valentina's portfolio: a home page and one page per project, built with Astro as static HTML and deployed by Cloudflare Pages.
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/withastro/astro/tree/latest/examples/minimal)
-[![Open with CodeSandbox](https://assets.codesandbox.io/github/button-edit-lime.svg)](https://codesandbox.io/p/sandbox/github/withastro/astro/tree/latest/examples/minimal)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/withastro/astro?devcontainer_path=.devcontainer/minimal/devcontainer.json)
+## The 14 kB rule
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+Every page is complete in one response. The HTML document carries all of its CSS, SVG and JS inline and must be at most 14,000 bytes after gzip. Only images (`/renders/*`, `/head.webp`, `/thought.webp`) and favicons load afterwards.
 
-## 🚀 Project Structure
+`pnpm build` runs `astro check`, `astro build`, then `scripts/check-budget.mjs`. The check gzips every `dist/**/*.html` at level 9, prints raw, gzip and brotli sizes, and exits 1 if a page is over budget or links an external stylesheet or script. A breach fails the Cloudflare deploy.
 
-Inside of your Astro project, you'll see the following folders and files:
+## Commands
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
+| Command        | Action                                      |
+| -------------- | ------------------------------------------- |
+| `pnpm install` | Install dependencies                        |
+| `pnpm dev`     | Start the dev server                        |
+| `pnpm build`   | Type-check, build to `dist/`, check budgets |
+| `pnpm preview` | Serve `dist/`                               |
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+## Content and assets
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+- Copy and overview data: `src/data/projects.ts`. Pages are generated from it.
+- `scripts/sync-assets.sh` pulls diagrams, icons, renders and `src/data/renders.json` from the hardware-renders repo into `src/assets/`, `public/` and `src/data/`.

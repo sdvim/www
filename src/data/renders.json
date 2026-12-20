@@ -1,0 +1,83 @@
+{
+  "courtyard-app": [
+    {
+      "src": "/renders/courtyard-app-800.webp",
+      "width": 461,
+      "height": 800
+    },
+    {
+      "src": "/renders/courtyard-app-1600.webp",
+      "width": 923,
+      "height": 1600
+    }
+  ],
+  "courtyard-slab": [
+    {
+      "src": "/renders/courtyard-slab-800.webp",
+      "width": 476,
+      "height": 800
+    },
+    {
+      "src": "/renders/courtyard-slab-1600.webp",
+      "width": 952,
+      "height": 1600
+    }
+  ],
+  "national-2026": [
+    {
+      "src": "/renders/national-2026-800.webp",
+      "width": 800,
+      "height": 745
+    },
+    {
+      "src": "/renders/national-2026-1600.webp",
+      "width": 1462,
+      "height": 1362
+    }
+  ],
+  "light-stage": [
+    {
+      "src": "/renders/light-stage-800.webp",
+      "width": 800,
+      "height": 584
+    },
+    {
+      "src": "/renders/light-stage-1600.webp",
+      "width": 1600,
+      "height": 1168
+    }
+  ],
+  "nest-hub-aqi": [
+    {
+      "src": "/renders/nest-hub-aqi-800.webp",
+      "width": 800,
+      "height": 535
+    },
+    {
+      "src": "/renders/nest-hub-aqi-1600.webp",
+      "width": 1600,
+      "height": 1070
+    }
+  ],
+  "gem": [
+    {
+      "src": "/renders/gem-800.webp",
+      "width": 800,
+      "height": 248
+    },
+    {
+      "src": "/renders/gem-1600.webp",
+      "width": 1600,
+      "height": 495
+    }
+  ],
+  "gem-transition": {
+    "src": "/renders/gem-transition.webp",
+    "width": 1920,
+    "height": 960,
+    "cols": 4,
+    "rows": 4,
+    "frames": 16,
+    "transparent": false
+  }
+}
