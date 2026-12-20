@@ -1,5 +1,6 @@
 export type Link = { text: string; href?: string };
 export type Rich = (string | Link)[];
+export type Message = { from: "visitor" | "steve"; text: string };
 
 export const plainText = (rich: Rich) =>
   rich.map((part) => (typeof part === "string" ? part : part.text)).join("");
@@ -24,7 +25,7 @@ export type Project = {
   blurbs: [Rich, Rich];
   press: Link[];
   overview: Record<(typeof overviewLabels)[number], string>;
-  hasCommentary: boolean;
+  thread: Message[];
 };
 
 export const homeBlurb: Rich = [
@@ -80,7 +81,7 @@ export const projects: Project[] = [
       Title: "Design Engineer",
       Role: "Strategic direction",
     },
-    hasCommentary: false,
+    thread: [],
   },
   {
     slug: "courtyard-slab",
@@ -111,7 +112,7 @@ export const projects: Project[] = [
       Title: "Design Engineer",
       Role: "Collaborative craft",
     },
-    hasCommentary: false,
+    thread: [],
   },
   {
     slug: "national-2026",
@@ -142,7 +143,7 @@ export const projects: Project[] = [
       Title: "Design Engineer",
       Role: "End-to-end owner",
     },
-    hasCommentary: false,
+    thread: [],
   },
   {
     slug: "light-stage",
@@ -173,7 +174,7 @@ export const projects: Project[] = [
       Title: "UX Engineer",
       Role: "Collaborative build",
     },
-    hasCommentary: false,
+    thread: [],
   },
   {
     slug: "nest-hub-aqi",
@@ -204,7 +205,7 @@ export const projects: Project[] = [
       Title: "UX Engineer",
       Role: "Scoped execution",
     },
-    hasCommentary: false,
+    thread: [],
   },
   {
     slug: "gem",
@@ -235,6 +236,13 @@ export const projects: Project[] = [
       Title: "UX Engineer",
       Role: "Directed exploration",
     },
-    hasCommentary: true,
+    thread: [
+      { from: "visitor", text: "What was this for?" },
+      { from: "steve", text: "We honestly never knew." },
+      {
+        from: "steve",
+        text: "It was fun to make but it really had no direction.",
+      },
+    ],
   },
 ];

@@ -58,20 +58,67 @@ for slug src in $heroes; do
   done
 done
 
-cp $hr/essential-gem/renders/final/transition_crossfade_spritesheet.webp $www/public/renders/gem-transition.webp
+gem=$hr/essential-gem
+turn=$gem/out/transition
+cp $gem/renders/final/transition_crossfade_spritesheet.webp $www/public/renders/gem-transition.webp
 sheet=$www/public/renders/gem-transition.webp
+
+fades=($(node -e '
+  const ease = (t) => ((t = Math.min(Math.max(t, 0), 1)), t * t * (3 - 2 * t));
+  for (let i = 0; i < 16; i++) console.log(ease((i - 2) / 6), 1 - ease((i - 5) / 5), 1 - ease((i - 4) / 9));
+'))
+cells=()
+for i in {0..15}; do
+  n=${(l:2::0:)i}
+  for layer in y k; do
+    sed -e 's/#000000/#FFFFFF/g' -e 's/#1E3A5F/#7DA3D8/g' $gem/out/transition_diagram/$layer$n.svg > $tmp/$layer.svg
+  done
+  vips linear $turn/f$n.png $tmp/r.v "1 1 1 $fades[i*3+1]" 0 --uchar
+  vips linear $tmp/y.svg $tmp/y.v "1 1 1 $fades[i*3+2]" 0 --uchar
+  vips linear $tmp/k.svg $tmp/k.v "1 1 1 $fades[i*3+3]" 0 --uchar
+  vips composite "$tmp/r.v $tmp/y.v $tmp/k.v" $tmp/cell$n.v "2 2"
+  cells+=$tmp/cell$n.v
+done
+vips arrayjoin "$cells" $tmp/dark.v --across 4
+vips webpsave $tmp/dark.v $www/public/renders/gem-transition-dark.webp --Q 80 --alpha-q 60 --smart-subsample --effort 6 --strip
+
+vips extract_band $turn/f15.png $tmp/alpha.v 3
+last=$(vips find_trim $tmp/alpha.v --background 0 --threshold 127)
+vips extract_band $www/public/renders/gem-1600.webp $tmp/alpha.v 3
+hero=$(vips find_trim $tmp/alpha.v --background 0 --threshold 127)
 
 vips thumbnail $hr/mockups/head/head.png $tmp/head.v 112
 vips webpsave $tmp/head.v $www/public/head.webp --Q 80 --smart-subsample --effort 6 --strip
 cp $hr/icons/thought.webp $www/public/thought.webp
 
 node -e '
-  const [file, sheetW, sheetH, ...rows] = process.argv.slice(1);
+  const fs = require("fs");
+  const [file, gem, sheetW, sheetH, last, hero, ...rows] = process.argv.slice(1);
   const out = {};
   for (let i = 0; i < rows.length; i += 4) {
     const [slug, size, width, height] = rows.slice(i, i + 4);
     (out[slug] ??= []).push({ src: `/renders/${slug}-${size}.webp`, width: +width, height: +height });
   }
-  out["gem-transition"] = { src: "/renders/gem-transition.webp", width: +sheetW, height: +sheetH, cols: 4, rows: 4, frames: 16, transparent: false };
-  require("fs").writeFileSync(file, JSON.stringify(out, null, 2) + "\n");
-' $www/src/data/renders.json $(vipsheader -f width $sheet) $(vipsheader -f height $sheet) $sizes
+  const svg = (path) => fs.readFileSync(`${gem}/${path}`, "utf8");
+  const ink = (path) => {
+    const xy = [...svg(path).matchAll(/ d="([^"]*)"/g)].flatMap((m) => m[1].match(/-?[\d.]+/g).map(Number));
+    const xs = xy.filter((_, i) => i % 2 == 0), ys = xy.filter((_, i) => i % 2);
+    return [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+  };
+  const site = ink("diagrams/iso.svg"), frame = ink("out/transition_diagram/d00.svg");
+  const k = (frame[2] / site[2] + frame[3] / site[3]) / 2;
+  const [, viewW, viewH] = svg("diagrams/iso.svg").match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+  const first = [frame[0] - site[0] * k, frame[1] - site[1] * k, viewW * k, viewH * k].map((n) => +n.toFixed(2));
+  out["gem-transition"] = {
+    src: "/renders/gem-transition.webp",
+    dark: "/renders/gem-transition-dark.webp",
+    width: +sheetW,
+    height: +sheetH,
+    cols: 4,
+    rows: 4,
+    first,
+    last: last.split(/\s+/).map(Number),
+    hero: hero.split(/\s+/).map(Number),
+  };
+  fs.writeFileSync(file, JSON.stringify(out, null, 2) + "\n");
+' $www/src/data/renders.json $gem $(vipsheader -f width $sheet) $(vipsheader -f height $sheet) "$last" "$hero" $sizes

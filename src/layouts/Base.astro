@@ -24,6 +24,7 @@ const { title, description } = Astro.props;
       media="(prefers-color-scheme:dark)"
     />
     <title>{title}</title>
+    <slot name="head" />
   </head>
   <body>
     <slot />
@@ -38,10 +39,11 @@ const { title, description } = Astro.props;
   }
   :root {
     color-scheme: light dark;
+    --b: #fff;
     --a: #1e3a5f;
     --l: #46546a;
     --f: 0 0 0;
-    background: #fff;
+    background: var(--b);
     color: #000;
     font:
       13px/19.5px system-ui,
@@ -51,16 +53,21 @@ const { title, description } = Astro.props;
   }
   @media (prefers-color-scheme: dark) {
     :root {
+      --b: #0e0e10;
       --a: #7da3d8;
       --l: #b0bcce;
       --f: 255 255 255;
-      background: #0e0e10;
       color: #fff;
     }
   }
   @media (prefers-reduced-motion: no-preference) {
     @view-transition {
       navigation: auto;
+    }
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      height: 100%;
+      object-fit: contain;
     }
   }
   body {
@@ -91,7 +98,7 @@ const { title, description } = Astro.props;
     color: var(--l);
     white-space: nowrap;
   }
-  a:hover,
+  :any-link:hover,
   a:focus-visible {
     text-decoration: underline;
   }

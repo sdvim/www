@@ -11,6 +11,18 @@ import {
 } from "../data/projects";
 
 type Rendition = { src: string; width: number; height: number };
+type Box = [number, number, number, number];
+type Turn = {
+  src: string;
+  dark: string;
+  width: number;
+  height: number;
+  cols: number;
+  rows: number;
+  first: Box;
+  last: Box;
+  hero: Box;
+};
 
 export function getStaticPaths() {
   return projects.map((project) => ({
@@ -25,15 +37,42 @@ interface Props {
 
 const { project: p } = Astro.props;
 const title = `Steve at ${p.company}: ${p.project}`;
-const [small, large] = (
-  renders as unknown as Record<string, [Rendition, Rendition]>
-)[p.slug]!;
+const data = renders as unknown as Record<string, unknown>;
+const [small, large] = data[p.slug] as [Rendition, Rendition];
+const turn = data[`${p.slug}-transition`] as Turn | undefined;
 const ratio = +(small.width / small.height).toFixed(3);
 const px = (height: number) => `${Math.round(height * ratio)}px`;
 const sizes = `(min-width:900px) min(100vw - 646px, ${px(560)}), min(100vw - 44px, ${px(180)})`;
+const Overview = p.thread.length ? "div" : Fragment;
+
+const fix = (n: number) => +n.toFixed(3);
+const turnCss =
+  turn &&
+  (() => {
+    const { width, height, cols, rows, first, last, hero } = turn;
+    const unit = 100 / large.width;
+    const scale = ((hero[2] / last[2] + hero[3] / last[3]) * unit) / 2;
+    const x = (hero[0] + hero[2] / 2) * unit - (last[0] + last[2] / 2) * scale;
+    const y =
+      50 / ratio +
+      (hero[1] + (hero[3] - large.height) / 2) * unit -
+      (last[1] + last[3] / 2) * scale;
+    const cell = [width / cols, height / rows];
+    return `.h{position:relative}.u{position:absolute;inset:0 auto auto 0;width:${fix(cell[0]! * scale)}%;aspect-ratio:${cell[0]}/${cell[1]};margin:${fix(y)}% 0 0 ${fix(x)}%;overflow:hidden;visibility:hidden}.u img{width:${cols * 100}%;height:auto;opacity:1}.p>*{transition:none}.p .u{visibility:visible}.p svg{opacity:0}.l .u{visibility:hidden}.p .u img{animation:X ${cols * 55}ms steps(${cols},jump-none) ${rows} forwards,Y ${cols * rows * 55}ms steps(${rows},jump-none) forwards}@keyframes X{to{translate:${fix(100 / cols - 100)}%}}@keyframes Y{to{transform:translateY(${fix(100 / rows - 100)}%)}}@media(prefers-reduced-motion:no-preference){.h svg{position:absolute;inset:0 auto auto 0;width:${fix(first[2] * scale)}%;height:auto;margin:${fix(y + first[1] * scale)}% 0 0 ${fix(x + first[0] * scale)}%}.h svg *{vector-effect:none}}`;
+  })();
 ---
 
 <Base title={title} description={plainText(p.blurbs[0])}>
+  <noscript slot="head">
+    <style is:inline>
+      .h img {
+        opacity: 1;
+      }
+      .h svg {
+        opacity: 0;
+      }
+    </style>
+  </noscript>
   <main>
     <h1>{title}</h1>
     <div class="m s">
@@ -47,8 +86,20 @@ const sizes = `(min-width:900px) min(100vw - 646px, ${px(560)}), min(100vw - 44p
           height={small.height}
           alt={p.alt}
           decoding="async"
-          onload="this.parentNode.classList.add('l')"
+          onload={turn ? null : "this.parentNode.classList.add('l')"}
         />
+        {turn && (
+          <>
+            <b class="u" onanimationend="this.parentNode.classList.add('l')">
+              <img alt="" width={turn.width} height={turn.height} />
+            </b>
+            <script
+              is:inline
+              set:html={`{let h=document.currentScript.parentNode,[r,s]=h.querySelectorAll("img"),v,m=q=>matchMedia(\`(prefers-\${q})\`).matches;addEventListener("pagereveal",e=>v=e.viewTransition);m("reduced-motion:no-preference")&&(s.src=m("color-scheme:dark")?"${turn.dark}":"${turn.src}");Promise.all([r.decode(),s.decode(),new Promise(requestAnimationFrame)]).then(()=>v?.finished).then(()=>h.classList.add("p"),()=>r.decode().then(()=>h.classList.add("l")))}`}
+            />
+            <style is:inline set:html={turnCss} />
+          </>
+        )}
       </div>
     </div>
     {p.blurbs.map((blurb) => (
@@ -68,14 +119,88 @@ const sizes = `(min-width:900px) min(100vw - 646px, ${px(560)}), min(100vw - 44p
       </p>
     )}
     <hr />
-    <dl>
-      {overviewLabels.map((label) => (
-        <div>
-          <dt>{label}</dt>
-          <dd>{p.overview[label]}</dd>
-        </div>
-      ))}
-    </dl>
+    <Overview class="o">
+      <dl>
+        {overviewLabels.map((label) => (
+          <div>
+            <dt>{label}</dt>
+            <dd>{p.overview[label]}</dd>
+          </div>
+        ))}
+      </dl>
+      {p.thread.length > 0 && (
+        <>
+          <ol id="t" class="k" aria-label="Commentary" hidden>
+            {p.thread.map((message, i) => (
+              <li
+                class={message.from == "visitor" ? "v" : null}
+                style={`animation-delay:${i / 4}s`}
+              >
+                {message.text}
+              </li>
+            ))}
+          </ol>
+          <style is:inline>
+            .o {
+              position: relative;
+            }
+            .k {
+              position: absolute;
+              inset: 0;
+              display: flex;
+              flex-direction: column;
+              align-items: start;
+              gap: 2px;
+              list-style: none;
+              background: var(--b);
+              font-size: 13.5px;
+              line-height: 18px;
+            }
+            .k[hidden] {
+              display: none;
+            }
+            .k li {
+              max-width: 80%;
+              padding: 6px 11px;
+              border-radius: 16px;
+              background: rgb(var(--f) / 0.08);
+            }
+            .k .v {
+              align-self: end;
+              background: var(--a);
+              color: var(--b);
+            }
+            .v + li:not(.v),
+            li:not(.v) + .v {
+              margin-top: 6px;
+            }
+            li:not(.v) + li:not(.v) {
+              border-top-left-radius: 4px;
+            }
+            li:not(.v):has(+ li:not(.v)) {
+              border-bottom-left-radius: 4px;
+            }
+            .v + .v {
+              border-top-right-radius: 4px;
+            }
+            .v:has(+ .v) {
+              border-bottom-right-radius: 4px;
+            }
+            @media (prefers-reduced-motion: no-preference) {
+              .k li {
+                animation: B 0.25s backwards;
+              }
+            }
+            @keyframes B {
+              from {
+                opacity: 0;
+                translate: 0 6px;
+              }
+            }
+          </style>
+        </>
+      )}
+    </Overview>
   </main>
   <nav>
     <a
@@ -96,11 +221,25 @@ const sizes = `(min-width:900px) min(100vw - 646px, ${px(560)}), min(100vw - 44p
         />
       ))}
     </div>
-    {p.hasCommentary ? (
-      <button aria-label="Commentary">
-        <img src="/head.webp" alt="" width="26" height="26" />
-        <span class="c" />
-      </button>
+    {p.thread.length > 0 ? (
+      <>
+        <button aria-label="Commentary" aria-expanded="false" aria-controls="t">
+          <img src="/head.webp" alt="" width="26" height="26" />
+          <span class="c" />
+        </button>
+        <script is:inline>
+          {
+            let b = document.currentScript.previousElementSibling,
+              t = document.getElementById("t"),
+              f = (o) => {
+                b.ariaExpanded = o;
+                t.hidden = !o;
+              };
+            b.onclick = () => f(t.hidden);
+            addEventListener("keydown", (e) => e.key == "Escape" && f(!1));
+          }
+        </script>
+      </>
     ) : (
       <img src="/head.webp" alt="" width="26" height="26" />
     )}
@@ -162,12 +301,12 @@ const sizes = `(min-width:900px) min(100vw - 646px, ${px(560)}), min(100vw - 44p
     font-size: 12.5px;
     line-height: 19px;
     color: rgb(var(--f) / 0.44);
-    font-variant-numeric: tabular-nums;
   }
   dd {
     font-size: 13.5px;
     line-height: 20px;
     font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
   nav {
     display: flex;
@@ -177,7 +316,7 @@ const sizes = `(min-width:900px) min(100vw - 646px, ${px(560)}), min(100vw - 44p
   }
   nav div {
     display: flex;
-    gap: 20px;
+    gap: min(20px, calc((100vw - 250px) / 7));
   }
   nav a,
   button {

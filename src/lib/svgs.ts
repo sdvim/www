@@ -1,13 +1,8 @@
-const stripRootSize = (svg: string) =>
-  svg.replace(/<svg[^>]*>/, (tag) =>
-    tag.replace(/\s(?:xmlns|width|height)="[^"]*"/g, ""),
-  );
-
 const byName = (files: Record<string, string>) =>
   Object.fromEntries(
     Object.entries(files).map(([path, svg]) => [
       path.replace(/^.*\/|\.svg$/g, ""),
-      stripRootSize(svg.trim()),
+      svg.trim(),
     ]),
   );
 

@@ -73,11 +73,28 @@
   ],
   "gem-transition": {
     "src": "/renders/gem-transition.webp",
+    "dark": "/renders/gem-transition-dark.webp",
     "width": 1920,
     "height": 960,
     "cols": 4,
     "rows": 4,
-    "frames": 16,
-    "transparent": false
+    "first": [
+      107.87,
+      8.99,
+      259.11,
+      226.44
+    ],
+    "last": [
+      29,
+      56,
+      422,
+      128
+    ],
+    "hero": [
+      7,
+      7,
+      1586,
+      481
+    ]
   }
 }

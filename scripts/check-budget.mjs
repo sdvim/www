@@ -4,13 +4,14 @@ import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 
 const root = "dist";
 const limit = 14000;
-const external = /<link[^>]+rel=["']?stylesheet|<script[^>]+src=/i;
+const external =
+  /<link\b|<script[^>]+src=|<iframe|<use[^>]+href=["']?[^#"']|@import|@font-face/i;
 
 const pages = readdirSync(root, { recursive: true, encoding: "utf8" })
   .filter((file) => file.endsWith(".html"))
   .sort();
 
-let failed = false;
+let failed = pages.length === 0;
 const rows = pages.map((file) => {
   const html = readFileSync(join(root, file));
   const gzip = gzipSync(html, { level: 9 }).length;
@@ -19,7 +20,7 @@ const rows = pages.map((file) => {
   }).length;
   const problems = [
     gzip > limit && `over ${limit} B gzip`,
-    external.test(html.toString()) && "external CSS/JS",
+    external.test(html.toString()) && "external resource",
   ].filter(Boolean);
   if (problems.length) failed = true;
   const route =
