@@ -72,8 +72,6 @@
     }
   ],
   "gem-transition": {
-    "src": "/renders/gem-transition.webp",
-    "dark": "/renders/gem-transition-dark.webp",
     "width": 1920,
     "height": 960,
     "cols": 4,
@@ -101,6 +99,16 @@
         "src": "/renders/gem-transition.webp",
         "dark": "/renders/gem-transition-dark.webp",
         "cell": 480
+      },
+      {
+        "src": "/renders/gem-transition-2x.webp",
+        "dark": "/renders/gem-transition-dark-2x.webp",
+        "cell": 960
+      },
+      {
+        "src": "/renders/gem-transition-3x.webp",
+        "dark": "/renders/gem-transition-dark-3x.webp",
+        "cell": 1440
       }
     ]
   }
