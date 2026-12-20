@@ -98,9 +98,14 @@ const { title, description } = Astro.props;
     color: var(--l);
     white-space: nowrap;
   }
-  :any-link:hover,
-  a:focus-visible {
+  :is(p, li) a:is(:any-link:hover, :focus-visible) {
     text-decoration: underline;
+  }
+  hr {
+    border: 0;
+    height: 1px;
+    background: rgb(var(--f) / 0.09);
+    margin: 2px 0;
   }
   :focus-visible {
     outline: 2px solid var(--a);
@@ -121,7 +126,7 @@ const { title, description } = Astro.props;
     main {
       display: grid;
       grid-template-columns: 470px 1fr;
-      grid-template-rows: repeat(6, auto) 1fr;
+      grid-template-rows: auto minmax(46px, auto) minmax(46px, auto) 20px auto auto 1fr;
       gap: 13px 64px;
     }
     h1 {
@@ -135,6 +140,15 @@ const { title, description } = Astro.props;
     }
     .m {
       grid-area: 1/2/-1;
+    }
+    hr {
+      grid-area: 5/1;
+      margin: 4px 0;
+    }
+    main > dl,
+    .o,
+    .e {
+      grid-area: 6/1;
     }
   }
 </style>

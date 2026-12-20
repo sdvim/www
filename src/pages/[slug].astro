@@ -13,8 +13,7 @@ import {
 type Rendition = { src: string; width: number; height: number };
 type Box = [number, number, number, number];
 type Turn = {
-  src: string;
-  dark: string;
+  sheets: { src: string; dark: string; cell: number }[];
   width: number;
   height: number;
   cols: number;
@@ -58,18 +57,22 @@ const turnCss =
       (hero[1] + (hero[3] - large.height) / 2) * unit -
       (last[1] + last[3] / 2) * scale;
     const cell = [width / cols, height / rows];
-    return `.h{position:relative}.u{position:absolute;inset:0 auto auto 0;width:${fix(cell[0]! * scale)}%;aspect-ratio:${cell[0]}/${cell[1]};margin:${fix(y)}% 0 0 ${fix(x)}%;overflow:hidden;visibility:hidden}.u img{width:${cols * 100}%;height:auto;opacity:1}.p>*{transition:none}.p .u{visibility:visible}.p svg{opacity:0}.l .u{visibility:hidden}.p .u img{animation:X ${cols * 55}ms steps(${cols},jump-none) ${rows} forwards,Y ${cols * rows * 55}ms steps(${rows},jump-none) forwards}@keyframes X{to{translate:${fix(100 / cols - 100)}%}}@keyframes Y{to{transform:translateY(${fix(100 / rows - 100)}%)}}@media(prefers-reduced-motion:no-preference){.h svg{position:absolute;inset:0 auto auto 0;width:${fix(first[2] * scale)}%;height:auto;margin:${fix(y + first[1] * scale)}% 0 0 ${fix(x + first[0] * scale)}%}.h svg *{vector-effect:none}}`;
+    return `.h{position:relative}.u{position:absolute;inset:0 auto auto 0;width:${fix(cell[0]! * scale)}%;aspect-ratio:${cell[0]}/${cell[1]};margin:${fix(y)}% 0 0 ${fix(x)}%;overflow:hidden;visibility:hidden}.u img{width:${cols * 100}%;height:auto;opacity:1}.p>*{transition:none}.p .u{visibility:visible}.p svg{opacity:0}.l .u{visibility:hidden}.p .u img{animation:X ${cols * 55}ms steps(${cols},jump-none) ${rows} forwards,Y ${cols * rows * 55}ms steps(${rows},jump-none) forwards}.b .u img{animation-direction:reverse}@keyframes X{to{translate:${fix(100 / cols - 100)}%}}@keyframes Y{to{transform:translateY(${fix(100 / rows - 100)}%)}}@media(prefers-reduced-motion:no-preference){.h svg{position:absolute;inset:0 auto auto 0;width:${fix(first[2] * scale)}%;height:auto;margin:${fix(y + first[1] * scale)}% 0 0 ${fix(x + first[0] * scale)}%}.h svg *{vector-effect:none}}`;
   })();
+const turnJs =
+  turn &&
+  `{let h=document.currentScript.parentNode,c=h.classList,[r,s]=h.querySelectorAll("img"),u=s.parentNode,v,m=q=>matchMedia(\`(prefers-\${q})\`).matches,a=m("reduced-motion:no-preference"),l=()=>c.add("l"),n=u.offsetWidth*devicePixelRatio*.75,k=${JSON.stringify(turn.sheets)};k=k.find(x=>x.cell>=n)||k.at(-1);addEventListener("pagereveal",e=>v=e.viewTransition);a&&(s.src=m("color-scheme:dark")?k.dark:k.src);u.onanimationend=l;(a&&document.documentElement.className?Promise.all([r.decode(),s.decode(),new Promise(requestAnimationFrame)]).then(()=>v?.finished).then(()=>c.add("p")):Promise.reject()).catch(()=>r.decode().then(l));addEventListener("click",e=>{if(e.target.closest(".H")&&a&&s.naturalWidth&&c.contains("l")&&!e.metaKey&&!e.ctrlKey){e.preventDefault();c.remove("p","l");u.offsetWidth;c.add("p","b");u.onanimationend=()=>location="/"}});addEventListener("pageshow",e=>e.persisted&&(c.remove("p","b"),l()))}`;
 ---
 
 <Base title={title} description={plainText(p.blurbs[0])}>
+  <script is:inline slot="head">
+    (self.navigation?.activation?.from?.url ?? document.referrer) ==
+      origin + "/" && (document.documentElement.className = "d");
+  </script>
   <noscript slot="head">
     <style is:inline>
       .h img {
         opacity: 1;
-      }
-      .h svg {
-        opacity: 0;
       }
     </style>
   </noscript>
@@ -90,13 +93,10 @@ const turnCss =
         />
         {turn && (
           <>
-            <b class="u" onanimationend="this.parentNode.classList.add('l')">
+            <b class="u">
               <img alt="" width={turn.width} height={turn.height} />
             </b>
-            <script
-              is:inline
-              set:html={`{let h=document.currentScript.parentNode,[r,s]=h.querySelectorAll("img"),v,m=q=>matchMedia(\`(prefers-\${q})\`).matches;addEventListener("pagereveal",e=>v=e.viewTransition);m("reduced-motion:no-preference")&&(s.src=m("color-scheme:dark")?"${turn.dark}":"${turn.src}");Promise.all([r.decode(),s.decode(),new Promise(requestAnimationFrame)]).then(()=>v?.finished).then(()=>h.classList.add("p"),()=>r.decode().then(()=>h.classList.add("l")))}`}
-            />
+            <script is:inline set:html={turnJs} />
             <style is:inline set:html={turnCss} />
           </>
         )}
@@ -276,16 +276,16 @@ const turnCss =
   .l svg {
     opacity: 0;
   }
+  .h svg {
+    display: none;
+  }
+  .d .h svg {
+    display: block;
+  }
   .x {
     font-size: 12.5px;
     line-height: 19px;
     color: rgb(var(--f) / 0.44);
-  }
-  hr {
-    border: 0;
-    height: 1px;
-    background: rgb(var(--f) / 0.09);
-    margin: 2px 0;
   }
   dl {
     display: grid;
@@ -396,9 +396,6 @@ const turnCss =
     .x {
       font-size: 13px;
       line-height: 20px;
-    }
-    hr {
-      margin: 4px 0;
     }
     dd {
       font-size: 14px;

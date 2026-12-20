@@ -8,10 +8,12 @@ import { diagrams } from "../lib/svgs";
 <Base title="Steve Della Valentina" description={plainText(homeBlurb)}>
   <main>
     <h1>Steve Della Valentina</h1>
-    <p>
-      <Rich parts={homeBlurb} />
-    </p>
-    <p>Updated December 2026.</p>
+    <div class="t">
+      <p>
+        <Rich parts={homeBlurb} />
+      </p>
+      <p>Updated December 2026.</p>
+    </div>
     <div class="m g">
       {projects.map((p) => (
         <a
@@ -22,15 +24,24 @@ import { diagrams } from "../lib/svgs";
         />
       ))}
     </div>
+    <hr />
+    <ul class="e">
+      {socials.map((s) => (
+        <li>
+          <a href={s.href}>{s.text}</a>
+          <span>{s.about}</span>
+        </li>
+      ))}
+    </ul>
   </main>
-  <footer>
-    {socials.map((s) => (
-      <a href={s.href}>{s.text}</a>
-    ))}
-  </footer>
 </Base>
 
 <style is:global>
+  .t {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
   .g {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -41,20 +52,38 @@ import { diagrams } from "../lib/svgs";
   .g a {
     aspect-ratio: 104/124;
   }
-  footer {
+  .e {
+    list-style: none;
+    font-size: 13.5px;
+    line-height: 22px;
+  }
+  .e li {
     display: flex;
     justify-content: space-between;
-    font-size: 13.5px;
+  }
+  .e a {
+    font-weight: 500;
+  }
+  .e span {
+    color: rgb(var(--f) / 0.44);
   }
   @media (max-width: 899.9px) {
     p {
       font-size: 14px;
       line-height: 22px;
     }
+    hr {
+      display: none;
+    }
   }
   @media (min-width: 900px) {
+    .t {
+      grid-row: 2 / span 2;
+      gap: 13px;
+    }
     .g {
-      grid-template-columns: repeat(3, minmax(0, 190px));
+      width: min(100%, 980px, 132dvh - 50px);
+      max-width: none;
       gap: 34px 40px;
       place-self: center;
     }

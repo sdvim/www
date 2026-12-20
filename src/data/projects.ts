@@ -46,9 +46,17 @@ export const homeBlurb: Rich = [
   ".",
 ];
 
-export const socials: Link[] = [
-  { text: "X: @steve_dv", href: "https://x.com/stevedv_eth" },
-  { text: "Are.na: @steve", href: "https://are.na/steve" },
+export const socials = [
+  {
+    text: "x.com/steve_dv",
+    href: "https://x.com/steve_dv",
+    about: "Musings on AI and tech",
+  },
+  {
+    text: "are.na/steve",
+    href: "https://are.na/steve",
+    about: "Curations of inspiring visuals",
+  },
 ];
 
 export const projects: Project[] = [

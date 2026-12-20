@@ -95,6 +95,13 @@
       7,
       1586,
       481
+    ],
+    "sheets": [
+      {
+        "src": "/renders/gem-transition.webp",
+        "dark": "/renders/gem-transition-dark.webp",
+        "cell": 480
+      }
     ]
   }
 }
