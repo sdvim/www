@@ -2,12 +2,12 @@
   "courtyard-app": [
     {
       "src": "/renders/courtyard-app-800.webp",
-      "width": 461,
+      "width": 462,
       "height": 800
     },
     {
       "src": "/renders/courtyard-app-1600.webp",
-      "width": 923,
+      "width": 924,
       "height": 1600
     }
   ],
@@ -108,6 +108,47 @@
       {
         "src": "/renders/gem-transition-960.webp",
         "dark": "/renders/gem-transition-dark-960.webp",
+        "cell": 960
+      }
+    ]
+  },
+  "nest-hub-aqi-transition": {
+    "width": 3840,
+    "height": 1920,
+    "cols": 8,
+    "rows": 6,
+    "first": [
+      114.93,
+      24.67,
+      256.77,
+      277.58
+    ],
+    "last": [
+      53,
+      42,
+      374,
+      249
+    ],
+    "hero": [
+      8,
+      8,
+      1584,
+      1054
+    ],
+    "sheets": [
+      {
+        "src": "/renders/nest-hub-aqi-transition-480.webp",
+        "dark": "/renders/nest-hub-aqi-transition-dark-480.webp",
+        "cell": 480
+      },
+      {
+        "src": "/renders/nest-hub-aqi-transition-720.webp",
+        "dark": "/renders/nest-hub-aqi-transition-dark-720.webp",
+        "cell": 720
+      },
+      {
+        "src": "/renders/nest-hub-aqi-transition-960.webp",
+        "dark": "/renders/nest-hub-aqi-transition-dark-960.webp",
         "cell": 960
       }
     ]

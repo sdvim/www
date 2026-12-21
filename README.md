@@ -17,7 +17,10 @@ Every page is complete in one response. The HTML document carries all of its CSS
 | `pnpm build`   | Type-check, build to `dist/`, check budgets |
 | `pnpm preview` | Serve `dist/`                               |
 
+`pnpm check:site` serves `dist/` on port 4391 and drives headless Chrome over the DevTools protocol. It checks routing and history, section URLs, one artwork per frame during flights and overview spacing, and exits 1 on any failure (set `CHROME` to point at another Chrome binary).
+
 ## Content and assets
 
-- Copy and overview data: `src/data/projects.ts`. Pages are generated from it.
+- Copy and overview data: `src/data/projects.ts`. Pages are generated from it: `/at/<company>/<project>`, plus `/team`, `/timeline` and `/thoughts` where a project has them.
+- Client behaviour: `src/scripts/site.ts`, bundled and inlined into every page at build time.
 - `scripts/sync-assets.sh` pulls diagrams, icons, renders and `src/data/renders.json` from the hardware-renders repo into `src/assets/`, `public/` and `src/data/`.

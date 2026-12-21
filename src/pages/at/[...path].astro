@@ -1,14 +1,20 @@
 ---
-import Base from "../layouts/Base.astro";
-import Rich from "../components/Rich.astro";
-import renders from "../data/renders.json";
-import { diagrams, icons } from "../lib/svgs";
+import Base from "../../layouts/Base.astro";
+import Rich from "../../components/Rich.astro";
+import renders from "../../data/renders.json";
+import { diagrams, icons } from "../../lib/svgs";
 import {
   overviewLabels,
   plainText,
   projects,
   type Project,
-} from "../data/projects";
+} from "../../data/projects";
+import {
+  sectionLabels,
+  sectionTitle,
+  toggleHref,
+  type Section,
+} from "../../data/sections";
 
 type Rendition = { src: string; width: number; height: number };
 type Box = [number, number, number, number];
@@ -24,17 +30,27 @@ type Turn = {
 };
 
 export function getStaticPaths() {
-  return projects.map((project) => ({
-    params: { slug: project.slug },
-    props: { project },
-  }));
+  return projects.flatMap((project) => {
+    const sections: Section[] = [
+      ...(project.team ? (["team"] as const) : []),
+      ...(project.timeline ? (["timeline"] as const) : []),
+      ...(project.thread.length ? (["thoughts"] as const) : []),
+    ];
+    return [undefined, ...sections].map((open) => ({
+      params: {
+        path: (open ? `${project.path}/${open}` : project.path).slice(4),
+      },
+      props: { project, open },
+    }));
+  });
 }
 
 interface Props {
   project: Project;
+  open?: Section;
 }
 
-const { project: p } = Astro.props;
+const { project: p, open } = Astro.props;
 const title = `Steve at ${p.company}: ${p.project}`;
 const data = renders as unknown as Record<string, unknown>;
 const [small, large] = data[p.slug] as [Rendition, Rendition];
@@ -42,10 +58,9 @@ const turn = data[`${p.slug}-transition`] as Turn | undefined;
 const ratio = +(small.width / small.height).toFixed(3);
 const px = (height: number) => `${Math.round(height * ratio)}px`;
 const sizes = `(min-width:900px) min(100vw - 646px, ${px(560)}), min(100vw - 44px, ${px(180)})`;
-const panels = { team: "Team", timeline: "Timeline" } as const;
 
-const fix = (n: number) => +n.toFixed(3);
-const turnCss =
+const percent = (n: number) => `${+n.toFixed(3)}%`;
+const turnGeometry =
   turn &&
   (() => {
     const { width, height, cols, rows, first, last, hero } = turn;
@@ -56,15 +71,34 @@ const turnCss =
       50 / ratio +
       (hero[1] + (hero[3] - large.height) / 2) * unit -
       (last[1] + last[3] / 2) * scale;
-    const cell = [width / cols, height / rows];
-    return `.h{position:relative}.u{position:absolute;inset:0 auto auto 0;width:${fix(cell[0]! * scale)}%;aspect-ratio:${cell[0]}/${cell[1]};margin:${fix(y)}% 0 0 ${fix(x)}%;overflow:hidden;opacity:0}.u img{width:${cols * 100}%;height:auto;opacity:1}.f.p .u,.b .u{opacity:1}.p .u img{animation:X ${fix(800 / rows)}ms steps(${cols},jump-none) ${rows} forwards,Y 800ms steps(${rows},jump-none) forwards}.b .u img{animation-direction:reverse}.b:not(.f) .u img{animation-play-state:paused}@keyframes X{to{translate:${fix(100 / cols - 100)}%}}@keyframes Y{to{transform:translateY(${fix(100 / rows - 100)}%)}}@media(prefers-reduced-motion:no-preference){.h svg{position:absolute;inset:0 auto auto 0;width:${fix(first[2] * scale)}%;height:auto;margin:${fix(y + first[1] * scale)}% 0 0 ${fix(x + first[0] * scale)}%}}`;
+    return {
+      "--cols": cols,
+      "--rows": rows,
+      "--cell": `${width / cols}/${height / rows}`,
+      "--w": percent((width / cols) * scale),
+      "--x": percent(x),
+      "--y": percent(y),
+      "--sw": percent(first[2] * scale),
+      "--sx": percent(x + first[0] * scale),
+      "--sy": percent(y + first[1] * scale),
+    };
   })();
+
+const typingPause = (text: string) =>
+  Math.min(1100, Math.max(450, 350 + 14 * text.length));
+const bubbleDelays = p.thread.reduce<number[]>(
+  (delays, message, i) => [
+    ...delays,
+    i && delays[i - 1]! + typingPause(message.text),
+  ],
+  [],
+);
 ---
 
-<Base title={title} description={plainText(p.blurbs[0])}>
+<Base title={sectionTitle(title, open)} description={plainText(p.blurbs[0])}>
   <noscript slot="head">
     <style is:inline>
-      .h img {
+      .h > img {
         opacity: 1 !important;
       }
     </style>
@@ -72,7 +106,10 @@ const turnCss =
   <main>
     <h1>{title}</h1>
     <div class="m s">
-      <div class="h" style={`--r:${ratio}`}>
+      <div
+        class:list={["h", turn && "T"]}
+        style={{ "--r": ratio, ...turnGeometry }}
+      >
         <Fragment set:html={diagrams[p.slug]} />
         <img
           src={small.src}
@@ -85,18 +122,15 @@ const turnCss =
           onload="this.parentNode.classList.add('l')"
         />
         {turn && (
-          <>
-            <b class="u" data-k={JSON.stringify(turn.sheets)}>
-              <img alt="" width={turn.width} height={turn.height} />
-            </b>
-            <style is:inline set:html={turnCss} />
-          </>
+          <b class="u" data-sheets={JSON.stringify(turn.sheets)}>
+            <img alt="" width={turn.width} height={turn.height} />
+          </b>
         )}
       </div>
     </div>
     {p.blurbs.map((blurb) => (
       <p>
-        <Rich parts={blurb} />
+        <Rich parts={blurb} page={p.path} open={open} />
       </p>
     ))}
     {p.press.length > 0 && (
@@ -110,7 +144,7 @@ const turnCss =
         ))}
       </p>
     )}
-    <div class="o" style={`--n:${p.thread.length - 1}`}>
+    <div class="o">
       <dl>
         {overviewLabels.map((label) => (
           <div>
@@ -120,11 +154,16 @@ const turnCss =
         ))}
       </dl>
       {p.thread.length > 0 && (
-        <ol id="t" class="k" aria-label="Commentary" hidden>
+        <ol
+          id="thoughts"
+          class="k"
+          aria-label={sectionLabels.thoughts}
+          hidden={open !== "thoughts"}
+        >
           {p.thread.map((message, i) => (
             <li
               class={message.from == "visitor" ? "v" : null}
-              style={`--i:${i}`}
+              style={`--d:${bubbleDelays[i]}ms`}
             >
               {message.text}
             </li>
@@ -132,10 +171,15 @@ const turnCss =
         </ol>
       )}
       {(["team", "timeline"] as const).map(
-        (k) =>
-          p[k] && (
-            <ul id={k} class="e q" aria-label={panels[k]} hidden>
-              {p[k].map((row) => (
+        (section) =>
+          p[section] && (
+            <ul
+              id={section}
+              class="e q"
+              aria-label={sectionLabels[section]}
+              hidden={open !== section}
+            >
+              {p[section].map((row) => (
                 <li class={row.tone}>
                   <b>{row.text}</b>
                   <span>{row.about}</span>
@@ -158,21 +202,28 @@ const turnCss =
     <div>
       {projects.map((q) => (
         <a
-          href={`/${q.slug}`}
+          href={q.path}
           aria-label={`${q.company} ${q.project}`}
           aria-current={q === p ? "page" : null}
           set:html={icons[q.icon]}
         />
       ))}
     </div>
-    <button
-      aria-label="Commentary"
-      aria-expanded="false"
-      aria-controls="t"
-      disabled={!p.thread.length}
-    >
-      <img src="/head.webp" alt="" width="26" height="26" />
-      <span class="c"></span>
-    </button>
+    {p.thread.length > 0 ? (
+      <a
+        href={toggleHref(p.path, "thoughts", open)}
+        aria-label={sectionLabels.thoughts}
+        aria-expanded={open === "thoughts"}
+        aria-controls="thoughts"
+      >
+        <img src="/head.webp" alt="" width="26" height="26" />
+        <span class="c" />
+      </a>
+    ) : (
+      <a>
+        <img src="/head.webp" alt="" width="26" height="26" />
+        <span class="c" />
+      </a>
+    )}
   </nav>
 </Base>

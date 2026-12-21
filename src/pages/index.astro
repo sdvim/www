@@ -14,7 +14,7 @@ import { diagrams } from "../lib/svgs";
     <div class="m g">
       {projects.map((p) => (
         <a
-          href={`/${p.slug}`}
+          href={p.path}
           aria-label={`${p.company} ${p.project}`}
           set:html={diagrams[p.slug]}
         />

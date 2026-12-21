@@ -58,12 +58,11 @@ for slug src in $heroes; do
   done
 done
 
-gem=$hr/essential-gem
-turn=$gem/out/transition
+turns=(
+  gem essential-gem
+  nest-hub-aqi google-nest-hub
+)
 frames=48 cols=8
-sheet=$www/public/renders/gem-transition-480.webp
-rm -f $www/public/renders/gem-transition*.webp
-
 fades=($(node -e '
   const ease = (t) => ((t = Math.min(Math.max(t, 0), 1)), t * t * (3 - 2 * t));
   const fade = (t, start, length) => ease((t - start) / length);
@@ -72,29 +71,37 @@ fades=($(node -e '
     console.log(fade(t, 2 / 15, 6 / 15), 1 - fade(t, 5 / 15, 5 / 15), 1 - fade(t, 4 / 15, 9 / 15));
   }
 ' $frames))
-for w q in 480 60 720 55 960 50; do
-  for theme recolour in '' '' -dark 's/#000000/#FFFFFF/g;s/#1E3A5F/#7DA3D8/g'; do
-    cells=()
-    for i in {0..$(( frames - 1 ))}; do
-      n=${(l:2::0:)i}
-      for layer in y k; do
-        sed -e "$recolour" $gem/out/transition_diagram/$layer$n.svg > $tmp/$layer.svg
+turned=()
+for slug dir in $turns; do
+  src=$hr/$dir
+  turn=$src/out/transition
+  sheet=$www/public/renders/$slug-transition-480.webp
+  rm -f $www/public/renders/$slug-transition*.webp(N)
+  for w q in 480 60 720 55 960 50; do
+    for theme recolour in '' '' -dark 's/#000000/#FFFFFF/g;s/#1E3A5F/#7DA3D8/g'; do
+      cells=()
+      for i in {0..$(( frames - 1 ))}; do
+        n=${(l:2::0:)i}
+        for layer in y k; do
+          sed -e "$recolour" $src/out/transition_diagram/$layer$n.svg > $tmp/$layer.svg
+        done
+        vips linear $turn/f${n}_$w.png $tmp/r.v "1 1 1 $fades[i*3+1]" 0 --uchar
+        vips linear "$tmp/y.svg[scale=$(( w / 480. ))]" $tmp/y.v "1 1 1 $fades[i*3+2]" 0 --uchar
+        vips linear "$tmp/k.svg[scale=$(( w / 480. ))]" $tmp/k.v "1 1 1 $fades[i*3+3]" 0 --uchar
+        vips composite "$tmp/r.v $tmp/y.v $tmp/k.v" $tmp/cell$n.v "2 2"
+        cells+=$tmp/cell$n.v
       done
-      vips linear $turn/f${n}_$w.png $tmp/r.v "1 1 1 $fades[i*3+1]" 0 --uchar
-      vips linear "$tmp/y.svg[scale=$(( w / 480. ))]" $tmp/y.v "1 1 1 $fades[i*3+2]" 0 --uchar
-      vips linear "$tmp/k.svg[scale=$(( w / 480. ))]" $tmp/k.v "1 1 1 $fades[i*3+3]" 0 --uchar
-      vips composite "$tmp/r.v $tmp/y.v $tmp/k.v" $tmp/cell$n.v "2 2"
-      cells+=$tmp/cell$n.v
+      vips arrayjoin "$cells" $tmp/sheet.v --across $cols
+      vips webpsave $tmp/sheet.v $www/public/renders/$slug-transition$theme-$w.webp --Q $q --alpha-q 72 --smart-subsample --effort 6 --strip
     done
-    vips arrayjoin "$cells" $tmp/sheet.v --across $cols
-    vips webpsave $tmp/sheet.v $www/public/renders/gem-transition$theme-$w.webp --Q $q --alpha-q 72 --smart-subsample --effort 6 --strip
   done
-done
 
-vips extract_band $turn/f$(( frames - 1 ))_480.png $tmp/alpha.v 3
-last=$(vips find_trim $tmp/alpha.v --background 0 --threshold 127)
-vips extract_band $www/public/renders/gem-1600.webp $tmp/alpha.v 3
-hero=$(vips find_trim $tmp/alpha.v --background 0 --threshold 127)
+  vips extract_band $turn/f$(( frames - 1 ))_480.png $tmp/alpha.v 3
+  last=$(vips find_trim $tmp/alpha.v --background 0 --threshold 127)
+  vips extract_band $www/public/renders/$slug-1600.webp $tmp/alpha.v 3
+  hero=$(vips find_trim $tmp/alpha.v --background 0 --threshold 127)
+  turned+=($slug $src $(vipsheader -f width $sheet) $(vipsheader -f height $sheet) "$last" "$hero")
+done
 
 vips thumbnail $hr/mockups/head/head.png $tmp/head.v 112
 vips webpsave $tmp/head.v $www/public/head.webp --Q 80 --smart-subsample --effort 6 --strip
@@ -102,35 +109,39 @@ cp $hr/icons/thought.webp $www/public/thought.webp
 
 node -e '
   const fs = require("fs");
-  const [file, gem, sheetW, sheetH, cols, frames, last, hero, ...rows] = process.argv.slice(1);
+  const [file, cols, frames, count, ...args] = process.argv.slice(1);
+  const turns = args.slice(0, count * 6), rows = args.slice(count * 6);
   const out = {};
   for (let i = 0; i < rows.length; i += 4) {
     const [slug, size, width, height] = rows.slice(i, i + 4);
     (out[slug] ??= []).push({ src: `/renders/${slug}-${size}.webp`, width: +width, height: +height });
   }
-  const svg = (path) => fs.readFileSync(`${gem}/${path}`, "utf8");
-  const ink = (path) => {
-    const xy = [...svg(path).matchAll(/ d="([^"]*)"/g)].flatMap((m) => m[1].match(/-?[\d.]+/g).map(Number));
-    const xs = xy.filter((_, i) => i % 2 == 0), ys = xy.filter((_, i) => i % 2);
-    return [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
-  };
-  const site = ink("diagrams/iso.svg"), frame = ink("out/transition_diagram/d00.svg");
-  const k = (frame[2] / site[2] + frame[3] / site[3]) / 2;
-  const [, viewW, viewH] = svg("diagrams/iso.svg").match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
-  const first = [frame[0] - site[0] * k, frame[1] - site[1] * k, viewW * k, viewH * k].map((n) => +n.toFixed(2));
-  out["gem-transition"] = {
-    width: +sheetW,
-    height: +sheetH,
-    cols: +cols,
-    rows: frames / cols,
-    first,
-    last: last.split(/\s+/).map(Number),
-    hero: hero.split(/\s+/).map(Number),
-    sheets: [480, 720, 960].map((cell) => ({
-      src: `/renders/gem-transition-${cell}.webp`,
-      dark: `/renders/gem-transition-dark-${cell}.webp`,
-      cell,
-    })),
-  };
+  for (let t = 0; t < turns.length; t += 6) {
+    const [slug, dir, sheetW, sheetH, last, hero] = turns.slice(t, t + 6);
+    const svg = (path) => fs.readFileSync(`${dir}/${path}`, "utf8");
+    const ink = (path) => {
+      const xy = [...svg(path).matchAll(/ d="([^"]*)"/g)].flatMap((m) => m[1].match(/-?[\d.]+/g).map(Number));
+      const xs = xy.filter((_, i) => i % 2 == 0), ys = xy.filter((_, i) => i % 2);
+      return [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+    };
+    const site = ink("diagrams/iso.svg"), frame = ink("out/transition_diagram/d00.svg");
+    const k = (frame[2] / site[2] + frame[3] / site[3]) / 2;
+    const [, viewW, viewH] = svg("diagrams/iso.svg").match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);
+    const first = [frame[0] - site[0] * k, frame[1] - site[1] * k, viewW * k, viewH * k].map((n) => +n.toFixed(2));
+    out[`${slug}-transition`] = {
+      width: +sheetW,
+      height: +sheetH,
+      cols: +cols,
+      rows: frames / cols,
+      first,
+      last: last.split(/\s+/).map(Number),
+      hero: hero.split(/\s+/).map(Number),
+      sheets: [480, 720, 960].map((cell) => ({
+        src: `/renders/${slug}-transition-${cell}.webp`,
+        dark: `/renders/${slug}-transition-dark-${cell}.webp`,
+        cell,
+      })),
+    };
+  }
   fs.writeFileSync(file, JSON.stringify(out, null, 2) + "\n");
-' $www/src/data/renders.json $gem $(vipsheader -f width $sheet) $(vipsheader -f height $sheet) $cols $frames "$last" "$hero" $sizes
+' $www/src/data/renders.json $cols $frames $(( $#turned / 6 )) $turned $sizes

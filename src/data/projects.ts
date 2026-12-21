@@ -17,6 +17,7 @@ export const overviewLabels = [
 ] as const;
 
 export type Project = {
+  path: string;
   slug: string;
   icon: string;
   company: string;
@@ -48,6 +49,7 @@ export const socials = [
 
 export const projects: Project[] = [
   {
+    path: "/at/courtyard/mobile-app",
     slug: "courtyard-app",
     icon: "pack",
     company: "Courtyard",
@@ -75,6 +77,7 @@ export const projects: Project[] = [
     thread: [],
   },
   {
+    path: "/at/courtyard/slab",
     slug: "courtyard-slab",
     icon: "slab",
     company: "Courtyard",
@@ -102,6 +105,7 @@ export const projects: Project[] = [
     thread: [],
   },
   {
+    path: "/at/courtyard/national-2026",
     slug: "national-2026",
     icon: "activation-display",
     company: "Courtyard",
@@ -129,6 +133,7 @@ export const projects: Project[] = [
     thread: [],
   },
   {
+    path: "/at/google/light-stage",
     slug: "light-stage",
     icon: "light-stage",
     company: "Google",
@@ -156,6 +161,7 @@ export const projects: Project[] = [
     thread: [],
   },
   {
+    path: "/at/google/nest-hub-aqi",
     slug: "nest-hub-aqi",
     icon: "nest-hub",
     company: "Google",
@@ -183,6 +189,7 @@ export const projects: Project[] = [
     thread: [],
   },
   {
+    path: "/at/essential/gem",
     slug: "gem",
     icon: "gem",
     company: "Essential",

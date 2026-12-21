@@ -1,19 +1,26 @@
 ---
 import type { Rich } from "../data/projects";
+import { toggleHref, type Section } from "../data/sections";
 
 interface Props {
   parts: Rich;
+  page: string;
+  open?: Section;
 }
 
-const { parts } = Astro.props;
+const { parts, page, open } = Astro.props;
 ---
 
 {parts.map((part) =>
   typeof part === "string" ? (
     part
   ) : (
-    <button aria-expanded="false" aria-controls={part.panel}>
+    <a
+      href={toggleHref(page, part.panel, open)}
+      aria-expanded={part.panel === open}
+      aria-controls={part.panel}
+    >
       {part.text}
-    </button>
+    </a>
   ),
 )}
