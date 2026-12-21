@@ -1,6 +1,7 @@
-export type Link = { text: string; href?: string };
+export type Link = { text: string; href?: string; panel?: "team" | "timeline" };
 export type Rich = (string | Link)[];
 export type Message = { from: "visitor" | "steve"; text: string };
+export type Row = { text: string; about: string; tone?: "dim" | "bold" };
 
 export const plainText = (rich: Rich) =>
   rich.map((part) => (typeof part === "string" ? part : part.text)).join("");
@@ -26,6 +27,8 @@ export type Project = {
   press: Link[];
   overview: Record<(typeof overviewLabels)[number], string>;
   thread: Message[];
+  team?: Row[];
+  timeline?: Row[];
 };
 
 export const homeBlurb: Rich = [
@@ -224,12 +227,12 @@ export const projects: Project[] = [
     blurbs: [
       [
         "Built with Essential’s ",
-        { text: "design team" },
+        { text: "design team", panel: "team" },
         " as a web prototype to research and validate interactions and apps on GEM’s narrow form factor.",
       ],
       [
         "Essential shut down in ",
-        { text: "February 2020" },
+        { text: "February 2020", panel: "timeline" },
         " before GEM could ship—slow PH-1 sales, leadership controversy, and tightening funding left no runway for production.",
       ],
     ],
@@ -251,6 +254,24 @@ export const projects: Project[] = [
         from: "steve",
         text: "It was fun to make but it really had no direction.",
       },
+    ],
+    team: [
+      { text: "Kumi Akiyoshi", about: "Design Director" },
+      { text: "Hugh Hitchens", about: "Producer" },
+      { text: "Max Keene", about: "Interaction Designer" },
+      { text: "Daniel Stanley", about: "Visual Designer" },
+      { text: "Deepak Varadharaj", about: "Visual Designer" },
+      { text: "Scott Ysebert", about: "Lead UX Engineer" },
+      { text: "Wei Si", about: "UX Engineer" },
+      { text: "Steve Della Valentina", about: "UX Engineer", tone: "bold" },
+    ],
+    timeline: [
+      { text: "Project kickoff", about: "Aug 2018", tone: "dim" },
+      { text: "Joined the team", about: "Oct 2018", tone: "bold" },
+      { text: "First hardware prototype", about: "Jan 2019" },
+      { text: "Ideation", about: "—" },
+      { text: "Pre-production hardware", about: "Jan 2020" },
+      { text: "Essential shuts down", about: "Feb 2020", tone: "bold" },
     ],
   },
 ];

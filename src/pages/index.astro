@@ -19,7 +19,6 @@ import { diagrams } from "../lib/svgs";
         <a
           href={`/${p.slug}`}
           aria-label={`${p.company} ${p.project}`}
-          style={`view-transition-name:v-${p.slug}`}
           set:html={diagrams[p.slug]}
         />
       ))}
@@ -35,60 +34,3 @@ import { diagrams } from "../lib/svgs";
     </ul>
   </main>
 </Base>
-
-<style is:global>
-  .t {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .g {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 26px 18px;
-    max-width: 400px;
-    margin: auto 0;
-  }
-  .g a {
-    aspect-ratio: 104/124;
-  }
-  .e {
-    list-style: none;
-    font-size: 13.5px;
-    line-height: 22px;
-  }
-  .e li {
-    display: flex;
-    justify-content: space-between;
-  }
-  .e a {
-    font-weight: 500;
-  }
-  .e span {
-    color: rgb(var(--f) / 0.44);
-  }
-  @media (max-width: 899.9px) {
-    p {
-      font-size: 14px;
-      line-height: 22px;
-    }
-    hr {
-      display: none;
-    }
-  }
-  @media (min-width: 900px) {
-    .t {
-      grid-row: 2 / span 2;
-      gap: 13px;
-    }
-    .g {
-      width: min(100%, 980px, 132dvh - 50px);
-      max-width: none;
-      gap: 34px 40px;
-      place-self: center;
-    }
-    .g a {
-      aspect-ratio: 190/215;
-    }
-  }
-</style>

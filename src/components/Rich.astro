@@ -9,5 +9,13 @@ const { parts } = Astro.props;
 ---
 
 {parts.map((part) =>
-  typeof part === "string" ? part : <a href={part.href}>{part.text}</a>,
+  typeof part === "string" ? (
+    part
+  ) : part.panel ? (
+    <button aria-expanded="false" aria-controls={part.panel}>
+      {part.text}
+    </button>
+  ) : (
+    <a href={part.href}>{part.text}</a>
+  ),
 )}

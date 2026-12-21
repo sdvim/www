@@ -67,21 +67,22 @@ fades=($(node -e '
   for (let i = 0; i < 16; i++) console.log(ease((i - 2) / 6), 1 - ease((i - 5) / 5), 1 - ease((i - 4) / 9));
 '))
 for s sfx in 1 '' 2 -2x 3 -3x; do
-  cp $gem/renders/final/transition_crossfade_spritesheet${sfx/-/_}.webp $www/public/renders/gem-transition$sfx.webp
-  cells=()
-  for i in {0..15}; do
-    n=${(l:2::0:)i}
-    for layer in y k; do
-      sed -e 's/#000000/#FFFFFF/g' -e 's/#1E3A5F/#7DA3D8/g' $gem/out/transition_diagram/$layer$n.svg > $tmp/$layer.svg
+  for theme recolour in '' '' -dark 's/#000000/#FFFFFF/g;s/#1E3A5F/#7DA3D8/g'; do
+    cells=()
+    for i in {0..15}; do
+      n=${(l:2::0:)i}
+      for layer in y k; do
+        sed -e "$recolour" $gem/out/transition_diagram/$layer$n.svg > $tmp/$layer.svg
+      done
+      vips linear $turn/f${n}_${s}x.png $tmp/r.v "1 1 1 $fades[i*3+1]" 0 --uchar
+      vips linear "$tmp/y.svg[scale=$s]" $tmp/y.v "1 1 1 $fades[i*3+2]" 0 --uchar
+      vips linear "$tmp/k.svg[scale=$s]" $tmp/k.v "1 1 1 $fades[i*3+3]" 0 --uchar
+      vips composite "$tmp/r.v $tmp/y.v $tmp/k.v" $tmp/cell$n.v "2 2"
+      cells+=$tmp/cell$n.v
     done
-    vips linear $turn/f${n}_${s}x.png $tmp/r.v "1 1 1 $fades[i*3+1]" 0 --uchar
-    vips linear "$tmp/y.svg[scale=$s]" $tmp/y.v "1 1 1 $fades[i*3+2]" 0 --uchar
-    vips linear "$tmp/k.svg[scale=$s]" $tmp/k.v "1 1 1 $fades[i*3+3]" 0 --uchar
-    vips composite "$tmp/r.v $tmp/y.v $tmp/k.v" $tmp/cell$n.v "2 2"
-    cells+=$tmp/cell$n.v
+    vips arrayjoin "$cells" $tmp/sheet.v --across 4
+    vips webpsave $tmp/sheet.v $www/public/renders/gem-transition$theme$sfx.webp --Q 80 --alpha-q 60 --smart-subsample --effort 6 --strip
   done
-  vips arrayjoin "$cells" $tmp/dark.v --across 4
-  vips webpsave $tmp/dark.v $www/public/renders/gem-transition-dark$sfx.webp --Q 80 --alpha-q 60 --smart-subsample --effort 6 --strip
 done
 
 vips extract_band $turn/f15_1x.png $tmp/alpha.v 3

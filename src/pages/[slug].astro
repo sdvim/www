@@ -42,7 +42,7 @@ const turn = data[`${p.slug}-transition`] as Turn | undefined;
 const ratio = +(small.width / small.height).toFixed(3);
 const px = (height: number) => `${Math.round(height * ratio)}px`;
 const sizes = `(min-width:900px) min(100vw - 646px, ${px(560)}), min(100vw - 44px, ${px(180)})`;
-const Overview = p.thread.length ? "div" : Fragment;
+const panels = { team: "Team", timeline: "Timeline" } as const;
 
 const fix = (n: number) => +n.toFixed(3);
 const turnCss =
@@ -57,29 +57,22 @@ const turnCss =
       (hero[1] + (hero[3] - large.height) / 2) * unit -
       (last[1] + last[3] / 2) * scale;
     const cell = [width / cols, height / rows];
-    return `.h{position:relative}.u{position:absolute;inset:0 auto auto 0;width:${fix(cell[0]! * scale)}%;aspect-ratio:${cell[0]}/${cell[1]};margin:${fix(y)}% 0 0 ${fix(x)}%;overflow:hidden;visibility:hidden}.u img{width:${cols * 100}%;height:auto;opacity:1}.p>*{transition:none}.p .u{visibility:visible}.p svg{opacity:0}.l .u{visibility:hidden}.p .u img{animation:X ${cols * 55}ms steps(${cols},jump-none) ${rows} forwards,Y ${cols * rows * 55}ms steps(${rows},jump-none) forwards}.b .u img{animation-direction:reverse}@keyframes X{to{translate:${fix(100 / cols - 100)}%}}@keyframes Y{to{transform:translateY(${fix(100 / rows - 100)}%)}}@media(prefers-reduced-motion:no-preference){.h svg{position:absolute;inset:0 auto auto 0;width:${fix(first[2] * scale)}%;height:auto;margin:${fix(y + first[1] * scale)}% 0 0 ${fix(x + first[0] * scale)}%}.h svg *{vector-effect:none}}`;
+    return `.h{position:relative}.u{position:absolute;inset:0 auto auto 0;width:${fix(cell[0]! * scale)}%;aspect-ratio:${cell[0]}/${cell[1]};margin:${fix(y)}% 0 0 ${fix(x)}%;overflow:hidden;visibility:hidden}.u img{width:${cols * 100}%;height:auto;opacity:1}.f.p .u{visibility:visible}.p .u img{animation:X ${cols * 55}ms steps(${cols},jump-none) ${rows} forwards,Y ${cols * rows * 55}ms steps(${rows},jump-none) forwards}.b .u img{animation-direction:reverse}@keyframes X{to{translate:${fix(100 / cols - 100)}%}}@keyframes Y{to{transform:translateY(${fix(100 / rows - 100)}%)}}@media(prefers-reduced-motion:no-preference){.h svg{position:absolute;inset:0 auto auto 0;width:${fix(first[2] * scale)}%;height:auto;margin:${fix(y + first[1] * scale)}% 0 0 ${fix(x + first[0] * scale)}%}}`;
   })();
-const turnJs =
-  turn &&
-  `{let h=document.currentScript.parentNode,c=h.classList,[r,s]=h.querySelectorAll("img"),u=s.parentNode,v,m=q=>matchMedia(\`(prefers-\${q})\`).matches,a=m("reduced-motion:no-preference"),l=()=>c.add("l"),n=u.offsetWidth*devicePixelRatio*.75,k=${JSON.stringify(turn.sheets)};k=k.find(x=>x.cell>=n)||k.at(-1);addEventListener("pagereveal",e=>v=e.viewTransition);a&&(s.src=m("color-scheme:dark")?k.dark:k.src);u.onanimationend=l;(a&&document.documentElement.className?Promise.all([r.decode(),s.decode(),new Promise(requestAnimationFrame)]).then(()=>v?.finished).then(()=>c.add("p")):Promise.reject()).catch(()=>r.decode().then(l));addEventListener("click",e=>{if(e.target.closest(".H")&&a&&s.naturalWidth&&c.contains("l")&&!e.metaKey&&!e.ctrlKey){e.preventDefault();c.remove("p","l");u.offsetWidth;c.add("p","b");u.onanimationend=()=>location="/"}});addEventListener("pageshow",e=>e.persisted&&(c.remove("p","b"),l()))}`;
 ---
 
 <Base title={title} description={plainText(p.blurbs[0])}>
-  <script is:inline slot="head">
-    (self.navigation?.activation?.from?.url ?? document.referrer) ==
-      origin + "/" && (document.documentElement.className = "d");
-  </script>
   <noscript slot="head">
     <style is:inline>
       .h img {
-        opacity: 1;
+        opacity: 1 !important;
       }
     </style>
   </noscript>
   <main>
     <h1>{title}</h1>
     <div class="m s">
-      <div class="h" style={`--r:${ratio};view-transition-name:v-${p.slug}`}>
+      <div class="h" style={`--r:${ratio}`}>
         <Fragment set:html={diagrams[p.slug]} />
         <img
           src={small.src}
@@ -89,14 +82,13 @@ const turnJs =
           height={small.height}
           alt={p.alt}
           decoding="async"
-          onload={turn ? null : "this.parentNode.classList.add('l')"}
+          onload="this.parentNode.classList.add('l')"
         />
         {turn && (
           <>
-            <b class="u">
+            <b class="u" data-k={JSON.stringify(turn.sheets)}>
               <img alt="" width={turn.width} height={turn.height} />
             </b>
-            <script is:inline set:html={turnJs} />
             <style is:inline set:html={turnCss} />
           </>
         )}
@@ -119,7 +111,7 @@ const turnJs =
       </p>
     )}
     <hr />
-    <Overview class="o">
+    <div class="o">
       <dl>
         {overviewLabels.map((label) => (
           <div>
@@ -129,78 +121,31 @@ const turnJs =
         ))}
       </dl>
       {p.thread.length > 0 && (
-        <>
-          <ol id="t" class="k" aria-label="Commentary" hidden>
-            {p.thread.map((message, i) => (
-              <li
-                class={message.from == "visitor" ? "v" : null}
-                style={`animation-delay:${i / 4}s`}
-              >
-                {message.text}
-              </li>
-            ))}
-          </ol>
-          <style is:inline>
-            .o {
-              position: relative;
-            }
-            .k {
-              position: absolute;
-              inset: 0;
-              display: flex;
-              flex-direction: column;
-              align-items: start;
-              gap: 2px;
-              list-style: none;
-              background: var(--b);
-              font-size: 13.5px;
-              line-height: 18px;
-            }
-            .k[hidden] {
-              display: none;
-            }
-            .k li {
-              max-width: 80%;
-              padding: 6px 11px;
-              border-radius: 16px;
-              background: rgb(var(--f) / 0.08);
-            }
-            .k .v {
-              align-self: end;
-              background: var(--a);
-              color: var(--b);
-            }
-            .v + li:not(.v),
-            li:not(.v) + .v {
-              margin-top: 6px;
-            }
-            li:not(.v) + li:not(.v) {
-              border-top-left-radius: 4px;
-            }
-            li:not(.v):has(+ li:not(.v)) {
-              border-bottom-left-radius: 4px;
-            }
-            .v + .v {
-              border-top-right-radius: 4px;
-            }
-            .v:has(+ .v) {
-              border-bottom-right-radius: 4px;
-            }
-            @media (prefers-reduced-motion: no-preference) {
-              .k li {
-                animation: B 0.25s backwards;
-              }
-            }
-            @keyframes B {
-              from {
-                opacity: 0;
-                translate: 0 6px;
-              }
-            }
-          </style>
-        </>
+        <ol id="t" class="k q" aria-label="Commentary" hidden>
+          {p.thread.map((message, i) => (
+            <li
+              class={message.from == "visitor" ? "v" : null}
+              style={`animation-delay:${i / 4}s`}
+            >
+              {message.text}
+            </li>
+          ))}
+        </ol>
       )}
-    </Overview>
+      {(["team", "timeline"] as const).map(
+        (k) =>
+          p[k] && (
+            <ul id={k} class="e q" aria-label={panels[k]} hidden>
+              {p[k].map((row) => (
+                <li class={row.tone}>
+                  <b>{row.text}</b>
+                  <span>{row.about}</span>
+                </li>
+              ))}
+            </ul>
+          ),
+      )}
+    </div>
   </main>
   <nav>
     <a
@@ -221,190 +166,14 @@ const turnJs =
         />
       ))}
     </div>
-    {p.thread.length > 0 ? (
-      <>
-        <button aria-label="Commentary" aria-expanded="false" aria-controls="t">
-          <img src="/head.webp" alt="" width="26" height="26" />
-          <span class="c" />
-        </button>
-        <script is:inline>
-          {
-            let b = document.currentScript.previousElementSibling,
-              t = document.getElementById("t"),
-              f = (o) => {
-                b.ariaExpanded = o;
-                t.hidden = !o;
-              };
-            b.onclick = () => f(t.hidden);
-            addEventListener("keydown", (e) => e.key == "Escape" && f(!1));
-          }
-        </script>
-      </>
-    ) : (
+    <button
+      aria-label="Commentary"
+      aria-expanded="false"
+      aria-controls="t"
+      disabled={!p.thread.length}
+    >
       <img src="/head.webp" alt="" width="26" height="26" />
-    )}
+      <span class="c"></span>
+    </button>
   </nav>
 </Base>
-
-<style is:global>
-  .s {
-    height: 184px;
-    display: grid;
-    place-items: center;
-  }
-  .h {
-    width: min(100%, calc(180px * var(--r)));
-    aspect-ratio: var(--r);
-    display: grid;
-  }
-  .h > * {
-    grid-area: 1/1;
-    transition: opacity 0.3s;
-  }
-  img {
-    display: block;
-  }
-  .h img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    opacity: 0;
-  }
-  .l img {
-    opacity: 1;
-  }
-  .l svg {
-    opacity: 0;
-  }
-  .h svg {
-    display: none;
-  }
-  .d .h svg {
-    display: block;
-  }
-  .x {
-    font-size: 12.5px;
-    line-height: 19px;
-    color: rgb(var(--f) / 0.44);
-  }
-  dl {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 11px 16px;
-  }
-  dl div {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-  }
-  dt {
-    font-size: 12.5px;
-    line-height: 19px;
-    color: rgb(var(--f) / 0.44);
-  }
-  dd {
-    font-size: 13.5px;
-    line-height: 20px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-  }
-  nav {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-top: 6px;
-  }
-  nav div {
-    display: flex;
-    gap: min(20px, calc((100vw - 250px) / 7));
-  }
-  nav a,
-  button {
-    position: relative;
-    display: block;
-  }
-  nav a::after,
-  button::after {
-    content: "";
-    position: absolute;
-    inset: -11px;
-  }
-  nav svg {
-    width: 22px;
-    height: 22px;
-  }
-  [aria-current] {
-    --highlight: var(--a);
-  }
-  .H svg:not(:first-child) {
-    display: none;
-  }
-  @media (min-width: 600px) {
-    .H svg:first-child {
-      display: none;
-    }
-    .H svg:nth-child(2) {
-      display: block;
-    }
-  }
-  @media (min-width: 1800px) {
-    .H svg:nth-child(2) {
-      display: none;
-    }
-    .H svg:last-child {
-      display: block;
-    }
-  }
-  button {
-    border: 0;
-    background: none;
-    cursor: pointer;
-  }
-  .c {
-    position: absolute;
-    width: 14.56px;
-    aspect-ratio: 96/67;
-    right: -7.28px;
-    top: -4.95px;
-    background: url(/thought.webp) 100% 0/500% 100% no-repeat;
-    transition: background-position-x 0.32s steps(4) 0.4s;
-  }
-  @starting-style {
-    .c {
-      background-position-x: 0;
-    }
-  }
-  [aria-expanded="true"] .c {
-    background-position-x: 0;
-    transition-delay: 0s;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .c {
-      transition: none;
-    }
-  }
-  @media (min-width: 900px) {
-    .s {
-      height: auto;
-    }
-    .h {
-      width: min(100%, calc(560px * var(--r)));
-    }
-    .h svg * {
-      vector-effect: non-scaling-stroke;
-    }
-    .x {
-      font-size: 13px;
-      line-height: 20px;
-    }
-    dd {
-      font-size: 14px;
-    }
-    nav {
-      padding: 0;
-    }
-    nav div {
-      gap: 26px;
-    }
-  }
-</style>
