@@ -352,10 +352,13 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
   const excludedArt = canFlyIn ? departing : canFlyBack ? oldHero : null;
   if (excludedArt) excludedArt.style.viewTransitionName = "art-out";
 
-  let flightLayer: HTMLDivElement | null = null;
   let neighbourAnims: Animation[] = [];
   let land = () => {};
-  const flight: { hero?: HTMLElement; video?: HTMLVideoElement | null } = {};
+  const flight: {
+    hero?: HTMLElement;
+    video?: HTMLVideoElement | null;
+    layer?: HTMLDivElement;
+  } = {};
   let aborted = false;
 
   const vt = document.startViewTransition(() => {
@@ -368,10 +371,11 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
       const heroRect = newHero.getBoundingClientRect();
       const heroBox = measureSvgBox(newHero);
 
-      flightLayer = document.createElement("div");
-      flightLayer.className = "flight";
-      document.body.append(flightLayer);
-      flightLayer.append(newHero);
+      const layer = document.createElement("div");
+      layer.className = "flight";
+      document.body.append(layer);
+      layer.append(newHero);
+      flight.layer = layer;
       pinToRect(newHero, heroRect);
       setFlightTransform(newHero, heroBox, departingBox);
       newHero.dataset.fly = "in";
@@ -404,10 +408,11 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
       const arrivingBox = measureSvgBox(arriving);
       neighbourAnims = staggerGridNeighbours(newMain, arriving);
 
-      flightLayer = document.createElement("div");
-      flightLayer.className = "flight";
-      document.body.append(flightLayer);
-      flightLayer.append(oldHero);
+      const layer = document.createElement("div");
+      layer.className = "flight";
+      document.body.append(layer);
+      layer.append(oldHero);
+      flight.layer = layer;
       pinToRect(oldHero, returningRect);
       setFlightTransform(oldHero, returningBox, arrivingBox);
       oldHero.dataset.fly = "back";
@@ -435,7 +440,7 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
     delete document.documentElement.dataset.dock;
     for (const anim of neighbourAnims) anim.cancel();
     land();
-    flightLayer?.remove();
+    flight.layer?.remove();
     vt.skipTransition();
     schedulePreload();
   };
@@ -471,16 +476,18 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
     ]);
     if (aborted) return;
 
-    // Paint the landing target behind the frozen final video frame for 2 frames before hand-off.
+    // Paint the landing target cleanly before ending the View Transition.
     if (canFlyIn && flight.video && flight.hero.classList.contains("playing")) {
       flight.hero.classList.add("landed");
       await nextFrame();
       await nextFrame();
       if (aborted) return;
     } else if (canFlyBack && arriving) {
-      flight.hero.classList.add("landed");
+      // Swap out the translucent video and reveal the SVG in the same frame so
+      // semi-transparent fills never double-stack, then let it paint before skipTransition.
       arriving.style.visibility = "";
-      await nextFrame();
+      flight.layer?.remove();
+      flight.layer = undefined;
       await nextFrame();
       if (aborted) return;
     }
