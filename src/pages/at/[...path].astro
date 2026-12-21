@@ -5,9 +5,9 @@ import Rich from "../../components/Rich.astro";
 import renders from "../../data/renders.json";
 import { diagrams } from "../../lib/svgs";
 import {
-  overviewLabels,
   plainText,
   projects,
+  visibleOverviewLabels,
   type Project,
 } from "../../data/projects";
 import { sectionLabels, sectionTitle, type Section } from "../../data/sections";
@@ -46,45 +46,47 @@ interface Props {
 
 const { project: p, open } = Astro.props;
 const title = `Steve at ${p.company}: ${p.project}`;
-const data = renders as unknown as Record<string, unknown>;
-const [small, large] = data[p.slug] as [Rendition, Rendition];
-const turn = data[`${p.slug}-transition`] as Turn | undefined;
-const ratio = +(small.width / small.height).toFixed(3);
-const px = (height: number) => `${Math.round(height * ratio)}px`;
-const sizes = `(min-width:900px) min(100vw - 646px, ${px(560)}), min(100vw - 44px, ${px(180)})`;
+const renderMap = renders as unknown as Record<string, unknown>;
+const [small, large] = renderMap[p.slug] as [Rendition, Rendition];
+const turn = renderMap[`${p.slug}-transition`] as Turn | undefined;
+const ratio = Number((small.width / small.height).toFixed(3));
+const scaledWidth = (height: number) => `${Math.round(height * ratio)}px`;
+const sizes = `(min-width:900px) min(100vw - 646px, ${scaledWidth(560)}), min(100vw - 44px, ${scaledWidth(180)})`;
 
-const percent = (n: number) => `${+n.toFixed(3)}%`;
-const turnGeometry =
-  turn &&
-  (() => {
-    const { frame, first, last, hero } = turn;
-    const unit = 100 / large.width;
-    const scale = ((hero[2] / last[2] + hero[3] / last[3]) * unit) / 2;
-    const x = (hero[0] + hero[2] / 2) * unit - (last[0] + last[2] / 2) * scale;
-    const y =
-      50 / ratio +
-      (hero[1] + (hero[3] - large.height) / 2) * unit -
-      (last[1] + last[3] / 2) * scale;
-    return {
-      "--cell": frame.join("/"),
-      "--w": percent(frame[0] * scale),
-      "--x": percent(x),
-      "--y": percent(y),
-      "--sw": percent(first[2] * scale),
-      "--sx": percent(x + first[0] * scale),
-      "--sy": percent(y + first[1] * scale),
-    };
-  })();
+function computeTurnGeometry(t: Turn) {
+  const { frame, first, last, hero } = t;
+  const pct = (value: number) => `${Number(value.toFixed(3))}%`;
+  const unit = 100 / large.width;
+  const scale = ((hero[2] / last[2] + hero[3] / last[3]) * unit) / 2;
+  const x = (hero[0] + hero[2] / 2) * unit - (last[0] + last[2] / 2) * scale;
+  const y =
+    50 / ratio +
+    (hero[1] + (hero[3] - large.height) / 2) * unit -
+    (last[1] + last[3] / 2) * scale;
 
-const typingPause = (text: string) =>
-  Math.min(1100, Math.max(450, 350 + 14 * text.length));
-const bubbleDelays = p.thread.reduce<number[]>(
-  (delays, message, i) => [
-    ...delays,
-    i && delays[i - 1]! + typingPause(message.text),
-  ],
-  [],
-);
+  return {
+    "--cell": `${frame[0]}/${frame[1]}`,
+    "--w": pct(frame[0] * scale),
+    "--x": pct(x),
+    "--y": pct(y),
+    "--sw": pct(first[2] * scale),
+    "--sx": pct(x + first[0] * scale),
+    "--sy": pct(y + first[1] * scale),
+  };
+}
+
+const turnGeometry = turn ? computeTurnGeometry(turn) : undefined;
+
+const bubbleDelays: number[] = [];
+for (let i = 0; i < p.thread.length; i++) {
+  if (i === 0) {
+    bubbleDelays.push(0);
+  } else {
+    const textLength = p.thread[i]!.text.length;
+    const pause = Math.min(1100, Math.max(450, 350 + 14 * textLength));
+    bubbleDelays.push(bubbleDelays[i - 1]! + pause);
+  }
+}
 ---
 
 <Base title={sectionTitle(title, open)} description={plainText(p.blurbs[0])}>
@@ -114,8 +116,8 @@ const bubbleDelays = p.thread.reduce<number[]>(
       </p>
     )}
     <div class="panels">
-      <dl>
-        {overviewLabels.map((label) => (
+      <dl class="list">
+        {visibleOverviewLabels.map((label) => (
           <div>
             <dt>{label}</dt>
             <dd>{p.overview[label]}</dd>

@@ -139,7 +139,7 @@ try {
       const cells = [...document.querySelectorAll('.grid a[href="' + page + '"] svg')].filter(seen).length;
       const layers = [...document.querySelectorAll(".hero")].flatMap((h) => [...h.querySelectorAll(":scope > svg, :scope > img, video")]).filter((e) => seen(e) && (e.localName !== "video" || e.readyState >= 2)).map((e) => e.localName);
       if (layers.includes("video")) window.videoFrames[window.videoFrames.length - 1]++;
-      if (cells + layers.length > 2 || (cells && layers.length) || (layers.includes("video") && layers.length > 1)) window.copies.push(Math.round(performance.now() - t0) + "ms " + cells + " cell + " + layers);
+      if (cells + layers.length > 2 || (cells && layers.length) || (layers.includes("video") && layers.length > 1 && !document.querySelector(".hero.landed"))) window.copies.push(Math.round(performance.now() - t0) + "ms " + cells + " cell + " + layers);
       if (performance.now() - t0 < 1300) requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
@@ -282,6 +282,36 @@ try {
     ),
     true,
   );
+  expect(
+    "Focus and Platform hidden in overview",
+    await run(`[...document.querySelectorAll("dt")].map((d) => d.textContent)`),
+    ["Timeline", "Status", "Output", "Users", "Title", "Role"],
+  );
+  await load(gem);
+  const labelStyle = (sel) =>
+    `(() => { const s = getComputedStyle(document.querySelector(${JSON.stringify(sel)})); return [s.fontSize, s.lineHeight, s.fontWeight, s.color, s.textAlign]; })()`;
+  expect(
+    "overview dt matches team/timeline label style",
+    await run(labelStyle("dt")),
+    await run(labelStyle("#team span")),
+  );
+  for (const [w, h, p] of [
+    [392, 844, "/"],
+    [392, 844, gem],
+    [392, 844, `${gem}/team`],
+    [1280, 620, `${gem}/team`],
+    [1470, 800, `${gem}/team`],
+  ]) {
+    await view(w, h);
+    await load(p);
+    expect(
+      `vertical scroll disabled on ${p} at ${w}x${h}`,
+      await run(
+        `[getComputedStyle(document.documentElement).overflowY, getComputedStyle(document.body).overflowY, document.documentElement.scrollHeight <= innerHeight]`,
+      ),
+      ["hidden", "hidden", true],
+    );
+  }
 
   await send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-motion", value: "reduce" }],

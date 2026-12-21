@@ -8,52 +8,58 @@ import {
 type Place = { page: string; section?: Section };
 type Box = { x: number; y: number; width: number };
 
-const flightTime = 800;
-const neighbourFadeIn = 220;
-const neighbourGap = 60;
-const clipGrace = 150;
-const firstFrameLimit = 300;
-const pinProps = ["position", "left", "top", "width", "height", "margin"];
+const FLIGHT_DURATION_MS = 800;
+const NEIGHBOUR_FADE_MS = 220;
+const NEIGHBOUR_STAGGER_MS = 60;
+const CLIP_GRACE_MS = 150;
+const FIRST_FRAME_TIMEOUT_MS = 300;
+const PIN_PROPERTIES = ["position", "left", "top", "width", "height", "margin"];
 
 const prefers = (query: string) => matchMedia(`(prefers-${query})`).matches;
-const motion = () => prefers("reduced-motion: no-preference");
+const allowsMotion = () => prefers("reduced-motion: no-preference");
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+const nextFrame = () =>
+  new Promise((done) => requestAnimationFrame(() => done(undefined)));
 
-const pages = new Map<string, Promise<string>>();
-const fetchPage = (path: string) => {
-  const page =
-    pages.get(path) ??
-    fetch(path).then((response) =>
+const pageCache = new Map<string, Promise<string>>();
+function fetchPage(path: string): Promise<string> {
+  let pending = pageCache.get(path);
+  if (!pending) {
+    pending = fetch(path).then((response) =>
       response.ok ? response.text() : Promise.reject(response.status),
     );
-  pages.set(path, page);
-  return page;
-};
-
-function locate(path: string): Place {
-  const cut = path.lastIndexOf("/");
-  const last = path.slice(cut + 1);
-  return isSection(last)
-    ? { page: path.slice(0, cut), section: last }
-    : { page: path };
+    pageCache.set(path, pending);
+  }
+  return pending;
 }
 
-let shown = location.pathname;
-let navigation = 0;
-let cleanupTransition = () => {};
+function parseRoute(path: string): Place {
+  const slashIndex = path.lastIndexOf("/");
+  const tail = path.slice(slashIndex + 1);
+  if (isSection(tail)) {
+    return { page: path.slice(0, slashIndex), section: tail };
+  }
+  return { page: path };
+}
+
+let currentPath = location.pathname;
+let navigationId = 0;
+let cancelActiveTransition = () => {};
 
 function revealHero(root: ParentNode) {
   const hero = root.querySelector<HTMLElement>(".hero");
   const img = hero?.querySelector<HTMLImageElement>(":scope > img");
   if (!hero || !img) return;
-  if (img.complete && img.naturalWidth) hero.classList.add("ready");
-  else
+  if (img.complete && img.naturalWidth) {
+    hero.classList.add("ready");
+  } else {
     img.addEventListener("load", () => hero.classList.add("ready"), {
       once: true,
     });
+  }
 }
 
-function openSection({ page, section }: Place, previous?: Section) {
+function switchSection({ page, section }: Place, previous?: Section) {
   const controls =
     document.querySelectorAll<HTMLAnchorElement>("a[aria-controls]");
   for (const control of controls) {
@@ -72,87 +78,109 @@ function openSection({ page, section }: Place, previous?: Section) {
 const { connection } = navigator as Navigator & {
   connection?: { saveData: boolean; effectiveType: string };
 };
-const speculate = () =>
-  motion() &&
-  !connection?.saveData &&
-  !connection?.effectiveType.endsWith("2g");
 
-const clipUrl = (holder: HTMLElement): string =>
-  JSON.parse(holder.dataset.clip!)[
-    prefers("color-scheme: dark") ? "dark" : "light"
-  ][navigator.vendor === "Apple Computer, Inc." ? "mp4" : "webm"];
+function shouldPreloadClips(): boolean {
+  return (
+    allowsMotion() &&
+    !connection?.saveData &&
+    !connection?.effectiveType.endsWith("2g")
+  );
+}
 
-const clips = new Map<string, Promise<string>>();
-const fetchClip = (url: string) => {
-  const clip =
-    clips.get(url) ??
-    fetch(url, { priority: "low" })
+function getClipUrl(holder: HTMLElement): string {
+  const theme = prefers("color-scheme: dark") ? "dark" : "light";
+  const format = navigator.vendor === "Apple Computer, Inc." ? "mp4" : "webm";
+  return JSON.parse(holder.dataset.clip!)[theme][format];
+}
+
+const clipCache = new Map<string, Promise<string>>();
+function fetchClip(url: string): Promise<string> {
+  let pending = clipCache.get(url);
+  if (!pending) {
+    pending = fetch(url, { priority: "low" })
       .then((response) =>
         response.ok ? response.blob() : Promise.reject(response.status),
       )
       .then((blob) => {
-        const src = URL.createObjectURL(blob);
-        const warm = document.createElement("video");
-        warm.muted = true;
-        warm.playsInline = true;
-        warm.src = src;
-        void warm.play().then(
-          () => warm.pause(),
+        const objectUrl = URL.createObjectURL(blob);
+        const warmer = document.createElement("video");
+        warmer.muted = true;
+        warmer.playsInline = true;
+        warmer.src = objectUrl;
+        void warmer.play().then(
+          () => warmer.pause(),
           () => {},
         );
-        return src;
+        return objectUrl;
       });
-  clips.set(url, clip);
-  return clip;
-};
+    clipCache.set(url, pending);
+  }
+  return pending;
+}
 
-const clipHolder = (main: Element, path: string) =>
-  main.querySelector<HTMLElement>(
-    path === "/" ? ".hero[data-clip]" : `.grid a[href="${path}"][data-clip]`,
-  );
+function findClipHolder(main: Element, targetPath: string) {
+  const selector =
+    targetPath === "/"
+      ? ".hero[data-clip]"
+      : `.grid a[href="${targetPath}"][data-clip]`;
+  return main.querySelector<HTMLElement>(selector);
+}
 
 async function preloadClips() {
   for (const holder of document.querySelectorAll<HTMLElement>(
     "main [data-clip]",
-  ))
-    if (speculate()) await fetchClip(clipUrl(holder)).catch(() => {});
+  )) {
+    if (shouldPreloadClips()) {
+      await fetchClip(getClipUrl(holder)).catch(() => {});
+    }
+  }
 }
 
-const idle = () =>
-  (window.requestIdleCallback ?? setTimeout)(() => void preloadClips());
+function schedulePreload() {
+  const schedule = window.requestIdleCallback ?? setTimeout;
+  schedule(() => void preloadClips());
+}
 
-function firstFrame(video: HTMLVideoElement, src: string) {
+async function waitForFirstVideoFrame(
+  video: HTMLVideoElement,
+  src: string,
+): Promise<number> {
   video.src = src;
   video.muted = true;
-  return Promise.race([
-    video
-      .play()
-      .then(
-        () =>
-          new Promise<number>((shown) =>
-            video.requestVideoFrameCallback((_, { mediaTime }) =>
-              shown(mediaTime * 1000),
+  try {
+    return await Promise.race([
+      video
+        .play()
+        .then(
+          () =>
+            new Promise<number>((resolve) =>
+              video.requestVideoFrameCallback((_, { mediaTime }) =>
+                resolve(mediaTime * 1000),
+              ),
             ),
-          ),
-      ),
-    sleep(firstFrameLimit).then(() => -1),
-  ]).catch(() => -1);
+        ),
+      sleep(FIRST_FRAME_TIMEOUT_MS).then(() => -1),
+    ]);
+  } catch {
+    return -1;
+  }
 }
 
-function startFlight(hero: HTMLElement, at: number) {
+function resumeFlightAt(hero: HTMLElement, timeMs: number) {
   for (const animation of hero.getAnimations()) {
-    animation.currentTime = at;
+    animation.currentTime = timeMs;
     animation.play();
   }
 }
 
-const ended = (video: HTMLVideoElement) =>
-  new Promise((done) => {
+function waitForVideoEnd(video: HTMLVideoElement) {
+  return new Promise((done) => {
     video.addEventListener("ended", done, { once: true });
     video.addEventListener("error", done, { once: true });
   });
+}
 
-function artworkBox(owner: Element): Box {
+function measureSvgBox(owner: Element): Box {
   const svg = owner.querySelector("svg")!;
   const rect = svg.getBoundingClientRect();
   const view = svg.viewBox.baseVal;
@@ -164,7 +192,7 @@ function artworkBox(owner: Element): Box {
   };
 }
 
-function aim(hero: HTMLElement, from: Box, to: Box) {
+function setFlightTransform(hero: HTMLElement, from: Box, to: Box) {
   const rect = hero.getBoundingClientRect();
   const scale = to.width / from.width;
   const x = to.x - rect.x - scale * (from.x - rect.x);
@@ -172,7 +200,7 @@ function aim(hero: HTMLElement, from: Box, to: Box) {
   hero.style.setProperty("--from", `translate(${x}px,${y}px) scale(${scale})`);
 }
 
-function pinRect(element: HTMLElement, rect: DOMRect) {
+function pinToRect(element: HTMLElement, rect: DOMRect) {
   const values = [
     "fixed",
     `${rect.x}px`,
@@ -181,24 +209,29 @@ function pinRect(element: HTMLElement, rect: DOMRect) {
     `${rect.height}px`,
     "0",
   ];
-  pinProps.forEach((prop, i) => element.style.setProperty(prop, values[i]!));
+  PIN_PROPERTIES.forEach((prop, i) =>
+    element.style.setProperty(prop, values[i]!),
+  );
 }
 
-function unpin(element: HTMLElement) {
-  for (const prop of [...pinProps, "--from"])
+function clearPin(element: HTMLElement) {
+  for (const prop of [...PIN_PROPERTIES, "--from"]) {
     element.style.removeProperty(prop);
+  }
 }
 
-const centre = (element: Element) => {
+function elementCentre(element: Element) {
   const { x, y, width, height } = element.getBoundingClientRect();
   return [x + width / 2, y + height / 2] as const;
-};
+}
 
-function adoptAttributes(target: Element, source: Element) {
-  for (const { name } of [...target.attributes])
+function syncAttributes(target: Element, source: Element) {
+  for (const { name } of [...target.attributes]) {
     if (!source.hasAttribute(name)) target.removeAttribute(name);
-  for (const { name, value } of source.attributes)
+  }
+  for (const { name, value } of source.attributes) {
     target.setAttribute(name, value);
+  }
 }
 
 function enableNav() {
@@ -206,17 +239,18 @@ function enableNav() {
   sessionStorage.nav = "1";
 }
 
-function adoptNav(nav: Element, incoming: Element) {
-  adoptAttributes(nav.firstElementChild!, incoming.firstElementChild!);
-  adoptAttributes(nav.lastElementChild!, incoming.lastElementChild!);
+function syncNav(nav: Element, incoming: Element) {
+  syncAttributes(nav.firstElementChild!, incoming.firstElementChild!);
+  syncAttributes(nav.lastElementChild!, incoming.lastElementChild!);
   const dock = nav.querySelector("div")!;
   const newDock = incoming.querySelector("div")!;
-  if (dock.children.length !== newDock.children.length)
+  if (dock.children.length !== newDock.children.length) {
     dock.replaceWith(document.importNode(newDock, true));
-  else
+  } else {
     [...dock.children].forEach((link, i) =>
-      adoptAttributes(link, newDock.children[i]!),
+      syncAttributes(link, newDock.children[i]!),
     );
+  }
 }
 
 function focusHeading() {
@@ -225,28 +259,36 @@ function focusHeading() {
   heading.focus({ preventScroll: true });
 }
 
-function staggerNeighbours(newMain: Element, arriving: Element) {
-  const [x, y] = centre(arriving);
-  const distance = (cell: Element) => {
-    const [cx, cy] = centre(cell);
-    return Math.hypot(cx - x, cy - y);
+function staggerGridNeighbours(newMain: Element, arriving: Element) {
+  const [targetX, targetY] = elementCentre(arriving);
+  const distanceFromTarget = (cell: Element) => {
+    const [cx, cy] = elementCentre(cell);
+    return Math.hypot(cx - targetX, cy - targetY);
   };
   const neighbours = [...newMain.querySelectorAll(".grid a")]
     .filter((cell) => cell !== arriving)
-    .sort((a, b) => distance(b) - distance(a));
+    .sort((a, b) => distanceFromTarget(b) - distanceFromTarget(a));
+
   return neighbours.map((cell, i) => {
     const delay =
-      flightTime - neighbourFadeIn - (neighbours.length - 1 - i) * neighbourGap;
+      FLIGHT_DURATION_MS -
+      NEIGHBOUR_FADE_MS -
+      (neighbours.length - 1 - i) * NEIGHBOUR_STAGGER_MS;
     return cell.animate(
       { opacity: [0, 1] },
-      { duration: neighbourFadeIn, delay, easing: "ease-in-out", fill: "both" },
+      {
+        duration: NEIGHBOUR_FADE_MS,
+        delay,
+        easing: "ease-in-out",
+        fill: "both",
+      },
     );
   });
 }
 
 async function changePage(doc: Document, fromPage: string, toPage: string) {
   const oldMain = document.querySelector("main")!;
-  // WebKit never paints a <video> created by DOMParser, even once adopted.
+  // WebKit never paints a <video> created by DOMParser unless imported into the active document.
   const newMain = document.importNode(doc.querySelector("main")!, true);
   const incomingNav = doc.querySelector("nav")!;
   const showNav = incomingNav.querySelector("div a") !== null;
@@ -254,9 +296,9 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
   const newHero = newMain.querySelector<HTMLElement>(".hero");
   const newImage = newHero?.querySelector<HTMLImageElement>(":scope > img");
 
-  const swapDom = () => {
+  const applyDomUpdate = () => {
     if (showNav) enableNav();
-    adoptNav(nav, incomingNav);
+    syncNav(nav, incomingNav);
     oldMain.replaceWith(newMain);
     document.title = doc.title;
     scrollTo(0, 0);
@@ -264,9 +306,9 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
     revealHero(newMain);
   };
 
-  if (!motion() || !document.startViewTransition) {
-    swapDom();
-    idle();
+  if (!allowsMotion() || !document.startViewTransition) {
+    applyDomUpdate();
+    schedulePreload();
     return;
   }
 
@@ -277,29 +319,38 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
     `.grid a[href="${fromPage}"]`,
   );
   const oldHero = oldMain.querySelector<HTMLElement>(".hero");
-  const holder = clipHolder(oldMain, toPage);
-  const clip = holder && clips.get(clipUrl(holder));
+  const holder = findClipHolder(oldMain, toPage);
+  const pendingClip = holder && clipCache.get(getClipUrl(holder));
 
-  const decoded =
+  const decodedImage =
     newImage && Promise.race([newImage.decode().catch(() => {}), sleep(500)]);
-  const none = () => "";
-  const src = clip
-    ? await Promise.race([clip.catch(none), sleep(clipGrace).then(none)])
+  const empty = () => "";
+  const clipSrc = pendingClip
+    ? await Promise.race([
+        pendingClip.catch(empty),
+        sleep(CLIP_GRACE_MS).then(empty),
+      ])
     : "";
-  if (!src && decoded) await decoded;
+  if (!clipSrc && decodedImage) await decodedImage;
   if (newImage?.naturalWidth) newHero?.classList.add("ready");
 
   const canFlyIn = Boolean(
-    departing && newHero && (src || newImage?.naturalWidth),
+    departing && newHero && (clipSrc || newImage?.naturalWidth),
   );
   const canFlyBack = Boolean(arriving && oldHero);
-  const departingBox = canFlyIn ? artworkBox(departing!) : null;
-  const returningBox = canFlyBack ? artworkBox(oldHero!) : null;
+  const departingBox = canFlyIn ? measureSvgBox(departing!) : null;
+  const returningBox = canFlyBack ? measureSvgBox(oldHero!) : null;
   const returningRect = canFlyBack ? oldHero!.getBoundingClientRect() : null;
 
-  // Hide the departing artwork before the old View Transition snapshot so only one copy exists.
-  if (canFlyIn) departing!.style.visibility = "hidden";
-  if (canFlyBack) oldHero!.style.visibility = "hidden";
+  // Keep the dock live at opacity 1 when moving between two project pages.
+  const bothHaveDock =
+    nav.querySelectorAll("div a").length > 0 &&
+    incomingNav.querySelectorAll("div a").length > 0;
+  if (bothHaveDock) document.documentElement.dataset.dock = "keep";
+
+  // Exclude departing artwork from the old root snapshot without hiding it before snapshot capture.
+  const excludedArt = canFlyIn ? departing : canFlyBack ? oldHero : null;
+  if (excludedArt) excludedArt.style.viewTransitionName = "art-out";
 
   let flightLayer: HTMLDivElement | null = null;
   let neighbourAnims: Animation[] = [];
@@ -309,34 +360,37 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
 
   const vt = document.startViewTransition(() => {
     if (aborted) return;
-    swapDom();
+    applyDomUpdate();
+    if (excludedArt) excludedArt.style.viewTransitionName = "";
 
     if (canFlyIn && newHero && departingBox) {
       const stage = newHero.parentElement!;
       const heroRect = newHero.getBoundingClientRect();
-      const heroBox = artworkBox(newHero);
+      const heroBox = measureSvgBox(newHero);
 
       flightLayer = document.createElement("div");
       flightLayer.className = "flight";
       document.body.append(flightLayer);
       flightLayer.append(newHero);
-      pinRect(newHero, heroRect);
-      aim(newHero, heroBox, departingBox);
+      pinToRect(newHero, heroRect);
+      setFlightTransform(newHero, heroBox, departingBox);
       newHero.dataset.fly = "in";
+
       flight.hero = newHero;
-      flight.video = src
+      flight.video = clipSrc
         ? newHero.querySelector<HTMLVideoElement>("video")
         : null;
       if (flight.video) {
-        for (const anim of newHero.getAnimations({ subtree: true }))
+        for (const anim of newHero.getAnimations({ subtree: true })) {
           anim.pause();
+        }
       }
 
       land = () => {
         newHero.dataset.fly = "landed";
-        newHero.classList.remove("playing");
+        newHero.classList.remove("playing", "landed");
         newHero.classList.add("ready");
-        unpin(newHero);
+        clearPin(newHero);
         if (stage.isConnected) stage.append(newHero);
       };
     } else if (
@@ -347,24 +401,25 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
       arriving
     ) {
       arriving.style.visibility = "hidden";
-      const arrivingBox = artworkBox(arriving);
-      neighbourAnims = staggerNeighbours(newMain, arriving);
+      const arrivingBox = measureSvgBox(arriving);
+      neighbourAnims = staggerGridNeighbours(newMain, arriving);
 
       flightLayer = document.createElement("div");
       flightLayer.className = "flight";
       document.body.append(flightLayer);
-      oldHero.style.visibility = "";
       flightLayer.append(oldHero);
-      pinRect(oldHero, returningRect);
-      aim(oldHero, returningBox, arrivingBox);
+      pinToRect(oldHero, returningRect);
+      setFlightTransform(oldHero, returningBox, arrivingBox);
       oldHero.dataset.fly = "back";
+
       flight.hero = oldHero;
-      flight.video = src
+      flight.video = clipSrc
         ? oldHero.querySelector<HTMLVideoElement>("video")
         : null;
       if (flight.video) {
-        for (const anim of oldHero.getAnimations({ subtree: true }))
+        for (const anim of oldHero.getAnimations({ subtree: true })) {
           anim.pause();
+        }
       }
 
       land = () => {
@@ -374,16 +429,17 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
   });
 
   const finish = () => {
-    if (cleanupTransition !== finish) return;
-    cleanupTransition = () => {};
+    if (cancelActiveTransition !== finish) return;
+    cancelActiveTransition = () => {};
     aborted = true;
-    vt.skipTransition();
+    delete document.documentElement.dataset.dock;
     for (const anim of neighbourAnims) anim.cancel();
     land();
     flightLayer?.remove();
-    idle();
+    vt.skipTransition();
+    schedulePreload();
   };
-  cleanupTransition = finish;
+  cancelActiveTransition = finish;
 
   await vt.ready.catch(() => {});
   if (aborted) return;
@@ -391,16 +447,17 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
   if (flight.hero) {
     const waits: Promise<unknown>[] = [];
     if (flight.video) {
-      const at = await firstFrame(flight.video, src);
+      const startTimeMs = await waitForFirstVideoFrame(flight.video, clipSrc);
       if (aborted) return;
-      if (at < 0) {
-        for (const anim of flight.hero.getAnimations({ subtree: true }))
+      if (startTimeMs < 0) {
+        for (const anim of flight.hero.getAnimations({ subtree: true })) {
           anim.play();
+        }
       } else {
         flight.hero.classList.add("playing");
-        startFlight(flight.hero, at);
+        resumeFlightAt(flight.hero, startTimeMs);
         waits.push(
-          ended(flight.video).then(() =>
+          waitForVideoEnd(flight.video).then(() =>
             canFlyIn ? newImage?.decode().catch(() => {}) : undefined,
           ),
         );
@@ -412,21 +469,30 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
       ...heroFlights.map((anim) => anim.finished),
       ...neighbourAnims.map((anim) => anim.finished),
     ]);
+    if (aborted) return;
+
+    // Paint the static hero image behind the frozen final video frame for 2 frames before hand-off.
+    if (canFlyIn && flight.video && flight.hero.classList.contains("playing")) {
+      flight.hero.classList.add("landed");
+      await nextFrame();
+      await nextFrame();
+      if (aborted) return;
+    }
   } else {
     await vt.finished.catch(() => {});
   }
   finish();
 }
 
-async function show(path: string) {
-  const ticket = ++navigation;
-  if (path === shown) return;
-  const from = locate(shown);
-  const to = locate(path);
+async function renderPath(path: string) {
+  const ticket = ++navigationId;
+  if (path === currentPath) return;
+  const from = parseRoute(currentPath);
+  const to = parseRoute(path);
   if (from.page === to.page) {
-    cleanupTransition();
-    openSection(to, from.section);
-    shown = path;
+    cancelActiveTransition();
+    switchSection(to, from.section);
+    currentPath = path;
     return;
   }
   let html: string;
@@ -436,9 +502,9 @@ async function show(path: string) {
     location.assign(path);
     return;
   }
-  if (ticket !== navigation) return;
-  cleanupTransition();
-  shown = path;
+  if (ticket !== navigationId) return;
+  cancelActiveTransition();
+  currentPath = path;
   await changePage(
     new DOMParser().parseFromString(html, "text/html"),
     from.page,
@@ -448,47 +514,65 @@ async function show(path: string) {
 
 function navigate(path: string) {
   history.pushState(null, "", path);
-  void show(path);
+  void renderPath(path);
 }
 
-const sameOriginLink = (target: EventTarget | null) => {
+function findInternalLink(target: EventTarget | null) {
   const link = (target as Element | null)?.closest?.<HTMLAnchorElement>(
     "a[href]",
   );
   return link?.origin === location.origin ? link : undefined;
-};
+}
 
 revealHero(document);
-addEventListener("load", idle);
+addEventListener("load", schedulePreload);
 if (document.querySelector("nav div a")) enableNav();
 
 document.addEventListener("click", (event) => {
-  const link = sameOriginLink(event.target);
-  const modified =
-    event.button || event.metaKey || event.ctrlKey || event.shiftKey;
-  if (!link || modified || event.altKey || link.target || link.download) return;
+  const link = findInternalLink(event.target);
+  const isModified =
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey;
+  if (!link || isModified || link.target || link.download) return;
   if (link.hash && link.pathname === location.pathname) return;
   event.preventDefault();
   if (link.pathname !== location.pathname) navigate(link.pathname);
 });
 
-addEventListener("popstate", () => void show(location.pathname));
+addEventListener("popstate", () => void renderPath(location.pathname));
 
 addEventListener("keydown", (event) => {
-  const { page, section } = locate(location.pathname);
+  const { page, section } = parseRoute(location.pathname);
   if (event.key === "Escape" && section) navigate(page);
 });
 
-for (const type of ["pointerover", "touchstart", "focusin"])
+for (const eventType of ["pointerover", "touchstart", "focusin"]) {
   addEventListener(
-    type,
+    eventType,
     (event) => {
-      const link = sameOriginLink(event.target);
-      if (!link || locate(link.pathname).page === locate(shown).page) return;
+      const link = findInternalLink(event.target);
+      if (
+        !link ||
+        parseRoute(link.pathname).page === parseRoute(currentPath).page
+      ) {
+        return;
+      }
       fetchPage(link.pathname).catch(() => {});
-      const holder = clipHolder(document.querySelector("main")!, link.pathname);
-      if (holder && matchMedia("(hover: hover)").matches && speculate())
-        fetchClip(clipUrl(holder)).catch(() => {});
+      const holder = findClipHolder(
+        document.querySelector("main")!,
+        link.pathname,
+      );
+      if (
+        holder &&
+        matchMedia("(hover: hover)").matches &&
+        shouldPreloadClips()
+      ) {
+        fetchClip(getClipUrl(holder)).catch(() => {});
+      }
     },
     { passive: true },
   );
+}

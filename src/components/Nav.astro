@@ -34,6 +34,7 @@ const { project: p, open } = Astro.props;
   </div>
   {p && p.thread.length > 0 ? (
     <a
+      class="head-link"
       href={toggleHref(p.path, "thoughts", open)}
       aria-label={sectionLabels.thoughts}
       aria-expanded={open === "thoughts"}
@@ -43,7 +44,7 @@ const { project: p, open } = Astro.props;
       <span class="cloud" />
     </a>
   ) : (
-    <a>
+    <a class="head-link">
       <img src="/head.webp" alt="" width="26" height="26" />
       <span class="cloud" />
     </a>

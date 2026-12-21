@@ -16,6 +16,15 @@ export const overviewLabels = [
   "Role",
 ] as const;
 
+export const visibleOverviewLabels = [
+  "Timeline",
+  "Status",
+  "Output",
+  "Users",
+  "Title",
+  "Role",
+] as const;
+
 export type Project = {
   path: string;
   slug: string;
