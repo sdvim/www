@@ -9,12 +9,11 @@ type Place = { page: string; section?: Section };
 type Box = { x: number; y: number; width: number };
 
 const flightTime = 800;
-const textFade = 400;
-const neighbourFadeOut = 250;
 const neighbourFadeIn = 220;
 const neighbourGap = 60;
 const clipGrace = 150;
 const firstFrameLimit = 300;
+const pinProps = ["position", "left", "top", "width", "height", "margin"];
 
 const prefers = (query: string) => matchMedia(`(prefers-${query})`).matches;
 const motion = () => prefers("reduced-motion: no-preference");
@@ -41,7 +40,18 @@ function locate(path: string): Place {
 
 let shown = location.pathname;
 let navigation = 0;
-let finishTransition = () => {};
+let cleanupTransition = () => {};
+
+function revealHero(root: ParentNode) {
+  const hero = root.querySelector<HTMLElement>(".hero");
+  const img = hero?.querySelector<HTMLImageElement>(":scope > img");
+  if (!hero || !img) return;
+  if (img.complete && img.naturalWidth) hero.classList.add("ready");
+  else
+    img.addEventListener("load", () => hero.classList.add("ready"), {
+      once: true,
+    });
+}
 
 function openSection({ page, section }: Place, previous?: Section) {
   const controls =
@@ -52,7 +62,7 @@ function openSection({ page, section }: Place, previous?: Section) {
     control.ariaExpanded = String(name === section);
     document.getElementById(name)!.hidden = name !== section;
   }
-  document.querySelector<HTMLElement>(".o")!.dataset.from = previous ?? "";
+  document.querySelector<HTMLElement>(".panels")!.dataset.from = previous ?? "";
   document.title = sectionTitle(
     document.querySelector("h1")!.textContent!,
     section,
@@ -98,7 +108,7 @@ const fetchClip = (url: string) => {
 
 const clipHolder = (main: Element, path: string) =>
   main.querySelector<HTMLElement>(
-    path === "/" ? ".h[data-clip]" : `.g a[href="${path}"][data-clip]`,
+    path === "/" ? ".hero[data-clip]" : `.grid a[href="${path}"][data-clip]`,
   );
 
 async function preloadClips() {
@@ -129,7 +139,7 @@ function firstFrame(video: HTMLVideoElement, src: string) {
   ]).catch(() => -1);
 }
 
-function takeOff(hero: HTMLElement, at: number) {
+function startFlight(hero: HTMLElement, at: number) {
   for (const animation of hero.getAnimations()) {
     animation.currentTime = at;
     animation.play();
@@ -162,48 +172,37 @@ function aim(hero: HTMLElement, from: Box, to: Box) {
   hero.style.setProperty("--from", `translate(${x}px,${y}px) scale(${scale})`);
 }
 
-const pinning = ["position", "left", "top", "width", "height", "margin"];
-
-function pin(elements: HTMLElement[]) {
-  const places = elements.map((element) => {
-    const { x, y, width, height } = element.getBoundingClientRect();
-    return ["fixed", `${x}px`, `${y}px`, `${width}px`, `${height}px`, "0"];
-  });
-  elements.forEach((element, i) =>
-    pinning.forEach((property, j) =>
-      element.style.setProperty(property, places[i]![j]!),
-    ),
-  );
+function pinRect(element: HTMLElement, rect: DOMRect) {
+  const values = [
+    "fixed",
+    `${rect.x}px`,
+    `${rect.y}px`,
+    `${rect.width}px`,
+    `${rect.height}px`,
+    "0",
+  ];
+  pinProps.forEach((prop, i) => element.style.setProperty(prop, values[i]!));
 }
 
-const fade = (
-  element: Element,
-  opacity: number[],
-  duration: number,
-  delay = 0,
-) =>
-  element.animate(
-    { opacity },
-    { duration, delay, easing: "ease-in-out", fill: "both" },
-  );
-
-const text = (main: Element) =>
-  [...main.children].filter((child) => !child.classList.contains("m"));
+function unpin(element: HTMLElement) {
+  for (const prop of [...pinProps, "--from"])
+    element.style.removeProperty(prop);
+}
 
 const centre = (element: Element) => {
   const { x, y, width, height } = element.getBoundingClientRect();
   return [x + width / 2, y + height / 2] as const;
 };
 
-function adoptAttributes(link: Element, source: Element) {
-  for (const { name } of [...link.attributes])
-    if (!source.hasAttribute(name)) link.removeAttribute(name);
+function adoptAttributes(target: Element, source: Element) {
+  for (const { name } of [...target.attributes])
+    if (!source.hasAttribute(name)) target.removeAttribute(name);
   for (const { name, value } of source.attributes)
-    link.setAttribute(name, value);
+    target.setAttribute(name, value);
 }
 
 function enableNav() {
-  document.documentElement.classList.add("n");
+  document.documentElement.classList.add("has-nav");
   sessionStorage.nav = "1";
 }
 
@@ -212,11 +211,12 @@ function adoptNav(nav: Element, incoming: Element) {
   adoptAttributes(nav.lastElementChild!, incoming.lastElementChild!);
   const dock = nav.querySelector("div")!;
   const newDock = incoming.querySelector("div")!;
-  if (dock.children.length !== newDock.children.length) return [dock, newDock];
-  [...dock.children].forEach((link, i) =>
-    adoptAttributes(link, newDock.children[i]!),
-  );
-  return [];
+  if (dock.children.length !== newDock.children.length)
+    dock.replaceWith(document.importNode(newDock, true));
+  else
+    [...dock.children].forEach((link, i) =>
+      adoptAttributes(link, newDock.children[i]!),
+    );
 }
 
 function focusHeading() {
@@ -225,166 +225,196 @@ function focusHeading() {
   heading.focus({ preventScroll: true });
 }
 
+function staggerNeighbours(newMain: Element, arriving: Element) {
+  const [x, y] = centre(arriving);
+  const distance = (cell: Element) => {
+    const [cx, cy] = centre(cell);
+    return Math.hypot(cx - x, cy - y);
+  };
+  const neighbours = [...newMain.querySelectorAll(".grid a")]
+    .filter((cell) => cell !== arriving)
+    .sort((a, b) => distance(b) - distance(a));
+  return neighbours.map((cell, i) => {
+    const delay =
+      flightTime - neighbourFadeIn - (neighbours.length - 1 - i) * neighbourGap;
+    return cell.animate(
+      { opacity: [0, 1] },
+      { duration: neighbourFadeIn, delay, easing: "ease-in-out", fill: "both" },
+    );
+  });
+}
+
 async function changePage(doc: Document, fromPage: string, toPage: string) {
   const oldMain = document.querySelector("main")!;
   // WebKit never paints a <video> created by DOMParser, even once adopted.
   const newMain = document.importNode(doc.querySelector("main")!, true);
-  const [dock, newDock] = adoptNav(
-    document.querySelector("nav")!,
-    doc.querySelector("nav")!,
-  );
-  const enable = doc.querySelector("nav div a") !== null;
-  document.title = doc.title;
+  const incomingNav = doc.querySelector("nav")!;
+  const showNav = incomingNav.querySelector("div a") !== null;
+  const nav = document.querySelector("nav")!;
+  const newHero = newMain.querySelector<HTMLElement>(".hero");
+  const newImage = newHero?.querySelector<HTMLImageElement>(":scope > img");
 
-  if (!motion()) {
-    if (enable) enableNav();
+  const swapDom = () => {
+    if (showNav) enableNav();
+    adoptNav(nav, incomingNav);
     oldMain.replaceWith(newMain);
-    dock?.replaceWith(newDock!);
+    document.title = doc.title;
     scrollTo(0, 0);
     focusHeading();
+    revealHero(newMain);
+  };
+
+  if (!motion() || !document.startViewTransition) {
+    swapDom();
+    idle();
     return;
   }
 
   const departing = oldMain.querySelector<HTMLElement>(
-    `.g a[href="${toPage}"]`,
+    `.grid a[href="${toPage}"]`,
   );
   const arriving = newMain.querySelector<HTMLElement>(
-    `.g a[href="${fromPage}"]`,
+    `.grid a[href="${fromPage}"]`,
   );
-  const oldHero = oldMain.querySelector<HTMLElement>(".h");
-  const newHero = newMain.querySelector<HTMLElement>(".h");
-  const returning = arriving ? oldHero : null;
-  const departingBox = departing && artworkBox(departing);
-  const returningBox = returning && artworkBox(returning);
+  const oldHero = oldMain.querySelector<HTMLElement>(".hero");
   const holder = clipHolder(oldMain, toPage);
   const clip = holder && clips.get(clipUrl(holder));
 
-  pin(returning ? [returning, oldMain] : [oldMain]);
-  oldMain.inert = true;
-  oldMain.before(newMain);
-  newMain.style.visibility = "hidden";
-  scrollTo(0, 0);
-
-  const animations: Animation[] = [];
-  const waits: Promise<unknown>[] = [];
-  let land = () => {};
-  const finish = () => {
-    if (finishTransition !== finish) return;
-    finishTransition = () => {};
-    for (const animation of animations) animation.cancel();
-    oldMain.remove();
-    if (dock?.isConnected) dock.replaceWith(newDock!);
-    newMain.style.visibility = "";
-    land();
-    idle();
-  };
-  finishTransition = finish;
-
-  if (departing || arriving)
-    for (const part of text(oldMain))
-      animations.push(fade(part, [1, 0], textFade));
-  if (departing)
-    for (const cell of oldMain.querySelectorAll(".g a"))
-      if (cell !== departing)
-        animations.push(fade(cell, [1, 0], neighbourFadeOut));
-
-  const image = newHero?.querySelector("img");
   const decoded =
-    departing &&
-    image &&
-    Promise.race([image.decode().catch(() => {}), sleep(500)]);
+    newImage && Promise.race([newImage.decode().catch(() => {}), sleep(500)]);
   const none = () => "";
   const src = clip
     ? await Promise.race([clip.catch(none), sleep(clipGrace).then(none)])
     : "";
   if (!src && decoded) await decoded;
-  if (finishTransition !== finish) return;
-  const video = src
-    ? (departing ? newHero : returning)?.querySelector("video")
-    : undefined;
-  const arrivingHero =
-    departing && (video || image?.naturalWidth) ? newHero : null;
+  if (newImage?.naturalWidth) newHero?.classList.add("ready");
 
-  newMain.style.visibility = "";
-  focusHeading();
-  if (enable) enableNav();
-  if (newDock?.children.length) {
-    dock!.replaceWith(newDock);
-    animations.push(fade(newDock, [0, 1], textFade));
-  } else if (dock) animations.push(fade(dock, [1, 0], textFade));
+  const canFlyIn = Boolean(
+    departing && newHero && (src || newImage?.naturalWidth),
+  );
+  const canFlyBack = Boolean(arriving && oldHero);
+  const departingBox = canFlyIn ? artworkBox(departing!) : null;
+  const returningBox = canFlyBack ? artworkBox(oldHero!) : null;
+  const returningRect = canFlyBack ? oldHero!.getBoundingClientRect() : null;
 
-  if (arrivingHero && departing && departingBox) {
-    const hero = arrivingHero;
-    pin([hero]);
-    aim(hero, artworkBox(hero), departingBox);
-    hero.dataset.fly = "in";
-    departing.style.visibility = "hidden";
-    land = () => {
-      hero.dataset.fly = "landed";
-      hero.classList.replace("V", "l");
-      for (const property of [...pinning, "--from"])
-        hero.style.removeProperty(property);
-    };
-    for (const part of text(newMain))
-      animations.push(fade(part, [0, 1], textFade));
-    if (video) {
-      for (const animation of hero.getAnimations({ subtree: true }))
-        animation.pause();
-      const at = await firstFrame(video, src);
-      if (finishTransition !== finish) return;
-      if (at < 0)
-        for (const animation of hero.getAnimations({ subtree: true }))
-          animation.play();
-      else {
-        hero.classList.add("V");
-        takeOff(hero, at);
-        waits.push(ended(video).then(() => image!.decode().catch(() => {})));
+  // Hide the departing artwork before the old View Transition snapshot so only one copy exists.
+  if (canFlyIn) departing!.style.visibility = "hidden";
+  if (canFlyBack) oldHero!.style.visibility = "hidden";
+
+  let flightLayer: HTMLDivElement | null = null;
+  let neighbourAnims: Animation[] = [];
+  let land = () => {};
+  const flight: { hero?: HTMLElement; video?: HTMLVideoElement | null } = {};
+  let aborted = false;
+
+  const vt = document.startViewTransition(() => {
+    if (aborted) return;
+    swapDom();
+
+    if (canFlyIn && newHero && departingBox) {
+      const stage = newHero.parentElement!;
+      const heroRect = newHero.getBoundingClientRect();
+      const heroBox = artworkBox(newHero);
+
+      flightLayer = document.createElement("div");
+      flightLayer.className = "flight";
+      document.body.append(flightLayer);
+      flightLayer.append(newHero);
+      pinRect(newHero, heroRect);
+      aim(newHero, heroBox, departingBox);
+      newHero.dataset.fly = "in";
+      flight.hero = newHero;
+      flight.video = src
+        ? newHero.querySelector<HTMLVideoElement>("video")
+        : null;
+      if (flight.video) {
+        for (const anim of newHero.getAnimations({ subtree: true }))
+          anim.pause();
+      }
+
+      land = () => {
+        newHero.dataset.fly = "landed";
+        newHero.classList.remove("playing");
+        newHero.classList.add("ready");
+        unpin(newHero);
+        if (stage.isConnected) stage.append(newHero);
+      };
+    } else if (
+      canFlyBack &&
+      oldHero &&
+      returningBox &&
+      returningRect &&
+      arriving
+    ) {
+      arriving.style.visibility = "hidden";
+      const arrivingBox = artworkBox(arriving);
+      neighbourAnims = staggerNeighbours(newMain, arriving);
+
+      flightLayer = document.createElement("div");
+      flightLayer.className = "flight";
+      document.body.append(flightLayer);
+      oldHero.style.visibility = "";
+      flightLayer.append(oldHero);
+      pinRect(oldHero, returningRect);
+      aim(oldHero, returningBox, arrivingBox);
+      oldHero.dataset.fly = "back";
+      flight.hero = oldHero;
+      flight.video = src
+        ? oldHero.querySelector<HTMLVideoElement>("video")
+        : null;
+      if (flight.video) {
+        for (const anim of oldHero.getAnimations({ subtree: true }))
+          anim.pause();
+      }
+
+      land = () => {
+        arriving.style.visibility = "";
+      };
+    }
+  });
+
+  const finish = () => {
+    if (cleanupTransition !== finish) return;
+    cleanupTransition = () => {};
+    aborted = true;
+    vt.skipTransition();
+    for (const anim of neighbourAnims) anim.cancel();
+    land();
+    flightLayer?.remove();
+    idle();
+  };
+  cleanupTransition = finish;
+
+  await vt.ready.catch(() => {});
+  if (aborted) return;
+
+  if (flight.hero) {
+    const waits: Promise<unknown>[] = [];
+    if (flight.video) {
+      const at = await firstFrame(flight.video, src);
+      if (aborted) return;
+      if (at < 0) {
+        for (const anim of flight.hero.getAnimations({ subtree: true }))
+          anim.play();
+      } else {
+        flight.hero.classList.add("playing");
+        startFlight(flight.hero, at);
+        waits.push(
+          ended(flight.video).then(() =>
+            canFlyIn ? newImage?.decode().catch(() => {}) : undefined,
+          ),
+        );
       }
     }
-  } else if (returning && returningBox && arriving) {
-    arriving.style.visibility = "hidden";
-    aim(returning, returningBox, artworkBox(arriving));
-    land = () => {
-      arriving.style.visibility = "";
-    };
-    const [x, y] = centre(arriving);
-    const distance = (cell: Element) => {
-      const [cx, cy] = centre(cell);
-      return Math.hypot(cx - x, cy - y);
-    };
-    const neighbours = [...newMain.querySelectorAll(".g a")]
-      .filter((cell) => cell !== arriving)
-      .sort((a, b) => distance(b) - distance(a));
-    neighbours.forEach((cell, i) => {
-      const delay =
-        flightTime -
-        neighbourFadeIn -
-        (neighbours.length - 1 - i) * neighbourGap;
-      animations.push(fade(cell, [0, 1], neighbourFadeIn, delay));
-    });
-    for (const part of text(newMain))
-      animations.push(fade(part, [0, 1], textFade));
-    const at = video ? await firstFrame(video, src) : -1;
-    if (finishTransition !== finish) return;
-    returning.dataset.fly = "back";
-    if (at >= 0) {
-      returning.classList.add("V");
-      takeOff(returning, at);
-      waits.push(ended(video!));
-    }
+    const heroFlights = flight.hero.getAnimations();
+    await Promise.allSettled([
+      ...waits,
+      ...heroFlights.map((anim) => anim.finished),
+      ...neighbourAnims.map((anim) => anim.finished),
+    ]);
   } else {
-    animations.push(fade(oldMain, [1, 0], textFade));
-    animations.push(fade(newMain, [0, 1], textFade));
-    const sameArtwork = arriving ?? (departing && newHero);
-    if (sameArtwork)
-      animations.push(fade(sameArtwork, [0, 1], textFade, textFade));
+    await vt.finished.catch(() => {});
   }
-
-  const flights = (arrivingHero ?? returning)?.getAnimations() ?? [];
-  await Promise.allSettled([
-    ...waits,
-    ...[...animations, ...flights].map((animation) => animation.finished),
-  ]);
   finish();
 }
 
@@ -394,7 +424,7 @@ async function show(path: string) {
   const from = locate(shown);
   const to = locate(path);
   if (from.page === to.page) {
-    finishTransition();
+    cleanupTransition();
     openSection(to, from.section);
     shown = path;
     return;
@@ -407,7 +437,7 @@ async function show(path: string) {
     return;
   }
   if (ticket !== navigation) return;
-  finishTransition();
+  cleanupTransition();
   shown = path;
   await changePage(
     new DOMParser().parseFromString(html, "text/html"),
@@ -428,6 +458,7 @@ const sameOriginLink = (target: EventTarget | null) => {
   return link?.origin === location.origin ? link : undefined;
 };
 
+revealHero(document);
 addEventListener("load", idle);
 if (document.querySelector("nav div a")) enableNav();
 

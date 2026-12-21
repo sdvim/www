@@ -38,11 +38,6 @@ const { title, description } = Astro.props;
     inherits: true;
     initial-value: #0000;
   }
-  @property --frame {
-    syntax: "<integer>";
-    inherits: false;
-    initial-value: 4;
-  }
   * {
     box-sizing: border-box;
     margin: 0;
@@ -50,24 +45,24 @@ const { title, description } = Astro.props;
   }
   :root {
     color-scheme: light dark;
-    --b: #fff;
-    --a: #1e3a5f;
-    --l: #46546a;
-    --f: 0 0 0;
-    background: var(--b);
+    --bg: #fff;
+    --accent: #1e3a5f;
+    --link: #46546a;
+    --ink: 0 0 0;
+    background: var(--bg);
     color: #000;
     font:
-      13px/19.5px system-ui,
+      13.5px/20.5px system-ui,
       -apple-system,
       sans-serif;
     -webkit-font-smoothing: antialiased;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --b: #0e0e10;
-      --a: #7da3d8;
-      --l: #b0bcce;
-      --f: 255 255 255;
+      --bg: #0e0e10;
+      --accent: #7da3d8;
+      --link: #b0bcce;
+      --ink: 255 255 255;
       color: #fff;
     }
   }
@@ -92,14 +87,15 @@ const { title, description } = Astro.props;
     outline: 0;
   }
   p {
-    color: rgb(var(--f) / 0.6);
+    color: rgb(var(--ink) / 0.6);
   }
   a {
     color: inherit;
     text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
   }
   p a {
-    color: var(--l);
+    color: var(--link);
     white-space: nowrap;
   }
   p [aria-expanded] {
@@ -108,7 +104,7 @@ const { title, description } = Astro.props;
     margin: 0 -3px;
   }
   p [aria-expanded="true"] {
-    background: color-mix(in srgb, var(--a) 15%, #0000);
+    background: color-mix(in srgb, var(--accent) 15%, #0000);
     text-decoration-color: #0000;
   }
   :is(p, li) a {
@@ -121,7 +117,7 @@ const { title, description } = Astro.props;
     text-decoration-color: currentColor;
   }
   :focus-visible {
-    outline: 2px solid var(--a);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
   svg {
@@ -132,27 +128,27 @@ const { title, description } = Astro.props;
   img {
     display: block;
   }
-  .m,
-  .h,
+  .media,
+  .hero,
   [aria-current] {
-    --highlight: var(--a);
+    --highlight: var(--accent);
   }
-  .t {
+  .intro {
     display: flex;
     flex-direction: column;
     gap: 10px;
   }
-  .g {
+  .grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 26px 18px;
     max-width: 400px;
     margin-top: auto;
   }
-  .g a {
+  .grid a {
     aspect-ratio: 104/124;
   }
-  .e {
+  .list {
     list-style: none;
     display: flex;
     flex-direction: column;
@@ -160,65 +156,71 @@ const { title, description } = Astro.props;
     font-size: 13.5px;
     line-height: 20px;
   }
-  .e li {
+  .list li {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
     gap: 16px;
   }
-  .e :is(a, b) {
+  .list :is(a, b) {
     font-weight: 500;
   }
-  .e span {
+  .list span {
     flex-shrink: 0;
     text-align: right;
   }
-  .e span,
-  .x,
+  .list span,
+  .press,
   dt {
     font-size: 12.5px;
     line-height: 19px;
-    color: rgb(var(--f) / 0.44);
+    color: rgb(var(--ink) / 0.44);
   }
-  .q b {
-    color: rgb(var(--f) / 0.7);
+  .panel b {
+    color: rgb(var(--ink) / 0.7);
   }
-  .q .bold b {
+  .panel .bold b {
     color: inherit;
     font-weight: 700;
   }
   .dim {
     opacity: 0.42;
   }
-  .s {
+  .stage {
     display: grid;
     place-items: center;
     overflow-x: clip;
   }
-  .h {
-    aspect-ratio: var(--r);
+  .flight {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    view-transition-name: art;
+  }
+  .hero {
+    aspect-ratio: var(--ratio);
     pointer-events: none;
     display: grid;
     transform-origin: 0 0;
   }
-  .h > * {
+  .hero > * {
     grid-area: 1/1;
   }
-  .h > img {
+  .hero > img {
     width: 100%;
     height: 100%;
     object-fit: contain;
     opacity: 0;
     transition: opacity 0.3s;
   }
-  .l > img {
+  .ready > img {
     opacity: 1;
   }
-  .h > svg,
-  .u {
+  .hero > svg,
+  .video {
     opacity: 0;
   }
-  .V > .u {
+  .playing > .video {
     opacity: 1;
   }
   [data-fly] > img {
@@ -238,24 +240,24 @@ const { title, description } = Astro.props;
   [data-fly="back"] > svg {
     animation: show 0.8s linear both;
   }
-  .T {
+  .turn {
     position: relative;
   }
-  .T svg {
+  .turn svg {
     position: absolute;
     inset: 0 auto auto 0;
     width: var(--sw);
     height: auto;
     margin: var(--sy) 0 0 var(--sx);
   }
-  .u {
+  .video {
     position: absolute;
     inset: 0 auto auto 0;
     width: var(--w);
     aspect-ratio: var(--cell);
     margin: var(--y) 0 0 var(--x);
   }
-  .V > :not(.u) {
+  .playing > :not(.video) {
     animation: none;
     opacity: 0;
   }
@@ -275,24 +277,24 @@ const { title, description } = Astro.props;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
-  .o,
-  main > .e {
+  .panels,
+  main > .list {
     margin-top: 16px;
   }
-  .o {
+  .panels {
     display: grid;
     align-items: start;
   }
-  .o > * {
+  .panels > * {
     grid-area: 1/1;
   }
-  .o [hidden] {
+  .panels [hidden] {
     display: none;
   }
-  .o:has(> :not(dl, [hidden])) dl {
+  .panels:has(> :not(dl, [hidden])) dl {
     opacity: 0;
   }
-  .k {
+  .chat {
     display: flex;
     flex-direction: column;
     align-items: start;
@@ -301,34 +303,34 @@ const { title, description } = Astro.props;
     font-size: 13.5px;
     line-height: 18px;
   }
-  .k li {
+  .chat li {
     max-width: 80%;
     padding: 6px 11px;
     border-radius: 16px;
-    background: rgb(var(--f) / 0.08);
+    background: rgb(var(--ink) / 0.08);
   }
-  .k .v {
+  .chat .visitor {
     align-self: end;
-    background: var(--a);
-    color: var(--b);
+    background: var(--accent);
+    color: var(--bg);
   }
-  .v + li:not(.v),
-  li:not(.v) + .v {
+  .visitor + li:not(.visitor),
+  li:not(.visitor) + .visitor {
     margin-top: 6px;
   }
-  .k li:not(.v) + li:not(.v) {
+  .chat li:not(.visitor) + li:not(.visitor) {
     border-top-left-radius: 4px;
   }
-  .k li:not(.v):has(+ li:not(.v)) {
+  .chat li:not(.visitor):has(+ li:not(.visitor)) {
     border-bottom-left-radius: 4px;
   }
-  .v + .v {
+  .visitor + .visitor {
     border-top-right-radius: 4px;
   }
-  .v:has(+ .v) {
+  .visitor:has(+ .visitor) {
     border-bottom-right-radius: 4px;
   }
-  :root:not(.n) nav:not(:has(div a)) {
+  :root:not(.has-nav) nav:not(:has(div a)) {
     opacity: 0;
     visibility: hidden;
   }
@@ -337,6 +339,7 @@ const { title, description } = Astro.props;
     justify-content: space-between;
     align-items: center;
     padding-top: 6px;
+    view-transition-name: nav;
   }
   nav div {
     display: flex;
@@ -355,49 +358,68 @@ const { title, description } = Astro.props;
     width: 22px;
     height: 22px;
   }
-  .H svg:not(:first-child) {
+  .home-link svg:not(:first-child) {
     display: none;
   }
-  .c {
+  .cloud {
     position: absolute;
     width: 14.56px;
     aspect-ratio: 96/67;
     right: -7.28px;
     top: -4.95px;
-    background: url(/thought.webp) calc(var(--frame) * 12.5%) 0/900% 100%
-      no-repeat;
+    background: url(/thought.webp) 50% 0 / 900% 100% no-repeat;
   }
-  [aria-expanded="true"] > .c {
-    --frame: 8;
+  [aria-expanded="true"] > .cloud {
+    background-position-x: 100%;
   }
-  a:not([href]) > .c {
-    --frame: 0;
+  a:not([href]) > .cloud {
+    background-position-x: 0%;
   }
   @media (prefers-reduced-motion: no-preference) {
+    ::view-transition-old(root),
+    ::view-transition-old(nav) {
+      animation: hide 0.32s ease-in-out both;
+    }
+    ::view-transition-new(root),
+    ::view-transition-new(nav) {
+      animation: show 0.32s ease-in-out both;
+    }
+    ::view-transition-group(nav) {
+      animation-duration: 0.32s;
+    }
+    ::view-transition-group(art) {
+      animation: none;
+    }
+    ::view-transition-old(art) {
+      display: none;
+    }
+    ::view-transition-new(art) {
+      animation: hold 1.5s linear both;
+    }
     dl,
-    .q {
+    .panel {
       transition:
         opacity 0.2s linear,
         display 0.2s allow-discrete;
     }
-    .q[hidden] {
+    .panel[hidden] {
       opacity: 0;
     }
     @starting-style {
-      .q {
+      .panel {
         opacity: 0;
       }
     }
-    [data-from="thoughts"] > :is(dl, .q) {
+    [data-from="thoughts"] > :is(dl, .panel) {
       transition-delay: 0.25s;
     }
-    .k {
+    .chat {
       transition: display 0.25s allow-discrete;
     }
-    .k li {
-      animation: bubble-in 0.25s var(--d) backwards;
+    .chat li {
+      animation: bubble-in 0.25s var(--delay) backwards;
     }
-    .k[hidden] li {
+    .chat[hidden] li {
       animation: bubble-out 0.25s cubic-bezier(0.75, 0, 0.75, 0.9) forwards;
     }
     nav {
@@ -411,9 +433,9 @@ const { title, description } = Astro.props;
     p [aria-expanded] {
       transition: background-color 0.2s linear;
     }
-    .c {
-      transition: --frame 0.32s linear;
-      animation: cloud-in 0.32s linear 0.4s backwards;
+    .cloud {
+      transition: background-position-x 0.32s steps(4, end);
+      animation: cloud-in 0.32s steps(4, end) 0.4s backwards;
     }
   }
   @keyframes bubble-in {
@@ -430,12 +452,18 @@ const { title, description } = Astro.props;
   }
   @keyframes cloud-in {
     from {
-      --frame: 0;
+      background-position-x: 0%;
     }
   }
   @keyframes fly {
     from {
       transform: var(--from);
+    }
+  }
+  @keyframes hold {
+    from,
+    to {
+      opacity: 1;
     }
   }
   @keyframes show {
@@ -455,25 +483,21 @@ const { title, description } = Astro.props;
     }
   }
   @media (max-width: 899.9px) {
-    .s {
+    .stage {
       flex: 1 0 120px;
       max-height: 184px;
       margin-top: auto;
       container-type: size;
     }
-    .h {
-      width: min(100cqw, 100cqh * var(--r));
+    .hero {
+      width: min(100cqw, 100cqh * var(--ratio));
     }
-    .t p {
-      font-size: 14px;
-      line-height: 22px;
-    }
-    main > p:not(.x) {
+    main > p:not(.press) {
       min-height: 3lh;
     }
   }
   @media (max-width: 359.9px) {
-    main > p:not(.x) {
+    main > p:not(.press) {
       min-height: 4lh;
     }
     h1:has(+ p),
@@ -482,18 +506,18 @@ const { title, description } = Astro.props;
     }
   }
   @media (min-width: 600px) {
-    .H svg:first-child {
+    .home-link svg:first-child {
       display: none;
     }
-    .H svg:nth-child(2) {
+    .home-link svg:nth-child(2) {
       display: block;
     }
   }
   @media (min-width: 1800px) {
-    .H svg:nth-child(2) {
+    .home-link svg:nth-child(2) {
       display: none;
     }
-    .H svg:last-child {
+    .home-link svg:last-child {
       display: block;
     }
   }
@@ -525,44 +549,52 @@ const { title, description } = Astro.props;
     main > p + p {
       grid-row: 4;
     }
-    .x {
+    .press {
       grid-row: 5;
-      font-size: 13px;
-      line-height: 20px;
     }
-    .t {
+    .intro {
       grid-row: 3 / span 2;
       gap: 13px;
     }
-    .o,
-    main > .e {
+    .panels,
+    main > .list {
       grid-row: 6;
     }
-    .e {
+    .list {
       gap: 11px;
+      font-size: 14px;
+      line-height: 21px;
     }
-    .m {
+    .list span,
+    .press,
+    dt {
+      font-size: 13px;
+      line-height: 20px;
+    }
+    .media {
       grid-area: 1/2/-1;
     }
-    .g {
+    .grid {
       width: min(100%, 980px, 132dvh - 50px);
       max-width: none;
       gap: 34px 40px;
       margin: 0;
       place-self: center;
     }
-    .g a {
+    .grid a {
       aspect-ratio: 190/215;
     }
-    .h {
+    .hero {
       width: min(
         100%,
-        calc(560px * var(--r)),
-        calc((100dvh - 112px) * var(--r))
+        calc(560px * var(--ratio)),
+        calc((100dvh - 112px) * var(--ratio))
       );
     }
-    dd {
+    dd,
+    .chat {
       font-size: 14px;
+      line-height: 21px;
     }
     nav {
       padding: 0;

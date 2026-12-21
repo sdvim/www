@@ -90,7 +90,7 @@ const bubbleDelays = p.thread.reduce<number[]>(
 <Base title={sectionTitle(title, open)} description={plainText(p.blurbs[0])}>
   <noscript slot="head">
     <style is:inline>
-      .h > img {
+      .hero > img {
         opacity: 1 !important;
       }
     </style>
@@ -103,7 +103,7 @@ const bubbleDelays = p.thread.reduce<number[]>(
       </p>
     ))}
     {p.press.length > 0 && (
-      <p class="x">
+      <p class="press">
         Press:{" "}
         {p.press.map((link, i) => (
           <>
@@ -113,7 +113,7 @@ const bubbleDelays = p.thread.reduce<number[]>(
         ))}
       </p>
     )}
-    <div class="o">
+    <div class="panels">
       <dl>
         {overviewLabels.map((label) => (
           <div>
@@ -125,14 +125,14 @@ const bubbleDelays = p.thread.reduce<number[]>(
       {p.thread.length > 0 && (
         <ol
           id="thoughts"
-          class="k"
+          class="chat"
           aria-label={sectionLabels.thoughts}
           hidden={open !== "thoughts"}
         >
           {p.thread.map((message, i) => (
             <li
-              class={message.from == "visitor" ? "v" : null}
-              style={`--d:${bubbleDelays[i]}ms`}
+              class={message.from === "visitor" ? "visitor" : null}
+              style={`--delay:${bubbleDelays[i]}ms`}
             >
               {message.text}
             </li>
@@ -144,7 +144,7 @@ const bubbleDelays = p.thread.reduce<number[]>(
           p[section] && (
             <ul
               id={section}
-              class="e q"
+              class="list panel"
               aria-label={sectionLabels[section]}
               hidden={open !== section}
             >
@@ -158,10 +158,10 @@ const bubbleDelays = p.thread.reduce<number[]>(
           ),
       )}
     </div>
-    <div class="m s">
+    <div class="media stage">
       <div
-        class:list={["h", turn && "T"]}
-        style={{ "--r": ratio, ...turnGeometry }}
+        class:list={["hero", turn && "turn"]}
+        style={{ "--ratio": ratio, ...turnGeometry }}
         data-clip={
           turn &&
           JSON.stringify({
@@ -179,11 +179,10 @@ const bubbleDelays = p.thread.reduce<number[]>(
           height={small.height}
           alt={p.alt}
           decoding="async"
-          onload="this.parentNode.classList.add('l')"
         />
         {turn && (
           <video
-            class="u"
+            class="video"
             muted
             playsinline
             preload="auto"

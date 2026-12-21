@@ -11,9 +11,11 @@ const flight = (t, selector, page, release) =>
     };
     const layers = () => {
       const seen = [];
-      for (const cell of document.querySelectorAll(`.g a[href="${page}"] svg`))
+      for (const cell of document.querySelectorAll(
+        `.grid a[href="${page}"] svg`,
+      ))
         if (shown(cell)) seen.push("cell");
-      for (const hero of document.querySelectorAll(".h")) {
+      for (const hero of document.querySelectorAll(".hero")) {
         const img = hero.querySelector(":scope > img");
         const video = hero.querySelector("video");
         if (shown(hero.querySelector(":scope > svg"))) seen.push("svg");
@@ -76,10 +78,10 @@ window.rigScenarios = {
     await t.log("clips before tap", clips());
     await t.log(
       "out",
-      await flight(t, `.g a[href="${to}"]`, to, params.get("release")),
+      await flight(t, `.grid a[href="${to}"]`, to, params.get("release")),
     );
     await t.sleep(+(params.get("dwell") ?? 3000));
-    await t.log("back", await flight(t, ".H", to));
+    await t.log("back", await flight(t, ".home-link", to));
     await t.log("clips", clips());
   },
 
@@ -99,10 +101,10 @@ window.rigScenarios = {
     await fetch(to);
     await t.sleep(500);
     await t.log("mark", "out");
-    t.tap(`.g a[href="${to}"]`);
+    t.tap(`.grid a[href="${to}"]`);
     const out = t.frames(1200);
     await t.sleep(350);
-    const video = document.querySelector(".u");
+    const video = document.querySelector(".video");
     if (video) {
       const { width, height } = video.getBoundingClientRect();
       const [w, h] = getComputedStyle(video).aspectRatio.split("/").map(Number);
@@ -115,7 +117,7 @@ window.rigScenarios = {
     await t.sleep(1300);
     await t.log("landed", t.hero());
     await t.log("mark", "back");
-    t.tap(".H");
+    t.tap(".home-link");
     const backStats = stats(await t.frames(1200));
     await t.sleep(1300);
     await t.log("frames", { out: outStats, back: backStats });
@@ -129,9 +131,9 @@ window.rigScenarios = {
     }
     const kinds =
       location.pathname === "/"
-        ? { grid: ".g a", list: ".e a", home: "nav .H" }
+        ? { grid: ".grid a", list: ".list a", home: "nav .home-link" }
         : {
-            home: "nav .H",
+            home: "nav .home-link",
             dock: "nav div a",
             head: "nav > a:last-child",
             inline: "p a[aria-controls]",
@@ -192,7 +194,7 @@ window.rigScenarios = {
               (a.ariaCurrent ? ":current" : ""),
           )
           .join(" "),
-        tops: ["main > .e", ".g", "nav"].map((selector) =>
+        tops: ["main > .list", ".grid", "nav"].map((selector) =>
           Math.round(
             document.querySelector(selector)?.getBoundingClientRect().top ?? -1,
           ),
@@ -207,9 +209,9 @@ window.rigScenarios = {
     if (step === "fresh") {
       await t.log("fresh home", state());
       await t.shot("fresh-home");
-      t.tap('.g a[href="/at/essential/gem"]');
+      t.tap('.grid a[href="/at/essential/gem"]');
       await t.sleep(1800);
-      t.tap(".H");
+      t.tap(".home-link");
       const samples = [];
       for (let i = 0; i < 12; i++) {
         await t.sleep(80);

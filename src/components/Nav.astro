@@ -16,7 +16,7 @@ const { project: p, open } = Astro.props;
     href="/"
     aria-label="Home"
     aria-current={p ? null : "page"}
-    class="H"
+    class="home-link"
     set:html={
       icons["home-phone"] + icons["home-browser"] + icons["home-monitor"]
     }
@@ -40,12 +40,12 @@ const { project: p, open } = Astro.props;
       aria-controls="thoughts"
     >
       <img src="/head.webp" alt="" width="26" height="26" />
-      <span class="c" />
+      <span class="cloud" />
     </a>
   ) : (
     <a>
       <img src="/head.webp" alt="" width="26" height="26" />
-      <span class="c" />
+      <span class="cloud" />
     </a>
   )}
 </nav>

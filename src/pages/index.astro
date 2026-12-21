@@ -22,15 +22,15 @@ const clip = (slug: string) => {
 
 <Base title="Steve Della Valentina" description={homeBlurb}>
   <script is:inline slot="head">
-    sessionStorage.nav && document.documentElement.classList.add("n");
+    sessionStorage.nav && document.documentElement.classList.add("has-nav");
   </script>
   <main>
     <h1>Steve Della Valentina</h1>
-    <div class="t">
+    <div class="intro">
       <p>{homeBlurb}</p>
       <p>Updated December 2026.</p>
     </div>
-    <ul class="e">
+    <ul class="list">
       {socials.map((s) => (
         <li>
           <a href={s.href}>{s.text}</a>
@@ -38,7 +38,7 @@ const clip = (slug: string) => {
         </li>
       ))}
     </ul>
-    <div class="m g">
+    <div class="media grid">
       {projects.map((p) => (
         <a
           href={p.path}

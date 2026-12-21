@@ -125,10 +125,10 @@ try {
   const fingerprint = `JSON.stringify({
     path: location.pathname,
     title: document.title,
-    panels: [...document.querySelectorAll(".o > [id]")].map((p) => p.id + ":" + p.hidden),
+    panels: [...document.querySelectorAll(".panels > [id]")].map((p) => p.id + ":" + p.hidden),
     controls: [...document.querySelectorAll("a[aria-controls]")].map((a) => a.getAttribute("href") + ":" + a.ariaExpanded),
     overview: getComputedStyle(document.querySelector("dl")).opacity,
-    cloud: getComputedStyle(document.querySelector(".c")).getPropertyValue("--frame"),
+    cloud: getComputedStyle(document.querySelector(".cloud")).backgroundPositionX,
     current: document.querySelector("[aria-current]").getAttribute("href"),
   })`;
   const sampler = `window.copies = []; window.videoFrames = []; window.sample = (page) => {
@@ -136,8 +136,8 @@ try {
     const seen = (e) => { for (; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.visibility === "hidden" || s.display === "none" || +s.opacity < 0.02) return false; } return true; };
     const t0 = performance.now();
     const frame = () => {
-      const cells = [...document.querySelectorAll('.g a[href="' + page + '"] svg')].filter(seen).length;
-      const layers = [...document.querySelectorAll(".h")].flatMap((h) => [...h.querySelectorAll(":scope > svg, :scope > img, video")]).filter((e) => seen(e) && (e.localName !== "video" || e.readyState >= 2)).map((e) => e.localName);
+      const cells = [...document.querySelectorAll('.grid a[href="' + page + '"] svg')].filter(seen).length;
+      const layers = [...document.querySelectorAll(".hero")].flatMap((h) => [...h.querySelectorAll(":scope > svg, :scope > img, video")]).filter((e) => seen(e) && (e.localName !== "video" || e.readyState >= 2)).map((e) => e.localName);
       if (layers.includes("video")) window.videoFrames[window.videoFrames.length - 1]++;
       if (cells + layers.length > 2 || (cells && layers.length) || (layers.includes("video") && layers.length > 1)) window.copies.push(Math.round(performance.now() - t0) + "ms " + cells + " cell + " + layers);
       if (performance.now() - t0 < 1300) requestAnimationFrame(frame);
@@ -151,7 +151,7 @@ try {
     links: [...document.querySelectorAll("nav a")].map((a) => (a.getAttribute("href") ?? "none") + (a.ariaCurrent ? ":current" : "")),
     running: document.querySelector("nav").getAnimations({ subtree: true }).length,
   })`;
-  const tops = `JSON.stringify(["h1", ".t", "main > .e", ".g", "nav"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)))`;
+  const tops = `JSON.stringify(["h1", ".intro", "main > .list", ".grid", "nav"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)))`;
   const homeNav = {
     opacity: "1",
     visibility: "visible",
@@ -169,14 +169,14 @@ try {
   });
   await run(`window.marker = 1; ${sampler}`);
   const steps = [
-    ["home -> gem", () => click(`.g a[href="${gem}"]`), gem],
+    ["home -> gem", () => click(`.grid a[href="${gem}"]`), gem],
     [
       "gem -> light stage",
       () => click(`nav a[href="/at/google/light-stage"]`),
       "/at/google/light-stage",
     ],
     ["light stage -> gem", () => click(`nav a[href="${gem}"]`), gem],
-    ["gem -> home", () => click(".H"), "/"],
+    ["gem -> home", () => click(".home-link"), "/"],
     ["back", () => run("history.back()"), gem],
     ["back", () => run("history.back()"), "/at/google/light-stage"],
     ["forward", () => run("history.forward()"), gem],
@@ -239,7 +239,7 @@ try {
     [],
   );
   await run(`sample(${JSON.stringify(gem)})`);
-  await click(`.g a[href="${gem}"]`);
+  await click(`.grid a[href="${gem}"]`);
   await sleep(1500);
   expect(
     "every GEM link takes its tap at 392px",
@@ -247,7 +247,7 @@ try {
     [],
   );
   await run(`sample(${JSON.stringify(gem)})`);
-  await click(".H");
+  await click(".home-link");
   await sleep(1500);
   expect(
     "one artwork per frame during both GEM flights at 392px",
@@ -255,11 +255,39 @@ try {
     ["/", []],
   );
 
+  // Verify consistent text styles between Home and Project details on mobile & desktop, plus tap-highlight
+  const textStyles = `JSON.stringify(["h1", "p"].map((sel) => { const s = getComputedStyle(document.querySelector(sel)); return [s.fontSize, s.lineHeight, s.fontWeight, s.color]; }))`;
+  for (const width of [392, 1470]) {
+    await view(width, 844);
+    await load("/");
+    const homeText = await run(textStyles);
+    const tapHL = await run(
+      `getComputedStyle(document.querySelector(".grid a")).webkitTapHighlightColor`,
+    );
+    await load(gem);
+    const gemText = await run(textStyles);
+    expect(
+      `text styles match home vs project at ${width}px`,
+      gemText,
+      homeText,
+    );
+    expect(`tap highlight removed at ${width}px`, tapHL, "rgba(0, 0, 0, 0)");
+  }
+  await view(1470, 800);
+  await load("/at/google/nest-hub-aqi");
+  expect(
+    "expanded user count on Nest Hub AQI",
+    await run(
+      `[...document.querySelectorAll("dd")].map((d) => d.textContent).includes("10,000,000+")`,
+    ),
+    true,
+  );
+
   await send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-motion", value: "reduce" }],
   });
   await load("/");
-  await click(`.g a[href="${gem}"]`);
+  await click(`.grid a[href="${gem}"]`);
   await sleep(1500);
   expect(
     "reduced motion fetches no clips",
@@ -328,12 +356,12 @@ try {
   await record("timeline", `${gem}/timeline`);
   await click('nav [aria-controls="thoughts"]');
   const thoughts = await record("thoughts", `${gem}/thoughts`);
-  expect("cloud at the X", thoughts.cloud, "8");
+  expect("cloud at the X", thoughts.cloud, "100%");
   await click('nav [aria-controls="thoughts"]');
   expect(
     "thoughts closed, cloud back",
     (await record("active control closes", gem)).cloud,
-    "4",
+    "50%",
   );
   await click('[aria-controls="team"]');
   await record("team again", `${gem}/team`);
