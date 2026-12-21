@@ -60,32 +60,38 @@ done
 
 gem=$hr/essential-gem
 turn=$gem/out/transition
-sheet=$www/public/renders/gem-transition.webp
+frames=48 cols=8
+sheet=$www/public/renders/gem-transition-480.webp
+rm -f $www/public/renders/gem-transition*.webp
 
 fades=($(node -e '
   const ease = (t) => ((t = Math.min(Math.max(t, 0), 1)), t * t * (3 - 2 * t));
-  for (let i = 0; i < 16; i++) console.log(ease((i - 2) / 6), 1 - ease((i - 5) / 5), 1 - ease((i - 4) / 9));
-'))
-for s sfx in 1 '' 2 -2x 3 -3x; do
+  const fade = (t, start, length) => ease((t - start) / length);
+  for (let i = 0; i < +process.argv[1]; i++) {
+    const t = i / (process.argv[1] - 1);
+    console.log(fade(t, 2 / 15, 6 / 15), 1 - fade(t, 5 / 15, 5 / 15), 1 - fade(t, 4 / 15, 9 / 15));
+  }
+' $frames))
+for w q in 480 60 720 55 960 50; do
   for theme recolour in '' '' -dark 's/#000000/#FFFFFF/g;s/#1E3A5F/#7DA3D8/g'; do
     cells=()
-    for i in {0..15}; do
+    for i in {0..$(( frames - 1 ))}; do
       n=${(l:2::0:)i}
       for layer in y k; do
         sed -e "$recolour" $gem/out/transition_diagram/$layer$n.svg > $tmp/$layer.svg
       done
-      vips linear $turn/f${n}_${s}x.png $tmp/r.v "1 1 1 $fades[i*3+1]" 0 --uchar
-      vips linear "$tmp/y.svg[scale=$s]" $tmp/y.v "1 1 1 $fades[i*3+2]" 0 --uchar
-      vips linear "$tmp/k.svg[scale=$s]" $tmp/k.v "1 1 1 $fades[i*3+3]" 0 --uchar
+      vips linear $turn/f${n}_$w.png $tmp/r.v "1 1 1 $fades[i*3+1]" 0 --uchar
+      vips linear "$tmp/y.svg[scale=$(( w / 480. ))]" $tmp/y.v "1 1 1 $fades[i*3+2]" 0 --uchar
+      vips linear "$tmp/k.svg[scale=$(( w / 480. ))]" $tmp/k.v "1 1 1 $fades[i*3+3]" 0 --uchar
       vips composite "$tmp/r.v $tmp/y.v $tmp/k.v" $tmp/cell$n.v "2 2"
       cells+=$tmp/cell$n.v
     done
-    vips arrayjoin "$cells" $tmp/sheet.v --across 4
-    vips webpsave $tmp/sheet.v $www/public/renders/gem-transition$theme$sfx.webp --Q 80 --alpha-q 60 --smart-subsample --effort 6 --strip
+    vips arrayjoin "$cells" $tmp/sheet.v --across $cols
+    vips webpsave $tmp/sheet.v $www/public/renders/gem-transition$theme-$w.webp --Q $q --alpha-q 72 --smart-subsample --effort 6 --strip
   done
 done
 
-vips extract_band $turn/f15_1x.png $tmp/alpha.v 3
+vips extract_band $turn/f$(( frames - 1 ))_480.png $tmp/alpha.v 3
 last=$(vips find_trim $tmp/alpha.v --background 0 --threshold 127)
 vips extract_band $www/public/renders/gem-1600.webp $tmp/alpha.v 3
 hero=$(vips find_trim $tmp/alpha.v --background 0 --threshold 127)
@@ -96,7 +102,7 @@ cp $hr/icons/thought.webp $www/public/thought.webp
 
 node -e '
   const fs = require("fs");
-  const [file, gem, sheetW, sheetH, last, hero, ...rows] = process.argv.slice(1);
+  const [file, gem, sheetW, sheetH, cols, frames, last, hero, ...rows] = process.argv.slice(1);
   const out = {};
   for (let i = 0; i < rows.length; i += 4) {
     const [slug, size, width, height] = rows.slice(i, i + 4);
@@ -115,15 +121,16 @@ node -e '
   out["gem-transition"] = {
     width: +sheetW,
     height: +sheetH,
-    cols: 4,
-    rows: 4,
+    cols: +cols,
+    rows: frames / cols,
     first,
     last: last.split(/\s+/).map(Number),
     hero: hero.split(/\s+/).map(Number),
-    sheets: [1, 2, 3].map((s) => {
-      const sfx = s == 1 ? "" : `-${s}x`;
-      return { src: `/renders/gem-transition${sfx}.webp`, dark: `/renders/gem-transition-dark${sfx}.webp`, cell: 480 * s };
-    }),
+    sheets: [480, 720, 960].map((cell) => ({
+      src: `/renders/gem-transition-${cell}.webp`,
+      dark: `/renders/gem-transition-dark-${cell}.webp`,
+      cell,
+    })),
   };
   fs.writeFileSync(file, JSON.stringify(out, null, 2) + "\n");
-' $www/src/data/renders.json $gem $(vipsheader -f width $sheet) $(vipsheader -f height $sheet) "$last" "$hero" $sizes
+' $www/src/data/renders.json $gem $(vipsheader -f width $sheet) $(vipsheader -f height $sheet) $cols $frames "$last" "$hero" $sizes

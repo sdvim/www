@@ -1,17 +1,14 @@
 ---
 import Base from "../layouts/Base.astro";
-import Rich from "../components/Rich.astro";
-import { homeBlurb, plainText, projects, socials } from "../data/projects";
+import { homeBlurb, projects, socials } from "../data/projects";
 import { diagrams } from "../lib/svgs";
 ---
 
-<Base title="Steve Della Valentina" description={plainText(homeBlurb)}>
+<Base title="Steve Della Valentina" description={homeBlurb}>
   <main>
     <h1>Steve Della Valentina</h1>
     <div class="t">
-      <p>
-        <Rich parts={homeBlurb} />
-      </p>
+      <p>{homeBlurb}</p>
       <p>Updated December 2026.</p>
     </div>
     <div class="m g">
@@ -23,7 +20,6 @@ import { diagrams } from "../lib/svgs";
         />
       ))}
     </div>
-    <hr />
     <ul class="e">
       {socials.map((s) => (
         <li>

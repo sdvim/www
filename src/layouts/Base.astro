@@ -6,7 +6,7 @@ interface Props {
 
 const { title, description } = Astro.props;
 const js =
-  '{let D=document,q=s=>D.querySelector(s),m=s=>matchMedia(`(prefers-${s})`).matches,C=new Map,L=location.pathname,Z=0,P=u=>C.get(u)||C.set(u,fetch(u).then(r=>r.ok?r.text():Promise.reject())).get(u),W=e=>Promise.race([e.decode(),new Promise(f=>setTimeout(f,500))]).catch(f=>f),B=s=>{let r=s.getBoundingClientRect(),v=s.viewBox.baseVal,k=Math.min(r.width/v.width,r.height/v.height);return[r.x+r.width/2,r.y+r.height/2,v.width*k]},O=x=>D.querySelectorAll("[aria-controls]").forEach(b=>{let p=D.getElementById(b.getAttribute("aria-controls")),o=b==x;b.ariaExpanded=o;p&&(p.hidden=!o)}),I=()=>{let s=q(".u img"),u=s?.parentNode,k;if(s&&m("reduced-motion:no-preference")){k=JSON.parse(u.dataset.k);k=k.find(x=>x.cell>=u.offsetWidth*devicePixelRatio*.75)||k.at(-1);s.src=m("color-scheme:dark")?k.dark:k.src}},F=(h,a,b,k,z)=>{let r=h.getBoundingClientRect(),s=b[2]/a[2],c=h.classList,o={duration:880,easing:"cubic-bezier(.4,0,.2,1)",fill:"both",direction:k?"reverse":"normal"},x=[h.animate([{transform:`translate(${b[0]-r.x-s*(a[0]-r.x)}px,${b[1]-r.y-s*(a[1]-r.y)}px) scale(${s})`},{}],o)];k||c.add("f");h.querySelector(".u")||x.push(h.querySelector("svg").animate({opacity:[1,0]},o),h.querySelector("img").animate({opacity:[0,1]},o));x.map(a=>a.pause());x[0].onfinish=()=>k?z():(c.replace("f","l"),x.map(a=>a.cancel()));return()=>{c.remove("p");h.offsetWidth;c.add("f","p");c.toggle("b",!!k);x.map(a=>a.play())}},N=async(u,y)=>{let z=++Z,f=L,h=q(".h"),g=q(`.g a[href="${u}"]`),o=q("nav"),s=h?.querySelector(".u img"),R=h&&u=="/"&&(!s||s.naturalWidth),t,d,n,j,v,G=()=>{L=u;D.title=d.title;q("main").replaceWith(d.querySelector("main"));if(o&&n){o.querySelectorAll("div a").forEach(a=>a.ariaCurrent=a.pathname==u?"page":null);let b=q("nav button");b.disabled=n.querySelector("button").disabled;getComputedStyle(q(".c")).color;b.ariaExpanded=!1}else{o?.remove();n&&q("main").after(n)}scrollTo(0,0);let e=q("h1");e.tabIndex=-1;e.focus({preventScroll:!0});I()};try{t=await P(u)}catch(e){return location=u}if(z!=Z)return;d=new DOMParser().parseFromString(t,"text/html");n=d.querySelector("nav");y&&history.pushState(0,"",u);if(!m("reduced-motion:no-preference")||!D.startViewTransition)return G();o&&(o.style.viewTransitionName=n?"n":"");(R?h:g)&&((R?h:g).style.viewTransitionName="h");v=D.startViewTransition(async()=>{let a=R&&B(h.querySelector("svg")),r=h?.getBoundingClientRect(),b=g&&B(g.querySelector("svg")),e,c;G();if(R){Object.assign(h.style,{position:"fixed",left:r.x+"px",top:r.y+"px",width:r.width+"px"});D.body.append(h);c=q(`.g a[href="${f}"]`);c.style.visibility="hidden";j=F(h,a,B(c.querySelector("svg")),1,()=>{h.remove();c.style.visibility=""})}else if(g&&(e=q(".h"))){e.style.viewTransitionName="h";s=q(".u img")||e.querySelector("img");await W(s);s.naturalWidth&&(j=F(e,B(e.querySelector("svg")),b))}});v.updateCallbackDone.then(()=>v.ready).catch(f=>f).then(()=>j?.())};I();D.addEventListener("click",e=>{let a=e.target.closest("a[href]"),b=e.target.closest("[aria-controls]");if(b)O(b.ariaExpanded!="true"&&b);else if(a&&!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!a.target&&!a.hasAttribute("download")&&a.origin==origin&&!(a.hash&&a.pathname==L)){e.preventDefault();a.pathname!=L&&N(a.pathname,1)}});addEventListener("popstate",()=>location.pathname!=L&&N(location.pathname));addEventListener("keydown",e=>e.key=="Escape"&&O());["pointerover","touchstart","focusin"].map(t=>addEventListener(t,e=>{let a=e.target.closest?.("a[href]");a?.origin==origin&&P(a.pathname)},{passive:!0}))}';
+  '{let D=document,q=s=>D.querySelector(s),m=s=>matchMedia(`(prefers-${s})`).matches,C=new Map,L=location.pathname,Z=0,P=u=>C.get(u)||C.set(u,fetch(u).then(r=>r.ok?r.text():Promise.reject())).get(u),W=e=>Promise.race([e.decode(),new Promise(f=>setTimeout(f,500))]).catch(f=>f),B=s=>{let r=s.getBoundingClientRect(),v=s.viewBox.baseVal,k=Math.min(r.width/v.width,r.height/v.height);return[r.x+r.width/2,r.y+r.height/2,v.width*k]},O=x=>{let t=q("#t");t?.parentNode.classList.toggle("y",!t.hidden);D.querySelectorAll("[aria-controls]").forEach(b=>{let p=D.getElementById(b.getAttribute("aria-controls")),o=b==x;b.ariaExpanded=o;p&&(p.hidden=!o)})},I=()=>{let s=q(".u img"),u=s?.parentNode,k;if(s&&m("reduced-motion:no-preference")){k=JSON.parse(u.dataset.k);k=k.find(x=>x.cell>=u.offsetWidth*devicePixelRatio*.6)||k.at(-1);s.src=m("color-scheme:dark")?k.dark:k.src}},F=(h,a,b,k,z)=>{let r=h.getBoundingClientRect(),s=b[2]/a[2],c=h.classList,u=h.querySelector(".u"),o={duration:800,easing:"cubic-bezier(.4,0,.2,1)",fill:"both",direction:k?"reverse":"normal"},x=[h.animate([{transform:`translate(${b[0]-r.x-s*(a[0]-r.x)}px,${b[1]-r.y-s*(a[1]-r.y)}px) scale(${s})`},{}],o)];k||c.add("f");u||x.push(h.querySelector("svg").animate({opacity:[1,0]},o),h.querySelector("img").animate({opacity:[0,1]},o));x.map(a=>a.pause());x[0].onfinish=()=>k?z():(c.replace("f","l"),x.map(a=>a.cancel()),u?.animate({opacity:[1,0]},140));return()=>{c.remove("p");h.offsetWidth;c.add("f","p");c.toggle("b",!!k);x.map(a=>a.play())}},N=async(u,y)=>{let z=++Z,f=L,h=q(".h"),g=q(`.g a[href="${u}"]`),o=q("nav"),s=h?.querySelector(".u img"),R=h&&u=="/"&&(!s||s.naturalWidth),t,d,n,j,v,G=()=>{L=u;D.title=d.title;q("main").replaceWith(d.querySelector("main"));if(o&&n){o.querySelectorAll("div a").forEach(a=>a.ariaCurrent=a.pathname==u?"page":null);let b=q("nav button");b.disabled=n.querySelector("button").disabled;getComputedStyle(q(".c")).color;b.ariaExpanded=!1}else{o?.remove();n&&q("main").after(n)}scrollTo(0,0);let e=q("h1");e.tabIndex=-1;e.focus({preventScroll:!0});I()};try{t=await P(u)}catch(e){return location=u}if(z!=Z)return;d=new DOMParser().parseFromString(t,"text/html");n=d.querySelector("nav");y&&history.pushState(0,"",u);if(!m("reduced-motion:no-preference")||!D.startViewTransition)return G();R&&s&&(h.classList.remove("p"),h.offsetWidth,h.classList.add("b","p"),s.parentNode.animate({opacity:[0,1]},140),h.querySelector("img").animate({opacity:[1,1]},140));D.documentElement.className=R?"w":"";o&&(o.style.viewTransitionName=n?"n":"");(R?h:g)&&((R?h:g).style.viewTransitionName="h");v=D.startViewTransition(async()=>{let a=R&&B(h.querySelector("svg")),r=h?.getBoundingClientRect(),b=g&&B(g.querySelector("svg")),e,c;G();if(R){Object.assign(h.style,{position:"fixed",left:r.x+"px",top:r.y+"px",width:r.width+"px"});D.body.append(h);c=q(`.g a[href="${f}"]`);c.style.visibility="hidden";j=F(h,a,B(c.querySelector("svg")),1,()=>{h.remove();c.style.visibility=""})}else if(g&&(e=q(".h"))){e.style.viewTransitionName="h";s=q(".u img")||e.querySelector("img");await W(s);s.naturalWidth&&(j=F(e,B(e.querySelector("svg")),b))}});v.updateCallbackDone.then(()=>v.ready).catch(f=>f).then(()=>j?.())};I();D.addEventListener("click",e=>{let a=e.target.closest("a[href]"),b=e.target.closest("[aria-controls]");if(b)O(b.ariaExpanded!="true"&&b);else if(a&&!e.button&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&!a.target&&!a.hasAttribute("download")&&a.origin==origin&&!(a.hash&&a.pathname==L)){e.preventDefault();a.pathname!=L&&N(a.pathname,1)}});addEventListener("popstate",()=>location.pathname!=L&&N(location.pathname));addEventListener("keydown",e=>e.key=="Escape"&&O());["pointerover","touchstart","focusin"].map(t=>addEventListener(t,e=>{let a=e.target.closest?.("a[href]");a?.origin==origin&&P(a.pathname)},{passive:!0}))}';
 ---
 
 <!doctype html>
@@ -73,9 +73,17 @@ const js =
     height: 100%;
     object-fit: contain;
   }
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
+  ::view-transition-group(*) {
+    animation-timing-function: ease-in-out;
+  }
+  ::view-transition-group(root) {
     animation-duration: 0.4s;
+  }
+  .w::view-transition-group(root) {
+    animation-delay: 0.4s;
+  }
+  .w::view-transition-new(g) {
+    animation-delay: 0.55s;
   }
   ::view-transition-group(h) {
     animation: none;
@@ -128,15 +136,8 @@ const js =
   p [aria-expanded="true"] {
     background: color-mix(in srgb, var(--a) 15%, #0000);
   }
-  :is(p, li) a:is(:any-link:hover, :focus-visible),
-  p button:is(:hover, :focus-visible) {
+  :is(p :is(a, button), li a):is(:hover, :focus-visible) {
     text-decoration: underline;
-  }
-  hr {
-    border: 0;
-    height: 1px;
-    background: rgb(var(--f) / 0.09);
-    margin: 2px 0;
   }
   :focus-visible {
     outline: 2px solid var(--a);
@@ -166,36 +167,50 @@ const js =
     gap: 26px 18px;
     max-width: 400px;
     margin: auto 0;
+    view-transition-name: g;
   }
   .g a {
     aspect-ratio: 104/124;
   }
   .e {
     list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
     font-size: 13.5px;
-    line-height: 22px;
+    line-height: 20px;
   }
   .e li {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
+    gap: 16px;
   }
   .e :is(a, b) {
     font-weight: 500;
   }
   .e span {
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .e span,
+  .x,
+  dt {
+    font-size: 12.5px;
+    line-height: 19px;
     color: rgb(var(--f) / 0.44);
   }
   .dim {
     opacity: 0.42;
   }
-  .e .bold > * {
+  .bold b {
     font-weight: 700;
   }
   .s {
     height: 184px;
     display: grid;
     place-items: center;
+    overflow-x: clip;
   }
   .h {
     width: min(100%, calc(180px * var(--r)));
@@ -227,11 +242,6 @@ const js =
   .p > * {
     transition: none;
   }
-  .x {
-    font-size: 12.5px;
-    line-height: 19px;
-    color: rgb(var(--f) / 0.44);
-  }
   dl {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -242,24 +252,27 @@ const js =
     flex-direction: column;
     gap: 1px;
   }
-  dt {
-    font-size: 12.5px;
-    line-height: 19px;
-    color: rgb(var(--f) / 0.44);
-  }
   dd {
     font-size: 13.5px;
     line-height: 20px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
-  .o {
-    position: relative;
+  .o,
+  main > .e {
+    margin-top: 16px;
   }
-  .q {
-    position: absolute;
-    inset: 0;
-    background: var(--b);
+  .o {
+    display: grid;
+  }
+  .o > * {
+    grid-area: 1/1;
+  }
+  .o [hidden] {
+    display: none;
+  }
+  .o:has(> :not(dl, [hidden])) dl {
+    opacity: 0;
   }
   .k {
     display: flex;
@@ -269,9 +282,6 @@ const js =
     list-style: none;
     font-size: 13.5px;
     line-height: 18px;
-  }
-  .q[hidden] {
-    display: none;
   }
   .k li {
     max-width: 80%;
@@ -349,9 +359,10 @@ const js =
     background-position-x: 0;
   }
   @media (prefers-reduced-motion: no-preference) {
+    dl,
     .q {
       transition:
-        opacity 0.2s,
+        opacity 0.2s linear,
         display 0.2s allow-discrete;
     }
     .q[hidden] {
@@ -362,14 +373,24 @@ const js =
         opacity: 0;
       }
     }
+    .y :is(dl, .q) {
+      transition-delay: calc(var(--n) * 0.25s + 0.05s);
+    }
+    .k {
+      transition: display calc(var(--n) * 0.25s + 0.25s) allow-discrete;
+    }
     .k li {
-      animation: B 0.25s backwards;
+      animation: B 0.25s calc(var(--i) * 0.25s) backwards;
+    }
+    .k[hidden] li {
+      animation: A 0.25s cubic-bezier(0.75, 0, 0.75, 0.9)
+        calc((var(--n) - var(--i)) * 0.25s) forwards;
     }
     nav a {
-      transition: --highlight 0.3s;
+      transition: --highlight 0.3s linear;
     }
     p button {
-      transition: background-color 0.2s;
+      transition: background-color 0.2s linear;
     }
     .c {
       transition: background-position-x 0.32s steps(4);
@@ -386,6 +407,12 @@ const js =
       translate: 0 6px;
     }
   }
+  @keyframes A {
+    to {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
   @keyframes E {
     from {
       background-position-x: 0;
@@ -396,8 +423,13 @@ const js =
       font-size: 14px;
       line-height: 22px;
     }
-    .g + hr {
-      display: none;
+    main > p:not(.x) {
+      min-height: 3lh;
+    }
+  }
+  @media (max-width: 359.9px) {
+    main > p:not(.x) {
+      min-height: 4lh;
     }
   }
   @media (min-width: 600px) {
@@ -423,10 +455,9 @@ const js =
     main {
       display: grid;
       grid-template-columns: 470px 1fr;
-      grid-template-rows: max(0px, 50dvh - 275.5px) auto minmax(46px, auto) minmax(
-          46px,
-          auto
-        ) 20px auto 193px 1fr;
+      grid-template-rows:
+        max(0px, 50dvh - 272.5px) auto minmax(46px, auto) minmax(46px, auto)
+        20px auto 1fr;
       gap: 13px 64px;
     }
     h1 {
@@ -454,13 +485,12 @@ const js =
       grid-row: 3 / span 2;
       gap: 13px;
     }
-    hr {
-      grid-row: 6;
-      margin: 4px 0;
-    }
     .o,
     main > .e {
-      grid-row: 7;
+      grid-row: 6;
+    }
+    .e {
+      gap: 11px;
     }
     body:not(:has(nav)) main {
       margin-bottom: 50px;

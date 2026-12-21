@@ -1,5 +1,4 @@
-export type Link = { text: string; href?: string; panel?: "team" | "timeline" };
-export type Rich = (string | Link)[];
+export type Rich = (string | { text: string; panel: "team" | "timeline" })[];
 export type Message = { from: "visitor" | "steve"; text: string };
 export type Row = { text: string; about: string; tone?: "dim" | "bold" };
 
@@ -24,30 +23,15 @@ export type Project = {
   project: string;
   alt: string;
   blurbs: [Rich, Rich];
-  press: Link[];
+  press: { text: string; href: string }[];
   overview: Record<(typeof overviewLabels)[number], string>;
   thread: Message[];
   team?: Row[];
   timeline?: Row[];
 };
 
-export const homeBlurb: Rich = [
-  "Design engineer living near Salt Lake City, ",
-  { text: "Utah" },
-  ". ",
-  { text: "Now" },
-  " interested in ",
-  { text: "parenting" },
-  ", ",
-  { text: "outdoor computing" },
-  ", ",
-  { text: "collecting" },
-  ", note-taking, ",
-  { text: "tea" },
-  ", and ",
-  { text: "compact discs" },
-  ".",
-];
+export const homeBlurb =
+  "Design engineer living near Salt Lake City, Utah. Now interested in parenting, outdoor computing, collecting, note-taking, tea, and compact discs.";
 
 export const socials = [
   {
@@ -71,17 +55,13 @@ export const projects: Project[] = [
     alt: "Ripped Courtyard card pack beside a PSA 10 graded slab, front view",
     blurbs: [
       [
-        "Built with Courtyard’s ",
-        { text: "product team" },
-        " to reimagine pack ripping, vault browsing, and instant buybacks as a tactile mobile experience.",
+        "Built with Courtyard’s product team to reimagine pack ripping, vault browsing, and instant buybacks as a tactile mobile experience.",
       ],
       [
-        "Transformed a web-first marketplace into a 3D unboxing flow tuned for daily collectors across ",
-        { text: "2025–2026" },
-        ".",
+        "Transformed a web-first marketplace into a 3D unboxing flow tuned for daily collectors across 2025–2026.",
       ],
     ],
-    press: [{ text: "TechCrunch" }, { text: "Fortune" }],
+    press: [],
     overview: {
       Timeline: "2025 – Present",
       Status: "Live",
@@ -102,14 +82,10 @@ export const projects: Project[] = [
     alt: "PSA 10 graded card slab, front view",
     blurbs: [
       [
-        "Crafted with Courtyard’s ",
-        { text: "design team" },
-        " to bring physical PSA-graded cards into interactive 3D with foil shimmer and edge refraction.",
+        "Crafted with Courtyard’s design team to bring physical PSA-graded cards into interactive 3D with foil shimmer and edge refraction.",
       ],
       [
-        "Replaced static scans across the vault and marketplace in ",
-        { text: "2025" },
-        " so collectors can inspect card condition and luster on any screen.",
+        "Replaced static scans across the vault and marketplace in 2025 so collectors can inspect card condition and luster on any screen.",
       ],
     ],
     press: [],
@@ -133,14 +109,10 @@ export const projects: Project[] = [
     alt: "Courtyard 48-tile LED activation display, front view",
     blurbs: [
       [
-        "Created with Courtyard’s ",
-        { text: "brand team" },
-        " for the 2026 National Sports Collectors Convention—a 48-tile LED wall anchoring our booth.",
+        "Created with Courtyard’s brand team for the 2026 National Sports Collectors Convention—a 48-tile LED wall anchoring our booth.",
       ],
       [
-        "Built real-time visualizers and spatial previews ahead of ",
-        { text: "July 2026" },
-        " so live booth rips triggered full-scale animations across the court.",
+        "Built real-time visualizers and spatial previews ahead of July 2026 so live booth rips triggered full-scale animations across the court.",
       ],
     ],
     press: [],
@@ -164,17 +136,13 @@ export const projects: Project[] = [
     alt: "Relightables Light Stage sphere beside a studio monitor showing the capture UI, front view",
     blurbs: [
       [
-        "Built alongside Google’s ",
-        { text: "capture team" },
-        "—a browser UI monitoring dual live camera feeds inside the Relightables volumetric sphere.",
+        "Built alongside Google’s capture team—a browser UI monitoring dual live camera feeds inside the Relightables volumetric sphere.",
       ],
       [
-        "Ran on studio monitors across ",
-        { text: "2020–2021" },
-        " to align subjects, verify calibration, and preview relit volumetric captures in real time.",
+        "Ran on studio monitors across 2020–2021 to align subjects, verify calibration, and preview relit volumetric captures in real time.",
       ],
     ],
-    press: [{ text: "SIGGRAPH" }, { text: "VentureBeat" }],
+    press: [],
     overview: {
       Timeline: "2020 – 2021",
       Status: "Internal",
@@ -195,17 +163,13 @@ export const projects: Project[] = [
     alt: "Google Nest Hub showing a local air quality reading, front view",
     blurbs: [
       [
-        "Implemented with the ",
-        { text: "Assistant team" },
-        " to surface live local Air Quality Index readouts on Nest Hub’s ambient photo frame.",
+        "Implemented with the Assistant team to surface live local Air Quality Index readouts on Nest Hub’s ambient photo frame.",
       ],
       [
-        "Shipped to smart displays worldwide in ",
-        { text: "2021" },
-        " during wildfire season, adding glanceable status tiers and voice forecast cards.",
+        "Shipped to smart displays worldwide in 2021 during wildfire season, adding glanceable status tiers and voice forecast cards.",
       ],
     ],
-    press: [{ text: "9to5Google" }, { text: "Android Police" }],
+    press: [],
     overview: {
       Timeline: "2021",
       Status: "Shipped",
@@ -233,10 +197,10 @@ export const projects: Project[] = [
       [
         "Essential shut down in ",
         { text: "February 2020", panel: "timeline" },
-        " before GEM could ship—slow PH-1 sales, leadership controversy, and tightening funding left no runway for production.",
+        " before GEM could ship—slow PH-1 sales, leadership controversy, and tight funding left no runway.",
       ],
     ],
-    press: [{ text: "The Verge" }, { text: "Wired" }, { text: "TechCrunch" }],
+    press: [],
     overview: {
       Timeline: "Oct 2018 – Feb 2020",
       Status: "Cancelled",

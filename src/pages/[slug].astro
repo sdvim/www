@@ -57,7 +57,7 @@ const turnCss =
       (hero[1] + (hero[3] - large.height) / 2) * unit -
       (last[1] + last[3] / 2) * scale;
     const cell = [width / cols, height / rows];
-    return `.h{position:relative}.u{position:absolute;inset:0 auto auto 0;width:${fix(cell[0]! * scale)}%;aspect-ratio:${cell[0]}/${cell[1]};margin:${fix(y)}% 0 0 ${fix(x)}%;overflow:hidden;visibility:hidden}.u img{width:${cols * 100}%;height:auto;opacity:1}.f.p .u{visibility:visible}.p .u img{animation:X ${cols * 55}ms steps(${cols},jump-none) ${rows} forwards,Y ${cols * rows * 55}ms steps(${rows},jump-none) forwards}.b .u img{animation-direction:reverse}@keyframes X{to{translate:${fix(100 / cols - 100)}%}}@keyframes Y{to{transform:translateY(${fix(100 / rows - 100)}%)}}@media(prefers-reduced-motion:no-preference){.h svg{position:absolute;inset:0 auto auto 0;width:${fix(first[2] * scale)}%;height:auto;margin:${fix(y + first[1] * scale)}% 0 0 ${fix(x + first[0] * scale)}%}}`;
+    return `.h{position:relative}.u{position:absolute;inset:0 auto auto 0;width:${fix(cell[0]! * scale)}%;aspect-ratio:${cell[0]}/${cell[1]};margin:${fix(y)}% 0 0 ${fix(x)}%;overflow:hidden;opacity:0}.u img{width:${cols * 100}%;height:auto;opacity:1}.f.p .u,.b .u{opacity:1}.p .u img{animation:X ${fix(800 / rows)}ms steps(${cols},jump-none) ${rows} forwards,Y 800ms steps(${rows},jump-none) forwards}.b .u img{animation-direction:reverse}.b:not(.f) .u img{animation-play-state:paused}@keyframes X{to{translate:${fix(100 / cols - 100)}%}}@keyframes Y{to{transform:translateY(${fix(100 / rows - 100)}%)}}@media(prefers-reduced-motion:no-preference){.h svg{position:absolute;inset:0 auto auto 0;width:${fix(first[2] * scale)}%;height:auto;margin:${fix(y + first[1] * scale)}% 0 0 ${fix(x + first[0] * scale)}%}}`;
   })();
 ---
 
@@ -110,8 +110,7 @@ const turnCss =
         ))}
       </p>
     )}
-    <hr />
-    <div class="o">
+    <div class="o" style={`--n:${p.thread.length - 1}`}>
       <dl>
         {overviewLabels.map((label) => (
           <div>
@@ -121,11 +120,11 @@ const turnCss =
         ))}
       </dl>
       {p.thread.length > 0 && (
-        <ol id="t" class="k q" aria-label="Commentary" hidden>
+        <ol id="t" class="k" aria-label="Commentary" hidden>
           {p.thread.map((message, i) => (
             <li
               class={message.from == "visitor" ? "v" : null}
-              style={`animation-delay:${i / 4}s`}
+              style={`--i:${i}`}
             >
               {message.text}
             </li>
@@ -153,7 +152,7 @@ const turnCss =
       aria-label="Home"
       class="H"
       set:html={
-        icons["home-phone"] + icons["home-laptop"] + icons["home-monitor"]
+        icons["home-phone"] + icons["home-browser"] + icons["home-monitor"]
       }
     />
     <div>

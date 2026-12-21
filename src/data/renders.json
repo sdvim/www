@@ -72,10 +72,10 @@
     }
   ],
   "gem-transition": {
-    "width": 1920,
-    "height": 960,
-    "cols": 4,
-    "rows": 4,
+    "width": 3840,
+    "height": 1440,
+    "cols": 8,
+    "rows": 6,
     "first": [
       107.87,
       8.99,
@@ -96,19 +96,19 @@
     ],
     "sheets": [
       {
-        "src": "/renders/gem-transition.webp",
-        "dark": "/renders/gem-transition-dark.webp",
+        "src": "/renders/gem-transition-480.webp",
+        "dark": "/renders/gem-transition-dark-480.webp",
         "cell": 480
       },
       {
-        "src": "/renders/gem-transition-2x.webp",
-        "dark": "/renders/gem-transition-dark-2x.webp",
-        "cell": 960
+        "src": "/renders/gem-transition-720.webp",
+        "dark": "/renders/gem-transition-dark-720.webp",
+        "cell": 720
       },
       {
-        "src": "/renders/gem-transition-3x.webp",
-        "dark": "/renders/gem-transition-dark-3x.webp",
-        "cell": 1440
+        "src": "/renders/gem-transition-960.webp",
+        "dark": "/renders/gem-transition-dark-960.webp",
+        "cell": 960
       }
     ]
   }
