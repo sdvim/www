@@ -274,6 +274,21 @@ try {
     );
     expect(`tap highlight removed at ${width}px`, tapHL, "rgba(0, 0, 0, 0)");
   }
+  await load("/at/google/light-stage");
+  for (const [w, h] of [
+    [1470, 800],
+    [392, 844],
+  ]) {
+    await view(w, h);
+    await load("/at/google/light-stage");
+    expect(
+      `light-stage hero fits stage at ${w}x${h}`,
+      await run(
+        `(() => { const s = document.querySelector(".stage").getBoundingClientRect(); const r = document.querySelector(".hero").getBoundingClientRect(); return r.height <= s.height + 1 && r.width <= s.width + 1 && r.bottom <= innerHeight; })()`,
+      ),
+      true,
+    );
+  }
   await view(1470, 800);
   await load("/at/google/nest-hub-aqi");
   expect(
