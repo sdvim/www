@@ -71,34 +71,49 @@
       "height": 495
     }
   ],
+  "courtyard-app-diagram": {
+    "light": "/renders/courtyard-app-diagram.webp",
+    "dark": "/renders/courtyard-app-diagram-dark.webp",
+    "width": 256,
+    "height": 596
+  },
+  "courtyard-slab-diagram": {
+    "light": "/renders/courtyard-slab-diagram.webp",
+    "dark": "/renders/courtyard-slab-diagram-dark.webp",
+    "width": 263,
+    "height": 596
+  },
+  "national-2026-diagram": {
+    "light": "/renders/national-2026-diagram.webp",
+    "dark": "/renders/national-2026-diagram-dark.webp",
+    "width": 436,
+    "height": 595
+  },
+  "light-stage-diagram": {
+    "light": "/renders/light-stage-diagram.webp",
+    "dark": "/renders/light-stage-diagram-dark.webp",
+    "width": 354,
+    "height": 594
+  },
+  "nest-hub-aqi-diagram": {
+    "light": "/renders/nest-hub-aqi-diagram.webp",
+    "dark": "/renders/nest-hub-aqi-diagram-dark.webp",
+    "width": 490,
+    "height": 532
+  },
+  "gem-diagram": {
+    "light": "/renders/gem-diagram.webp",
+    "dark": "/renders/gem-diagram-dark.webp",
+    "width": 505,
+    "height": 439
+  },
   "gem-transition": {
-    "frame": [
-      480,
-      240
-    ],
-    "first": [
-      107.87,
-      8.99,
-      259.11,
-      226.44
-    ],
-    "last": [
-      29,
-      56,
-      422,
-      128
-    ],
-    "hero": [
-      7,
-      7,
-      1586,
-      481
-    ],
+    "frame": [480, 240],
+    "first": [111.5, 12.0, 252.5, 219.5],
+    "last": [29, 56, 422, 128],
+    "hero": [7, 7, 1586, 481],
     "videos": {
-      "cell": [
-        960,
-        480
-      ],
+      "cell": [960, 480],
       "frames": 48,
       "fps": 60,
       "light": {
@@ -124,33 +139,12 @@
     }
   },
   "nest-hub-aqi-transition": {
-    "frame": [
-      480,
-      320
-    ],
-    "first": [
-      114.93,
-      24.67,
-      256.77,
-      277.58
-    ],
-    "last": [
-      53,
-      42,
-      374,
-      249
-    ],
-    "hero": [
-      8,
-      8,
-      1584,
-      1054
-    ],
+    "frame": [480, 320],
+    "first": [118.0, 27.0, 245.0, 266.0],
+    "last": [53, 42, 374, 249],
+    "hero": [8, 8, 1584, 1054],
     "videos": {
-      "cell": [
-        960,
-        640
-      ],
+      "cell": [960, 640],
       "frames": 48,
       "fps": 60,
       "light": {

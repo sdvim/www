@@ -12,13 +12,13 @@ const flight = (t, selector, page, release) =>
     const layers = () => {
       const seen = [];
       for (const cell of document.querySelectorAll(
-        `.grid a[href="${page}"] svg`,
+        `.grid a[href="${page}"] .diagram`,
       ))
         if (shown(cell)) seen.push("cell");
       for (const hero of document.querySelectorAll(".hero")) {
         const img = hero.querySelector(":scope > img");
         const video = hero.querySelector("video");
-        if (shown(hero.querySelector(":scope > svg"))) seen.push("svg");
+        if (shown(hero.querySelector(":scope > .diagram"))) seen.push("svg");
         if (img.naturalWidth && shown(img)) seen.push("img");
         if (video?.readyState >= 2 && shown(video)) seen.push("video");
       }
@@ -33,7 +33,12 @@ const flight = (t, selector, page, release) =>
         .flatMap((hero) => hero.getAnimations())
         .some((a) => a.playState === "running" && a.currentTime > 0);
       if (flying && moved === null) moved = Math.round(now - start);
-      rows.push([Math.round(now - start), now - previous, layers()]);
+      rows.push([
+        Math.round(now - start),
+        now - previous,
+        layers(),
+        !!document.querySelector(".hero.landed"),
+      ]);
       previous = now;
       if (now - start < 1300) requestAnimationFrame(step);
       else {
@@ -47,7 +52,7 @@ const flight = (t, selector, page, release) =>
           video: rows.filter((r) => r[2] === "video").length,
           mixes: [...new Set(rows.map((r) => r[2]))],
           bad: rows
-            .filter((r) => r[2].includes("+") && r[2] !== "img+svg")
+            .filter((r) => !r[3] && r[2].includes("+") && r[2] !== "img+svg")
             .map((r) => r[0] + "ms " + r[2]),
           mean: +(deltas.reduce((x, y) => x + y, 0) / deltas.length).toFixed(1),
           p95: +sorted[Math.floor(sorted.length * 0.95)].toFixed(1),

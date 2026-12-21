@@ -12,7 +12,7 @@ const FLIGHT_DURATION_MS = 800;
 const NEIGHBOUR_FADE_MS = 220;
 const NEIGHBOUR_STAGGER_MS = 60;
 const CLIP_GRACE_MS = 150;
-const FIRST_FRAME_TIMEOUT_MS = 300;
+const FIRST_FRAME_TIMEOUT_MS = 450;
 const PIN_PROPERTIES = ["position", "left", "top", "width", "height", "margin"];
 
 const prefers = (query: string) => matchMedia(`(prefers-${query})`).matches;
@@ -180,15 +180,20 @@ function waitForVideoEnd(video: HTMLVideoElement) {
   });
 }
 
-function measureSvgBox(owner: Element): Box {
-  const svg = owner.querySelector("svg")!;
-  const rect = svg.getBoundingClientRect();
-  const view = svg.viewBox.baseVal;
-  const fit = Math.min(rect.width / view.width, rect.height / view.height);
+function measureArtBox(owner: Element): Box {
+  const img = owner.querySelector<HTMLImageElement>(".diagram img")!;
+  const rect = img.getBoundingClientRect();
+  const intrinsicWidth = img.naturalWidth || Number(img.getAttribute("width"));
+  const intrinsicHeight =
+    img.naturalHeight || Number(img.getAttribute("height"));
+  const fit = Math.min(
+    rect.width / intrinsicWidth,
+    rect.height / intrinsicHeight,
+  );
   return {
     x: rect.x + rect.width / 2,
     y: rect.y + rect.height / 2,
-    width: view.width * fit,
+    width: intrinsicWidth * fit,
   };
 }
 
@@ -338,8 +343,8 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
     departing && newHero && (clipSrc || newImage?.naturalWidth),
   );
   const canFlyBack = Boolean(arriving && oldHero);
-  const departingBox = canFlyIn ? measureSvgBox(departing!) : null;
-  const returningBox = canFlyBack ? measureSvgBox(oldHero!) : null;
+  const departingBox = canFlyIn ? measureArtBox(departing!) : null;
+  const returningBox = canFlyBack ? measureArtBox(oldHero!) : null;
   const returningRect = canFlyBack ? oldHero!.getBoundingClientRect() : null;
 
   // Keep the dock live at opacity 1 when moving between two project pages.
@@ -369,7 +374,7 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
     if (canFlyIn && newHero && departingBox) {
       const stage = newHero.parentElement!;
       const heroRect = newHero.getBoundingClientRect();
-      const heroBox = measureSvgBox(newHero);
+      const heroBox = measureArtBox(newHero);
 
       const layer = document.createElement("div");
       layer.className = "flight";
@@ -405,7 +410,7 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
       arriving
     ) {
       arriving.style.visibility = "hidden";
-      const arrivingBox = measureSvgBox(arriving);
+      const arrivingBox = measureArtBox(arriving);
       neighbourAnims = staggerGridNeighbours(newMain, arriving);
 
       const layer = document.createElement("div");
@@ -483,8 +488,11 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
       await nextFrame();
       if (aborted) return;
     } else if (canFlyBack && arriving) {
-      // Swap out the translucent video and reveal the SVG in the same frame so
-      // semi-transparent fills never double-stack, then let it paint before skipTransition.
+      // Ensure the landing diagram bitmap is decoded before swapping out the video.
+      const arrivingImg =
+        arriving.querySelector<HTMLImageElement>(".diagram img");
+      if (arrivingImg) await arrivingImg.decode().catch(() => {});
+      if (aborted) return;
       arriving.style.visibility = "";
       flight.layer?.remove();
       flight.layer = undefined;

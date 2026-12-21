@@ -155,6 +155,16 @@ const { title, description } = Astro.props;
   .grid a {
     aspect-ratio: 104/124;
   }
+  .diagram {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .diagram img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
   .list {
     list-style: none;
     display: flex;
@@ -242,7 +252,7 @@ const { title, description } = Astro.props;
   .ready > img {
     opacity: 1;
   }
-  .hero > svg,
+  .hero > .diagram,
   .video {
     opacity: 0;
   }
@@ -258,23 +268,26 @@ const { title, description } = Astro.props;
   [data-fly="back"] {
     animation: fly 0.8s cubic-bezier(0.4, 0, 0.2, 1) reverse both;
   }
-  [data-fly="in"] > svg,
+  [data-fly="in"] > .diagram,
   [data-fly="back"] > img {
     animation: hide 0.8s linear both;
   }
   [data-fly="in"] > img,
-  [data-fly="back"] > svg {
+  [data-fly="back"] > .diagram {
     animation: show 0.8s linear both;
   }
   .turn {
     position: relative;
   }
-  .turn svg {
+  .turn > .diagram {
     position: absolute;
     inset: 0 auto auto 0;
     width: var(--sw);
     height: auto;
     margin: var(--sy) 0 0 var(--sx);
+  }
+  .turn > .diagram img {
+    height: auto;
   }
   .video {
     position: absolute;

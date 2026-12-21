@@ -3,7 +3,6 @@ import Base from "../../layouts/Base.astro";
 import Nav from "../../components/Nav.astro";
 import Rich from "../../components/Rich.astro";
 import renders from "../../data/renders.json";
-import { diagrams } from "../../lib/svgs";
 import {
   plainText,
   projects,
@@ -13,6 +12,7 @@ import {
 import { sectionLabels, sectionTitle, type Section } from "../../data/sections";
 
 type Rendition = { src: string; width: number; height: number };
+type Diagram = { light: string; dark: string; width: number; height: number };
 type Box = [number, number, number, number];
 type Clip = { webm: string; mp4: string };
 type Turn = {
@@ -48,6 +48,7 @@ const { project: p, open } = Astro.props;
 const title = `Steve at ${p.company}: ${p.project}`;
 const renderMap = renders as unknown as Record<string, unknown>;
 const [small, large] = renderMap[p.slug] as [Rendition, Rendition];
+const diagram = renderMap[`${p.slug}-diagram`] as Diagram;
 const turn = renderMap[`${p.slug}-transition`] as Turn | undefined;
 const ratio = Number((small.width / small.height).toFixed(3));
 const scaledWidth = (height: number) => `${Math.round(height * ratio)}px`;
@@ -172,7 +173,16 @@ for (let i = 0; i < p.thread.length; i++) {
           })
         }
       >
-        <Fragment set:html={diagrams[p.slug]} />
+        <picture class="diagram">
+          <source media="(prefers-color-scheme:dark)" srcset={diagram.dark} />
+          <img
+            src={diagram.light}
+            width={diagram.width}
+            height={diagram.height}
+            alt=""
+            decoding="async"
+          />
+        </picture>
         <img
           src={small.src}
           srcset={`${small.src} ${small.width}w,${large.src} ${large.width}w`}

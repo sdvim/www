@@ -3,13 +3,14 @@ import Base from "../layouts/Base.astro";
 import Nav from "../components/Nav.astro";
 import { homeBlurb, projects, socials } from "../data/projects";
 import renders from "../data/renders.json";
-import { diagrams } from "../lib/svgs";
 
+type Diagram = { light: string; dark: string; width: number; height: number };
 type Clip = { webm: string; mp4: string };
 type Turn = { videos: Record<"light" | "dark", { fwd: Clip }> };
-const turns = renders as unknown as Record<string, Turn | undefined>;
+const renderMap = renders as unknown as Record<string, unknown>;
+const diagram = (slug: string) => renderMap[`${slug}-diagram`] as Diagram;
 const clip = (slug: string) => {
-  const turn = turns[`${slug}-transition`];
+  const turn = renderMap[`${slug}-transition`] as Turn | undefined;
   return (
     turn &&
     JSON.stringify({
@@ -39,14 +40,27 @@ const clip = (slug: string) => {
       ))}
     </ul>
     <div class="media grid">
-      {projects.map((p) => (
-        <a
-          href={p.path}
-          aria-label={`${p.company} ${p.project}`}
-          data-clip={clip(p.slug)}
-          set:html={diagrams[p.slug]}
-        />
-      ))}
+      {projects.map((p) => {
+        const d = diagram(p.slug);
+        return (
+          <a
+            href={p.path}
+            aria-label={`${p.company} ${p.project}`}
+            data-clip={clip(p.slug)}
+          >
+            <picture class="diagram">
+              <source media="(prefers-color-scheme:dark)" srcset={d.dark} />
+              <img
+                src={d.light}
+                width={d.width}
+                height={d.height}
+                alt=""
+                decoding="async"
+              />
+            </picture>
+          </a>
+        );
+      })}
     </div>
   </main>
   <Nav />
