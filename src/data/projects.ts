@@ -54,7 +54,7 @@ export const projects: Project[] = [
     icon: "pack",
     company: "Courtyard",
     project: "Mobile App",
-    alt: "Ripped Courtyard card pack beside a PSA 10 graded slab, front view",
+    alt: "Ripped Courtyard card pack beside a PSA 9 graded slab, front view",
     blurbs: [
       [
         "Built with Courtyard’s product team to reimagine pack ripping, vault browsing, and instant buybacks as a tactile mobile experience.",
@@ -82,7 +82,7 @@ export const projects: Project[] = [
     icon: "slab",
     company: "Courtyard",
     project: "Graded Slab",
-    alt: "PSA 10 graded card slab, front view",
+    alt: "PSA 9 graded card slab, front view",
     blurbs: [
       [
         "Crafted with Courtyard’s design team to bring physical PSA-graded cards into interactive 3D with foil shimmer and edge refraction.",

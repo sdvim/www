@@ -109,9 +109,16 @@ const { title, description } = Astro.props;
   }
   p [aria-expanded="true"] {
     background: color-mix(in srgb, var(--a) 15%, #0000);
+    text-decoration-color: #0000;
+  }
+  :is(p, li) a {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: color-mix(in srgb, currentColor 35%, #0000);
+    text-underline-offset: 3px;
   }
   :is(p, li) a:is(:hover, :focus-visible) {
-    text-decoration: underline;
+    text-decoration-color: currentColor;
   }
   :focus-visible {
     outline: 2px solid var(--a);
@@ -140,7 +147,7 @@ const { title, description } = Astro.props;
     grid-template-columns: repeat(3, 1fr);
     gap: 26px 18px;
     max-width: 400px;
-    margin: auto 0;
+    margin-top: auto;
   }
   .g a {
     aspect-ratio: 104/124;
@@ -184,14 +191,13 @@ const { title, description } = Astro.props;
     opacity: 0.42;
   }
   .s {
-    height: 184px;
     display: grid;
     place-items: center;
     overflow-x: clip;
   }
   .h {
-    width: min(100%, calc(180px * var(--r)));
     aspect-ratio: var(--r);
+    pointer-events: none;
     display: grid;
     transform-origin: 0 0;
   }
@@ -211,6 +217,9 @@ const { title, description } = Astro.props;
   .h > svg,
   .u {
     opacity: 0;
+  }
+  .V > .u {
+    opacity: 1;
   }
   [data-fly] > img {
     transition: none;
@@ -245,39 +254,10 @@ const { title, description } = Astro.props;
     width: var(--w);
     aspect-ratio: var(--cell);
     margin: var(--y) 0 0 var(--x);
-    overflow: hidden;
-    transition: opacity 0.14s;
   }
-  .u img {
-    width: calc(var(--cols) * 100%);
-    height: auto;
-    translate: calc(100% / var(--cols) - 100%);
-    transform: translateY(calc(100% / var(--rows) - 100%));
-  }
-  .T[data-fly] > svg,
-  .T[data-fly="in"] > img {
+  .V > :not(.u) {
     animation: none;
     opacity: 0;
-  }
-  .T[data-fly="back"] > img {
-    animation: hide 0.14s step-end both;
-  }
-  [data-fly="in"] .u,
-  [data-fly="back"] .u {
-    opacity: 1;
-  }
-  [data-fly="in"] .u {
-    transition: none;
-  }
-  [data-fly="in"] .u img,
-  [data-fly="back"] .u img {
-    animation:
-      cols calc(0.8s / var(--rows)) steps(var(--cols), jump-none) var(--rows)
-        both,
-      rows 0.8s steps(var(--rows), jump-none) both;
-  }
-  [data-fly="back"] .u img {
-    animation-direction: reverse;
   }
   dl {
     display: grid;
@@ -348,6 +328,10 @@ const { title, description } = Astro.props;
   .v:has(+ .v) {
     border-bottom-right-radius: 4px;
   }
+  :root:not(.n) nav:not(:has(div a)) {
+    opacity: 0;
+    visibility: hidden;
+  }
   nav {
     display: flex;
     justify-content: space-between;
@@ -416,6 +400,11 @@ const { title, description } = Astro.props;
     .k[hidden] li {
       animation: bubble-out 0.25s cubic-bezier(0.75, 0, 0.75, 0.9) forwards;
     }
+    nav {
+      transition:
+        opacity 0.4s ease-in-out,
+        visibility 0.4s;
+    }
     nav a {
       transition: --highlight 0.3s linear;
     }
@@ -465,17 +454,16 @@ const { title, description } = Astro.props;
       opacity: 0;
     }
   }
-  @keyframes cols {
-    from {
-      translate: 0;
-    }
-  }
-  @keyframes rows {
-    from {
-      transform: none;
-    }
-  }
   @media (max-width: 899.9px) {
+    .s {
+      flex: 1 0 120px;
+      max-height: 184px;
+      margin-top: auto;
+      container-type: size;
+    }
+    .h {
+      width: min(100cqw, 100cqh * var(--r));
+    }
     .t p {
       font-size: 14px;
       line-height: 22px;
@@ -487,6 +475,10 @@ const { title, description } = Astro.props;
   @media (max-width: 359.9px) {
     main > p:not(.x) {
       min-height: 4lh;
+    }
+    h1:has(+ p),
+    dl div:first-child dd {
+      min-height: 2lh;
     }
   }
   @media (min-width: 600px) {
@@ -549,9 +541,6 @@ const { title, description } = Astro.props;
     .e {
       gap: 11px;
     }
-    body:not(:has(nav)) main {
-      margin-bottom: 50px;
-    }
     .m {
       grid-area: 1/2/-1;
     }
@@ -559,13 +548,11 @@ const { title, description } = Astro.props;
       width: min(100%, 980px, 132dvh - 50px);
       max-width: none;
       gap: 34px 40px;
+      margin: 0;
       place-self: center;
     }
     .g a {
       aspect-ratio: 190/215;
-    }
-    .s {
-      height: auto;
     }
     .h {
       width: min(

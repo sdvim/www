@@ -1,24 +1,34 @@
 ---
 import Base from "../layouts/Base.astro";
+import Nav from "../components/Nav.astro";
 import { homeBlurb, projects, socials } from "../data/projects";
+import renders from "../data/renders.json";
 import { diagrams } from "../lib/svgs";
+
+type Clip = { webm: string; mp4: string };
+type Turn = { videos: Record<"light" | "dark", { fwd: Clip }> };
+const turns = renders as unknown as Record<string, Turn | undefined>;
+const clip = (slug: string) => {
+  const turn = turns[`${slug}-transition`];
+  return (
+    turn &&
+    JSON.stringify({
+      light: turn.videos.light.fwd,
+      dark: turn.videos.dark.fwd,
+    })
+  );
+};
 ---
 
 <Base title="Steve Della Valentina" description={homeBlurb}>
+  <script is:inline slot="head">
+    sessionStorage.nav && document.documentElement.classList.add("n");
+  </script>
   <main>
     <h1>Steve Della Valentina</h1>
     <div class="t">
       <p>{homeBlurb}</p>
       <p>Updated December 2026.</p>
-    </div>
-    <div class="m g">
-      {projects.map((p) => (
-        <a
-          href={p.path}
-          aria-label={`${p.company} ${p.project}`}
-          set:html={diagrams[p.slug]}
-        />
-      ))}
     </div>
     <ul class="e">
       {socials.map((s) => (
@@ -28,5 +38,16 @@ import { diagrams } from "../lib/svgs";
         </li>
       ))}
     </ul>
+    <div class="m g">
+      {projects.map((p) => (
+        <a
+          href={p.path}
+          aria-label={`${p.company} ${p.project}`}
+          data-clip={clip(p.slug)}
+          set:html={diagrams[p.slug]}
+        />
+      ))}
+    </div>
   </main>
+  <Nav />
 </Base>

@@ -72,10 +72,10 @@
     }
   ],
   "gem-transition": {
-    "width": 3840,
-    "height": 1440,
-    "cols": 8,
-    "rows": 6,
+    "frame": [
+      480,
+      240
+    ],
     "first": [
       107.87,
       8.99,
@@ -94,29 +94,40 @@
       1586,
       481
     ],
-    "sheets": [
-      {
-        "src": "/renders/gem-transition-480.webp",
-        "dark": "/renders/gem-transition-dark-480.webp",
-        "cell": 480
+    "videos": {
+      "cell": [
+        960,
+        480
+      ],
+      "frames": 48,
+      "fps": 60,
+      "light": {
+        "fwd": {
+          "webm": "/renders/gem-transition.webm",
+          "mp4": "/renders/gem-transition.mp4"
+        },
+        "rev": {
+          "webm": "/renders/gem-transition-rev.webm",
+          "mp4": "/renders/gem-transition-rev.mp4"
+        }
       },
-      {
-        "src": "/renders/gem-transition-720.webp",
-        "dark": "/renders/gem-transition-dark-720.webp",
-        "cell": 720
-      },
-      {
-        "src": "/renders/gem-transition-960.webp",
-        "dark": "/renders/gem-transition-dark-960.webp",
-        "cell": 960
+      "dark": {
+        "fwd": {
+          "webm": "/renders/gem-transition-dark.webm",
+          "mp4": "/renders/gem-transition-dark.mp4"
+        },
+        "rev": {
+          "webm": "/renders/gem-transition-dark-rev.webm",
+          "mp4": "/renders/gem-transition-dark-rev.mp4"
+        }
       }
-    ]
+    }
   },
   "nest-hub-aqi-transition": {
-    "width": 3840,
-    "height": 1920,
-    "cols": 8,
-    "rows": 6,
+    "frame": [
+      480,
+      320
+    ],
     "first": [
       114.93,
       24.67,
@@ -135,22 +146,33 @@
       1584,
       1054
     ],
-    "sheets": [
-      {
-        "src": "/renders/nest-hub-aqi-transition-480.webp",
-        "dark": "/renders/nest-hub-aqi-transition-dark-480.webp",
-        "cell": 480
+    "videos": {
+      "cell": [
+        960,
+        640
+      ],
+      "frames": 48,
+      "fps": 60,
+      "light": {
+        "fwd": {
+          "webm": "/renders/nest-hub-aqi-transition.webm",
+          "mp4": "/renders/nest-hub-aqi-transition.mp4"
+        },
+        "rev": {
+          "webm": "/renders/nest-hub-aqi-transition-rev.webm",
+          "mp4": "/renders/nest-hub-aqi-transition-rev.mp4"
+        }
       },
-      {
-        "src": "/renders/nest-hub-aqi-transition-720.webp",
-        "dark": "/renders/nest-hub-aqi-transition-dark-720.webp",
-        "cell": 720
-      },
-      {
-        "src": "/renders/nest-hub-aqi-transition-960.webp",
-        "dark": "/renders/nest-hub-aqi-transition-dark-960.webp",
-        "cell": 960
+      "dark": {
+        "fwd": {
+          "webm": "/renders/nest-hub-aqi-transition-dark.webm",
+          "mp4": "/renders/nest-hub-aqi-transition-dark.mp4"
+        },
+        "rev": {
+          "webm": "/renders/nest-hub-aqi-transition-dark-rev.webm",
+          "mp4": "/renders/nest-hub-aqi-transition-dark-rev.mp4"
+        }
       }
-    ]
+    }
   }
 }

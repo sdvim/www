@@ -1,0 +1,51 @@
+---
+import { icons } from "../lib/svgs";
+import { projects, type Project } from "../data/projects";
+import { sectionLabels, toggleHref, type Section } from "../data/sections";
+
+interface Props {
+  project?: Project;
+  open?: Section;
+}
+
+const { project: p, open } = Astro.props;
+---
+
+<nav>
+  <a
+    href="/"
+    aria-label="Home"
+    aria-current={p ? null : "page"}
+    class="H"
+    set:html={
+      icons["home-phone"] + icons["home-browser"] + icons["home-monitor"]
+    }
+  />
+  <div>
+    {p &&
+      projects.map((q) => (
+        <a
+          href={q.path}
+          aria-label={`${q.company} ${q.project}`}
+          aria-current={q === p ? "page" : null}
+          set:html={icons[q.icon]}
+        />
+      ))}
+  </div>
+  {p && p.thread.length > 0 ? (
+    <a
+      href={toggleHref(p.path, "thoughts", open)}
+      aria-label={sectionLabels.thoughts}
+      aria-expanded={open === "thoughts"}
+      aria-controls="thoughts"
+    >
+      <img src="/head.webp" alt="" width="26" height="26" />
+      <span class="c" />
+    </a>
+  ) : (
+    <a>
+      <img src="/head.webp" alt="" width="26" height="26" />
+      <span class="c" />
+    </a>
+  )}
+</nav>

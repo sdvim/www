@@ -1,32 +1,26 @@
 ---
 import Base from "../../layouts/Base.astro";
+import Nav from "../../components/Nav.astro";
 import Rich from "../../components/Rich.astro";
 import renders from "../../data/renders.json";
-import { diagrams, icons } from "../../lib/svgs";
+import { diagrams } from "../../lib/svgs";
 import {
   overviewLabels,
   plainText,
   projects,
   type Project,
 } from "../../data/projects";
-import {
-  sectionLabels,
-  sectionTitle,
-  toggleHref,
-  type Section,
-} from "../../data/sections";
+import { sectionLabels, sectionTitle, type Section } from "../../data/sections";
 
 type Rendition = { src: string; width: number; height: number };
 type Box = [number, number, number, number];
+type Clip = { webm: string; mp4: string };
 type Turn = {
-  sheets: { src: string; dark: string; cell: number }[];
-  width: number;
-  height: number;
-  cols: number;
-  rows: number;
+  frame: [number, number];
   first: Box;
   last: Box;
   hero: Box;
+  videos: Record<"light" | "dark", { rev: Clip }>;
 };
 
 export function getStaticPaths() {
@@ -63,7 +57,7 @@ const percent = (n: number) => `${+n.toFixed(3)}%`;
 const turnGeometry =
   turn &&
   (() => {
-    const { width, height, cols, rows, first, last, hero } = turn;
+    const { frame, first, last, hero } = turn;
     const unit = 100 / large.width;
     const scale = ((hero[2] / last[2] + hero[3] / last[3]) * unit) / 2;
     const x = (hero[0] + hero[2] / 2) * unit - (last[0] + last[2] / 2) * scale;
@@ -72,10 +66,8 @@ const turnGeometry =
       (hero[1] + (hero[3] - large.height) / 2) * unit -
       (last[1] + last[3] / 2) * scale;
     return {
-      "--cols": cols,
-      "--rows": rows,
-      "--cell": `${width / cols}/${height / rows}`,
-      "--w": percent((width / cols) * scale),
+      "--cell": frame.join("/"),
+      "--w": percent(frame[0] * scale),
       "--x": percent(x),
       "--y": percent(y),
       "--sw": percent(first[2] * scale),
@@ -105,29 +97,6 @@ const bubbleDelays = p.thread.reduce<number[]>(
   </noscript>
   <main>
     <h1>{title}</h1>
-    <div class="m s">
-      <div
-        class:list={["h", turn && "T"]}
-        style={{ "--r": ratio, ...turnGeometry }}
-      >
-        <Fragment set:html={diagrams[p.slug]} />
-        <img
-          src={small.src}
-          srcset={`${small.src} ${small.width}w,${large.src} ${large.width}w`}
-          sizes={sizes}
-          width={small.width}
-          height={small.height}
-          alt={p.alt}
-          decoding="async"
-          onload="this.parentNode.classList.add('l')"
-        />
-        {turn && (
-          <b class="u" data-sheets={JSON.stringify(turn.sheets)}>
-            <img alt="" width={turn.width} height={turn.height} />
-          </b>
-        )}
-      </div>
-    </div>
     {p.blurbs.map((blurb) => (
       <p>
         <Rich parts={blurb} page={p.path} open={open} />
@@ -189,41 +158,41 @@ const bubbleDelays = p.thread.reduce<number[]>(
           ),
       )}
     </div>
-  </main>
-  <nav>
-    <a
-      href="/"
-      aria-label="Home"
-      class="H"
-      set:html={
-        icons["home-phone"] + icons["home-browser"] + icons["home-monitor"]
-      }
-    />
-    <div>
-      {projects.map((q) => (
-        <a
-          href={q.path}
-          aria-label={`${q.company} ${q.project}`}
-          aria-current={q === p ? "page" : null}
-          set:html={icons[q.icon]}
-        />
-      ))}
-    </div>
-    {p.thread.length > 0 ? (
-      <a
-        href={toggleHref(p.path, "thoughts", open)}
-        aria-label={sectionLabels.thoughts}
-        aria-expanded={open === "thoughts"}
-        aria-controls="thoughts"
+    <div class="m s">
+      <div
+        class:list={["h", turn && "T"]}
+        style={{ "--r": ratio, ...turnGeometry }}
+        data-clip={
+          turn &&
+          JSON.stringify({
+            light: turn.videos.light.rev,
+            dark: turn.videos.dark.rev,
+          })
+        }
       >
-        <img src="/head.webp" alt="" width="26" height="26" />
-        <span class="c" />
-      </a>
-    ) : (
-      <a>
-        <img src="/head.webp" alt="" width="26" height="26" />
-        <span class="c" />
-      </a>
-    )}
-  </nav>
+        <Fragment set:html={diagrams[p.slug]} />
+        <img
+          src={small.src}
+          srcset={`${small.src} ${small.width}w,${large.src} ${large.width}w`}
+          sizes={sizes}
+          width={small.width}
+          height={small.height}
+          alt={p.alt}
+          decoding="async"
+          onload="this.parentNode.classList.add('l')"
+        />
+        {turn && (
+          <video
+            class="u"
+            muted
+            playsinline
+            preload="auto"
+            disablepictureinpicture
+            aria-hidden="true"
+          />
+        )}
+      </div>
+    </div>
+  </main>
+  <Nav project={p} open={open} />
 </Base>

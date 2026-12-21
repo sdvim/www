@@ -131,20 +131,42 @@ try {
     cloud: getComputedStyle(document.querySelector(".c")).getPropertyValue("--frame"),
     current: document.querySelector("[aria-current]").getAttribute("href"),
   })`;
-  const sampler = `window.copies = []; window.sample = (page) => {
+  const sampler = `window.copies = []; window.videoFrames = []; window.sample = (page) => {
+    window.videoFrames.push(0);
     const seen = (e) => { for (; e; e = e.parentElement) { const s = getComputedStyle(e); if (s.visibility === "hidden" || s.display === "none" || +s.opacity < 0.02) return false; } return true; };
     const t0 = performance.now();
     const frame = () => {
       const cells = [...document.querySelectorAll('.g a[href="' + page + '"] svg')].filter(seen).length;
-      const layers = [...document.querySelectorAll(".h")].flatMap((h) => [...h.querySelectorAll(":scope > svg, :scope > img, .u")]).filter(seen).map((e) => e.localName);
-      if (cells + layers.length > 2 || (cells && layers.length) || (layers.includes("svg") && layers.includes("b"))) window.copies.push(Math.round(performance.now() - t0) + "ms " + cells + " cell + " + layers);
+      const layers = [...document.querySelectorAll(".h")].flatMap((h) => [...h.querySelectorAll(":scope > svg, :scope > img, video")]).filter((e) => seen(e) && (e.localName !== "video" || e.readyState >= 2)).map((e) => e.localName);
+      if (layers.includes("video")) window.videoFrames[window.videoFrames.length - 1]++;
+      if (cells + layers.length > 2 || (cells && layers.length) || (layers.includes("video") && layers.length > 1)) window.copies.push(Math.round(performance.now() - t0) + "ms " + cells + " cell + " + layers);
       if (performance.now() - t0 < 1300) requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   }`;
 
+  const navState = `JSON.stringify({
+    opacity: getComputedStyle(document.querySelector("nav")).opacity,
+    visibility: getComputedStyle(document.querySelector("nav")).visibility,
+    links: [...document.querySelectorAll("nav a")].map((a) => (a.getAttribute("href") ?? "none") + (a.ariaCurrent ? ":current" : "")),
+    running: document.querySelector("nav").getAnimations({ subtree: true }).length,
+  })`;
+  const tops = `JSON.stringify(["h1", ".t", "main > .e", ".g", "nav"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)))`;
+  const homeNav = {
+    opacity: "1",
+    visibility: "visible",
+    links: ["/:current", "none"],
+    running: 0,
+  };
+
   await view(1470, 800);
   await load("/");
+  const freshTops = await run(tops);
+  expect("fresh home hides the nav", JSON.parse(await run(navState)), {
+    ...homeNav,
+    opacity: "0",
+    visibility: "hidden",
+  });
   await run(`window.marker = 1; ${sampler}`);
   const steps = [
     ["home -> gem", () => click(`.g a[href="${gem}"]`), gem],
@@ -170,6 +192,12 @@ try {
       await run(`sample(${JSON.stringify(gem)})`);
     await act();
     await sleep(1500);
+    if (label === "gem -> home")
+      expect(
+        "home keeps the nav after a project",
+        JSON.parse(await run(navState)),
+        homeNav,
+      );
     expect(`router ${label}`, JSON.parse(await run(state)), {
       marker: 1,
       path,
@@ -182,22 +210,84 @@ try {
     await run("window.copies"),
     [],
   );
+  expect(
+    "both GEM turns play the preloaded clip",
+    (await run("window.videoFrames")).map((frames) => frames > 40),
+    [true, true],
+  );
+  const { identifier } = (
+    await send("Page.addScriptToEvaluateOnNewDocument", {
+      source: `new MutationObserver((records, observer) => { const nav = document.querySelector("nav"); if (nav) { window.parsedNav = getComputedStyle(nav).opacity; observer.disconnect(); } }).observe(document, { childList: true, subtree: true })`,
+    })
+  ).result;
+  await load("/");
+  await send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+  expect(
+    "reloaded home shows the nav from first paint",
+    [await run("window.parsedNav"), JSON.parse(await run(navState))],
+    ["1", homeNav],
+  );
+  expect("nav reserves its space on home", await run(tops), freshTops);
+
+  await view(392, 844);
+  await load("/");
+  await run(sampler);
+  const hits = `JSON.stringify([...document.querySelectorAll("a[href]")].filter((a) => a.getBoundingClientRect().width).flatMap((a) => { const r = a.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return hit && a.contains(hit) ? [] : [a.getAttribute("href") + " under " + hit?.localName]; }))`;
+  expect(
+    "every home link takes its tap at 392px",
+    JSON.parse(await run(hits)),
+    [],
+  );
+  await run(`sample(${JSON.stringify(gem)})`);
+  await click(`.g a[href="${gem}"]`);
+  await sleep(1500);
+  expect(
+    "every GEM link takes its tap at 392px",
+    JSON.parse(await run(hits)),
+    [],
+  );
+  await run(`sample(${JSON.stringify(gem)})`);
+  await click(".H");
+  await sleep(1500);
+  expect(
+    "one artwork per frame during both GEM flights at 392px",
+    [await run("location.pathname"), await run("window.copies")],
+    ["/", []],
+  );
+
+  await send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+  });
+  await load("/");
+  await click(`.g a[href="${gem}"]`);
+  await sleep(1500);
+  expect(
+    "reduced motion fetches no clips",
+    [
+      await run("location.pathname"),
+      await run(
+        `performance.getEntriesByType("resource").filter((e) => e.name.includes("transition")).length`,
+      ),
+    ],
+    [gem, 0],
+  );
+  await send("Emulation.setEmulatedMedia", { features: [] });
 
   for (const width of [1470, 392]) {
     await view(width, 844);
     await load(gem);
-    const tops = `JSON.stringify([...document.querySelectorAll("dl > div")].map((d) => Math.round(d.getBoundingClientRect().top - document.querySelector("dl").getBoundingClientRect().top)))`;
-    const before = await run(tops);
+    const rows = `JSON.stringify([...document.querySelectorAll("dl > div")].map((d) => Math.round(d.getBoundingClientRect().top - document.querySelector("dl").getBoundingClientRect().top)))`;
+    const before = await run(rows);
     await click('[aria-controls="team"]');
     await sleep(80);
-    const during = await run(tops);
+    const during = await run(rows);
     await sleep(500);
-    const open = await run(tops);
+    const open = await run(rows);
     await click('[aria-controls="team"]');
     await sleep(500);
     expect(
       `overview rows unmoved by Team at ${width}px`,
-      [during, open, await run(tops)],
+      [during, open, await run(rows)],
       [before, before, before],
     );
   }
