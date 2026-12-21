@@ -471,9 +471,15 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
     ]);
     if (aborted) return;
 
-    // Paint the static hero image behind the frozen final video frame for 2 frames before hand-off.
+    // Paint the landing target behind the frozen final video frame for 2 frames before hand-off.
     if (canFlyIn && flight.video && flight.hero.classList.contains("playing")) {
       flight.hero.classList.add("landed");
+      await nextFrame();
+      await nextFrame();
+      if (aborted) return;
+    } else if (canFlyBack && arriving) {
+      flight.hero.classList.add("landed");
+      arriving.style.visibility = "";
       await nextFrame();
       await nextFrame();
       if (aborted) return;

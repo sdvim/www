@@ -51,7 +51,7 @@ const [small, large] = renderMap[p.slug] as [Rendition, Rendition];
 const turn = renderMap[`${p.slug}-transition`] as Turn | undefined;
 const ratio = Number((small.width / small.height).toFixed(3));
 const scaledWidth = (height: number) => `${Math.round(height * ratio)}px`;
-const sizes = `(min-width:900px) min(100vw - 646px, ${scaledWidth(560)}), min(100vw - 44px, ${scaledWidth(180)})`;
+const sizes = `(min-width:900px) min(100vw - 646px, ${scaledWidth(560)}), min(100vw - 44px, ${scaledWidth(260)})`;
 
 function computeTurnGeometry(t: Turn) {
   const { frame, first, last, hero } = t;
@@ -116,7 +116,7 @@ for (let i = 0; i < p.thread.length; i++) {
       </p>
     )}
     <div class="panels">
-      <dl class="list">
+      <dl>
         {visibleOverviewLabels.map((label) => (
           <div>
             <dt>{label}</dt>

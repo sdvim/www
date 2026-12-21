@@ -139,7 +139,8 @@ try {
       const cells = [...document.querySelectorAll('.grid a[href="' + page + '"] svg')].filter(seen).length;
       const layers = [...document.querySelectorAll(".hero")].flatMap((h) => [...h.querySelectorAll(":scope > svg, :scope > img, video")]).filter((e) => seen(e) && (e.localName !== "video" || e.readyState >= 2)).map((e) => e.localName);
       if (layers.includes("video")) window.videoFrames[window.videoFrames.length - 1]++;
-      if (cells + layers.length > 2 || (cells && layers.length) || (layers.includes("video") && layers.length > 1 && !document.querySelector(".hero.landed"))) window.copies.push(Math.round(performance.now() - t0) + "ms " + cells + " cell + " + layers);
+      const handoff = !!document.querySelector(".hero.landed");
+      if (!handoff && (cells + layers.length > 2 || (cells && layers.length) || (layers.includes("video") && layers.length > 1))) window.copies.push(Math.round(performance.now() - t0) + "ms " + cells + " cell + " + layers);
       if (performance.now() - t0 < 1300) requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
@@ -289,7 +290,7 @@ try {
   );
   await load(gem);
   const labelStyle = (sel) =>
-    `(() => { const s = getComputedStyle(document.querySelector(${JSON.stringify(sel)})); return [s.fontSize, s.lineHeight, s.fontWeight, s.color, s.textAlign]; })()`;
+    `(() => { const s = getComputedStyle(document.querySelector(${JSON.stringify(sel)})); return [s.fontSize, s.lineHeight, s.fontWeight, s.color]; })()`;
   expect(
     "overview dt matches team/timeline label style",
     await run(labelStyle("dt")),

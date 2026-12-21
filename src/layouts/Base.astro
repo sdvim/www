@@ -163,22 +163,16 @@ const { title, description } = Astro.props;
     font-size: 13.5px;
     line-height: 20px;
   }
-  .list li,
-  dl.list > div {
+  .list li {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
     gap: 16px;
   }
-  dl.list > div {
-    flex-direction: row-reverse;
-  }
-  .list :is(a, b, dd) {
+  .list :is(a, b) {
     font-weight: 500;
-    font-variant-numeric: tabular-nums;
   }
-  .list span,
-  dt {
+  .list span {
     flex-shrink: 0;
     text-align: right;
   }
@@ -189,6 +183,22 @@ const { title, description } = Astro.props;
     line-height: 19px;
     font-weight: 400;
     color: rgb(var(--ink) / 0.44);
+  }
+  dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 11px 16px;
+  }
+  dl > div {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  dd {
+    font-size: 13.5px;
+    line-height: 20px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
   .panel b {
     color: rgb(var(--ink) / 0.7);
@@ -278,7 +288,7 @@ const { title, description } = Astro.props;
     animation: none;
     opacity: 0;
   }
-  .playing.landed > img {
+  [data-fly="in"].playing.landed > img {
     opacity: 1;
   }
   .panels,
@@ -510,7 +520,7 @@ const { title, description } = Astro.props;
     .stage {
       flex: 1 1 100px;
       min-height: 0;
-      max-height: 184px;
+      max-height: 260px;
       margin-top: auto;
       container-type: size;
     }
@@ -615,6 +625,7 @@ const { title, description } = Astro.props;
         calc((100dvh - 112px) * var(--ratio))
       );
     }
+    dd,
     .chat {
       font-size: 14px;
       line-height: 21px;
