@@ -21,14 +21,16 @@ const clip = (slug: string) =>
       <p>{homeBlurb}</p>
       <p>Updated December 2026.</p>
     </div>
-    <ul class="list">
+    <dl>
       {socials.map((s) => (
-        <li>
-          <a href={s.href}>{s.text}</a>
-          <span>{s.about}</span>
-        </li>
+        <div>
+          <dt>{s.site}</dt>
+          <dd>
+            <a href={s.href}>{s.handle}</a>
+          </dd>
+        </div>
       ))}
-    </ul>
+    </dl>
     <div class="media grid">
       {projects.map((p) => {
         const d = diagram(p.slug);

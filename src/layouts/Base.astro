@@ -114,13 +114,13 @@ const { title, description } = Astro.props;
     background: color-mix(in srgb, var(--accent) 15%, #0000);
     text-decoration-color: #0000;
   }
-  :is(p, li) a {
+  :is(p, dd) a {
     text-decoration-line: underline;
     text-decoration-thickness: 1px;
     text-decoration-color: color-mix(in srgb, currentColor 35%, #0000);
     text-underline-offset: 3px;
   }
-  :is(p, li) a:is(:hover, :focus-visible) {
+  :is(p, dd) a:is(:hover, :focus-visible) {
     text-decoration-color: currentColor;
   }
   :focus-visible {
@@ -153,6 +153,7 @@ const { title, description } = Astro.props;
     margin-top: auto;
   }
   .grid a {
+    view-transition-class: cell;
     aspect-ratio: 104/124;
     will-change: opacity;
   }
@@ -180,7 +181,7 @@ const { title, description } = Astro.props;
     align-items: baseline;
     gap: 16px;
   }
-  .list :is(a, b) {
+  .list b {
     font-weight: 500;
   }
   .list span {
@@ -327,7 +328,7 @@ const { title, description } = Astro.props;
     animation: hand-off 0.1s ease-in-out;
   }
   .panels,
-  main > .list {
+  main > dl {
     margin-top: 16px;
   }
   .panels {
@@ -392,8 +393,44 @@ const { title, description } = Astro.props;
   :root.has-nav .home-link {
     view-transition-name: nav-home;
   }
-  :root.has-nav nav > div {
+  :root[data-dock="keep"] nav > div {
     view-transition-name: nav-dock;
+  }
+  .grid a:nth-child(1) {
+    view-transition-name: cell-1;
+  }
+  .grid a:nth-child(2) {
+    view-transition-name: cell-2;
+  }
+  .grid a:nth-child(3) {
+    view-transition-name: cell-3;
+  }
+  .grid a:nth-child(4) {
+    view-transition-name: cell-4;
+  }
+  .grid a:nth-child(5) {
+    view-transition-name: cell-5;
+  }
+  .grid a:nth-child(6) {
+    view-transition-name: cell-6;
+  }
+  :root.has-nav:not([data-dock="keep"]) nav div a:nth-child(1) {
+    view-transition-name: icon-1;
+  }
+  :root.has-nav:not([data-dock="keep"]) nav div a:nth-child(2) {
+    view-transition-name: icon-2;
+  }
+  :root.has-nav:not([data-dock="keep"]) nav div a:nth-child(3) {
+    view-transition-name: icon-3;
+  }
+  :root.has-nav:not([data-dock="keep"]) nav div a:nth-child(4) {
+    view-transition-name: icon-4;
+  }
+  :root.has-nav:not([data-dock="keep"]) nav div a:nth-child(5) {
+    view-transition-name: icon-5;
+  }
+  :root.has-nav:not([data-dock="keep"]) nav div a:nth-child(6) {
+    view-transition-name: icon-6;
   }
   :root.has-nav .head-link {
     view-transition-name: nav-head;
@@ -401,6 +438,9 @@ const { title, description } = Astro.props;
   nav div {
     display: flex;
     gap: min(20px, calc((100vw - 250px) / 7));
+  }
+  nav div a {
+    view-transition-class: icon;
   }
   nav a {
     position: relative;
@@ -433,23 +473,68 @@ const { title, description } = Astro.props;
     background-position-x: 0%;
   }
   @media (prefers-reduced-motion: no-preference) {
-    ::view-transition-old(root),
-    ::view-transition-old(nav-dock) {
+    :root {
+      --leave: 0.2s;
+      --enter: 0.32s;
+      --step: 0.04s;
+      --picked: 1;
+    }
+    ::view-transition-old(root) {
       animation: hide 0.32s ease-in-out both;
     }
-    ::view-transition-new(root),
-    ::view-transition-new(nav-dock) {
+    ::view-transition-new(root) {
       animation: show 0.32s ease-in-out both;
     }
-    ::view-transition-group(nav-dock) {
-      animation-duration: 0.32s;
+    ::view-transition-group(cell-1),
+    ::view-transition-group(icon-1) {
+      --i: 1;
+    }
+    ::view-transition-group(cell-2),
+    ::view-transition-group(icon-2) {
+      --i: 2;
+    }
+    ::view-transition-group(cell-3),
+    ::view-transition-group(icon-3) {
+      --i: 3;
+    }
+    ::view-transition-group(cell-4),
+    ::view-transition-group(icon-4) {
+      --i: 4;
+    }
+    ::view-transition-group(cell-5),
+    ::view-transition-group(icon-5) {
+      --i: 5;
+    }
+    ::view-transition-group(cell-6),
+    ::view-transition-group(icon-6) {
+      --i: 6;
+    }
+    ::view-transition-group(.cell),
+    ::view-transition-group(.icon) {
+      --away: scale(80%) translateY(20%);
+      --wave: calc(
+        max(var(--i) - var(--picked), var(--picked) - var(--i)) * var(--step)
+      );
+    }
+    ::view-transition-group(.icon) {
+      --away: scale(50%) translateY(-50%);
+    }
+    /* WebKit also animates absent snapshots and never replays them, so match only those present. */
+    :root:not(:has(.grid))::view-transition-old(.cell),
+    :root:has(.grid)::view-transition-old(.icon) {
+      animation: leave var(--leave) var(--wave) cubic-bezier(0.4, 0, 1, 1) both;
+    }
+    :root:has(.grid)::view-transition-new(.cell),
+    :root:not(:has(.grid))::view-transition-new(.icon) {
+      animation: enter var(--enter) calc(var(--wave) + var(--leave))
+        cubic-bezier(0, 0, 0.2, 1) both;
     }
     ::view-transition-old(nav-home),
     ::view-transition-old(nav-head),
     ::view-transition-old(art),
     ::view-transition-old(art-out),
     ::view-transition-new(art-out),
-    :root[data-dock="keep"]::view-transition-old(nav-dock) {
+    ::view-transition-old(nav-dock) {
       display: none;
     }
     ::view-transition-group(nav-home),
@@ -458,8 +543,8 @@ const { title, description } = Astro.props;
     ::view-transition-new(nav-head),
     ::view-transition-group(art),
     ::view-transition-group(art-out),
-    :root[data-dock="keep"]::view-transition-group(nav-dock),
-    :root[data-dock="keep"]::view-transition-new(nav-dock) {
+    ::view-transition-group(nav-dock),
+    ::view-transition-new(nav-dock) {
       animation: none;
     }
     ::view-transition-new(art) {
@@ -527,6 +612,18 @@ const { title, description } = Astro.props;
   @keyframes fly {
     from {
       transform: var(--from);
+    }
+  }
+  @keyframes leave {
+    to {
+      opacity: 0;
+      transform: var(--away);
+    }
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: var(--away);
     }
   }
   @keyframes hold {
@@ -631,7 +728,7 @@ const { title, description } = Astro.props;
       gap: 13px;
     }
     .panels,
-    main > .list {
+    main > dl {
       grid-row: 6;
     }
     .list {

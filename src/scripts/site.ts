@@ -9,9 +9,7 @@ import { findInternalLink, isMetered, onLinkIntent } from "./link-intent";
 type Place = { page: string; section?: Section };
 type Box = { x: number; y: number; width: number };
 
-const FLIGHT_DURATION_MS = 800;
-const NEIGHBOUR_FADE_MS = 220;
-const NEIGHBOUR_STAGGER_MS = 60;
+const BACKDROP_EXIT_MS = 220;
 const CLIP_GRACE_MS = 150;
 const FIRST_FRAME_TIMEOUT_MS = 450;
 const BACKDROP_FADE_MS = 500;
@@ -248,11 +246,6 @@ function clearPin(element: HTMLElement) {
   }
 }
 
-function elementCentre(element: Element) {
-  const { x, y, width, height } = element.getBoundingClientRect();
-  return [x + width / 2, y + height / 2] as const;
-}
-
 function syncAttributes(target: Element, source: Element) {
   for (const { name } of [...target.attributes]) {
     if (!source.hasAttribute(name)) target.removeAttribute(name);
@@ -285,33 +278,6 @@ function focusHeading() {
   const heading = document.querySelector("h1")!;
   heading.tabIndex = -1;
   heading.focus({ preventScroll: true });
-}
-
-function staggerGridNeighbours(newMain: Element, arriving: Element) {
-  const [targetX, targetY] = elementCentre(arriving);
-  const distanceFromTarget = (cell: Element) => {
-    const [cx, cy] = elementCentre(cell);
-    return Math.hypot(cx - targetX, cy - targetY);
-  };
-  const neighbours = [...newMain.querySelectorAll(".grid a")]
-    .filter((cell) => cell !== arriving)
-    .sort((a, b) => distanceFromTarget(b) - distanceFromTarget(a));
-
-  return neighbours.map((cell, i) => {
-    const delay =
-      FLIGHT_DURATION_MS -
-      NEIGHBOUR_FADE_MS -
-      (neighbours.length - 1 - i) * NEIGHBOUR_STAGGER_MS;
-    return cell.animate(
-      { opacity: [0, 1] },
-      {
-        duration: NEIGHBOUR_FADE_MS,
-        delay,
-        easing: "ease-in-out",
-        fill: "both",
-      },
-    );
-  });
 }
 
 async function changePage(doc: Document, fromPage: string, toPage: string) {
@@ -386,7 +352,12 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
   const excludedArt = canFlyIn ? departing : canFlyBack ? oldHero : null;
   if (excludedArt) excludedArt.style.viewTransitionName = "art-out";
 
-  let neighbourAnims: Animation[] = [];
+  const picked = departing ?? arriving;
+  if (picked) {
+    const index = [...picked.parentElement!.children].indexOf(picked) + 1;
+    document.documentElement.style.setProperty("--picked", `${index}`);
+  }
+
   let backdropAnim: Animation | undefined;
   let land = () => {};
   const flight: {
@@ -443,8 +414,8 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
       arriving
     ) {
       arriving.style.opacity = "0";
+      arriving.style.viewTransitionName = "none";
       const arrivingBox = measureArtBox(arriving);
-      neighbourAnims = staggerGridNeighbours(newMain, arriving);
 
       const layer = document.createElement("div");
       layer.className = "flight";
@@ -472,6 +443,7 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
 
       land = () => {
         arriving.style.opacity = "";
+        arriving.style.viewTransitionName = "";
       };
     }
   });
@@ -481,10 +453,9 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
     cancelActiveTransition = () => {};
     aborted = true;
     delete document.documentElement.dataset.dock;
-    for (const anim of neighbourAnims) anim.cancel();
     const backdropOpacity = backdrop && getComputedStyle(backdrop).opacity;
     backdropAnim?.cancel();
-    backdrop?.animate({ opacity: [backdropOpacity!, "0"] }, NEIGHBOUR_FADE_MS);
+    backdrop?.animate({ opacity: [backdropOpacity!, "0"] }, BACKDROP_EXIT_MS);
     land();
     flight.layer?.remove();
     vt.skipTransition();
@@ -533,7 +504,6 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
     await Promise.allSettled([
       ...waits,
       ...heroFlights.map((anim) => anim.finished),
-      ...neighbourAnims.map((anim) => anim.finished),
     ]);
     if (aborted) return;
 

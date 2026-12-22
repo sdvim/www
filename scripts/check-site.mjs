@@ -203,7 +203,7 @@ try {
     links: [...document.querySelectorAll("nav a")].map((a) => (a.getAttribute("href") ?? "none") + (a.ariaCurrent ? ":current" : "")),
     running: document.querySelector("nav").getAnimations({ subtree: true }).length,
   })`;
-  const tops = `JSON.stringify(["h1", ".intro", "main > .list", ".grid", "nav"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)))`;
+  const tops = `JSON.stringify(["h1", ".intro", "main > dl", ".grid", "nav"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)))`;
   const homeNav = {
     opacity: "1",
     visibility: "visible",

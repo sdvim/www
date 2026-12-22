@@ -44,16 +44,8 @@ export const homeBlurb =
   "Design engineer living near Salt Lake City, Utah. Now interested in parenting, outdoor computing, collecting, note-taking, tea, and compact discs.";
 
 export const socials = [
-  {
-    text: "x.com/steve_dv",
-    href: "https://x.com/steve_dv",
-    about: "Musings on AI and tech",
-  },
-  {
-    text: "are.na/steve",
-    href: "https://are.na/steve",
-    about: "Curations of inspiring visuals",
-  },
+  { site: "X", handle: "@steve_dv", href: "https://x.com/steve_dv" },
+  { site: "Are.na", handle: "@steve", href: "https://are.na/steve" },
 ];
 
 export const projects: Project[] = [

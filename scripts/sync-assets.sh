@@ -11,21 +11,11 @@ for f in $hr/icons/*.svg; do
   sed -E '1s/^<svg xmlns="[^"]*" (viewBox="[^"]*") width="[^"]*" height="[^"]*"/<svg \1/' $f > $www/src/assets/icons/${f:t}
 done
 
-lit=$hr/google-relightables-light-stage/out/monitor_hero
-screen=($(node -e '
-  const q = JSON.parse(require("fs").readFileSync(process.argv[1])).screen;
-  const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
-  const x = Math.floor(Math.min(...xs)) - 2, y = Math.floor(Math.min(...ys)) - 2;
-  console.log(x, y, Math.ceil(Math.max(...xs)) + 2 - x, Math.ceil(Math.max(...ys)) + 2 - y);
-' $lit/layers.json))
-vips crop $lit/front_monitor_stage.png $tmp/screen.v $screen
-vips insert $lit/front_monitor_stage_cutout.png $tmp/screen.v $tmp/stage.v $screen[1] $screen[2]
-
 heroes=(
   courtyard-app $hr/courtyard-slab-pack/out/front_rip.png
   courtyard-slab $hr/psa-graded-card-slab/out/front.png
   national-2026 $hr/courtyard-activation-display/out/final/front.png
-  light-stage $tmp/stage.v
+  light-stage $hr/google-relightables-light-stage/out/transition/hero.png
   nest-hub-aqi $hr/google-nest-hub/out/final/headon_aqi.png
   gem $hr/essential-gem/out/final/headon_black.png
 )
