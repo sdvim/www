@@ -4,6 +4,7 @@ import {
   toggleHref,
   type Section,
 } from "../data/sections";
+import { findInternalLink, isMetered, onLinkIntent } from "./link-intent";
 
 type Place = { page: string; section?: Section };
 type Box = { x: number; y: number; width: number };
@@ -13,13 +14,17 @@ const NEIGHBOUR_FADE_MS = 220;
 const NEIGHBOUR_STAGGER_MS = 60;
 const CLIP_GRACE_MS = 150;
 const FIRST_FRAME_TIMEOUT_MS = 450;
+const BACKDROP_FADE_MS = 500;
+const SETTLE_MS = 80;
 const PIN_PROPERTIES = ["position", "left", "top", "width", "height", "margin"];
 
 const prefers = (query: string) => matchMedia(`(prefers-${query})`).matches;
 const allowsMotion = () => prefers("reduced-motion: no-preference");
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
-const nextFrame = () =>
-  new Promise((done) => requestAnimationFrame(() => done(undefined)));
+const settle = (element: Element, opacity: [number, number]) =>
+  element
+    .animate({ opacity }, { duration: SETTLE_MS, fill: "forwards" })
+    .finished.catch(() => {});
 
 const pageCache = new Map<string, Promise<string>>();
 function fetchPage(path: string): Promise<string> {
@@ -75,29 +80,24 @@ function switchSection({ page, section }: Place, previous?: Section) {
   );
 }
 
-const { connection } = navigator as Navigator & {
-  connection?: { saveData: boolean; effectiveType: string };
-};
-
-function shouldPreloadClips(): boolean {
-  return (
-    allowsMotion() &&
-    !connection?.saveData &&
-    !connection?.effectiveType.endsWith("2g")
-  );
-}
+const shouldPreloadClips = () => allowsMotion() && !isMetered();
 
 function getClipUrl(holder: HTMLElement): string {
-  const theme = prefers("color-scheme: dark") ? "dark" : "light";
+  const tier = matchMedia("(max-width: 899.9px)").matches ? "-sm" : "";
+  const theme = prefers("color-scheme: dark") ? "-dark" : "";
+  const direction = holder.matches(".hero") ? "-rev" : "";
   const format = navigator.vendor === "Apple Computer, Inc." ? "mp4" : "webm";
-  return JSON.parse(holder.dataset.clip!)[theme][format];
+  return `${holder.dataset.clip}${tier}${theme}${direction}.${format}`;
 }
 
 const clipCache = new Map<string, Promise<string>>();
-function fetchClip(url: string): Promise<string> {
+function fetchClip(
+  url: string,
+  priority: RequestPriority = "auto",
+): Promise<string> {
   let pending = clipCache.get(url);
   if (!pending) {
-    pending = fetch(url, { priority: "low" })
+    pending = fetch(url, { priority })
       .then((response) =>
         response.ok ? response.blob() : Promise.reject(response.status),
       )
@@ -127,13 +127,33 @@ function findClipHolder(main: Element, targetPath: string) {
 }
 
 async function preloadClips() {
-  for (const holder of document.querySelectorAll<HTMLElement>(
-    "main [data-clip]",
-  )) {
-    if (shouldPreloadClips()) {
-      await fetchClip(getClipUrl(holder)).catch(() => {});
-    }
+  const selector = matchMedia("(hover: hover)").matches
+    ? ".hero[data-clip]"
+    : "main [data-clip]";
+  for (const holder of document.querySelectorAll<HTMLElement>(selector)) {
+    if (!holder.isConnected || !shouldPreloadClips()) return;
+    await fetchClip(getClipUrl(holder), "low").catch(() => {});
   }
+}
+
+async function preloadImages(path: string) {
+  const html = await fetchPage(path);
+  const page = new DOMParser().parseFromString(html, "text/html");
+  const main = document.importNode(page.querySelector("main")!, true);
+  await Promise.all([...main.querySelectorAll("img")].map((i) => i.decode()));
+}
+
+const preloadedPages = new Set<string>();
+function preloadPage(path: string) {
+  const { page } = parseRoute(path);
+  if (page === parseRoute(currentPath).page) return;
+  const holder = findClipHolder(document.querySelector("main")!, page);
+  if (holder && shouldPreloadClips()) {
+    fetchClip(getClipUrl(holder)).catch(() => {});
+  }
+  if (preloadedPages.has(path)) return;
+  preloadedPages.add(path);
+  preloadImages(path).catch(() => {});
 }
 
 function schedulePreload() {
@@ -339,10 +359,13 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
   if (!clipSrc && decodedImage) await decodedImage;
   if (newImage?.naturalWidth) newHero?.classList.add("ready");
 
+  const backdrop = (
+    newHero ? newMain : oldMain
+  ).querySelector<HTMLImageElement>(".backdrop");
   const canFlyIn = Boolean(
-    departing && newHero && (clipSrc || newImage?.naturalWidth),
+    departing && newHero && (clipSrc || (newImage?.naturalWidth && !backdrop)),
   );
-  const canFlyBack = Boolean(arriving && oldHero);
+  const canFlyBack = Boolean(arriving && oldHero && (clipSrc || !backdrop));
   const departingBox = canFlyIn ? measureArtBox(departing!) : null;
   const returningBox = canFlyBack ? measureArtBox(oldHero!) : null;
   const returningRect = canFlyBack ? oldHero!.getBoundingClientRect() : null;
@@ -358,6 +381,7 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
   if (excludedArt) excludedArt.style.viewTransitionName = "art-out";
 
   let neighbourAnims: Animation[] = [];
+  let backdropAnim: Animation | undefined;
   let land = () => {};
   const flight: {
     hero?: HTMLElement;
@@ -397,6 +421,9 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
 
       land = () => {
         newHero.dataset.fly = "landed";
+        for (const anim of newHero.getAnimations({ subtree: true })) {
+          anim.cancel();
+        }
         newHero.classList.remove("playing", "landed");
         newHero.classList.add("ready");
         clearPin(newHero);
@@ -416,6 +443,11 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
       const layer = document.createElement("div");
       layer.className = "flight";
       document.body.append(layer);
+      if (backdrop) {
+        backdrop.style.opacity = "1";
+        pinToRect(backdrop, returningRect);
+        layer.append(backdrop);
+      }
       layer.append(oldHero);
       flight.layer = layer;
       pinToRect(oldHero, returningRect);
@@ -444,6 +476,7 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
     aborted = true;
     delete document.documentElement.dataset.dock;
     for (const anim of neighbourAnims) anim.cancel();
+    backdropAnim?.cancel();
     land();
     flight.layer?.remove();
     vt.skipTransition();
@@ -456,9 +489,23 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
 
   if (flight.hero) {
     const waits: Promise<unknown>[] = [];
+    const fadeBackdrop = (opacity: [number, number]) => {
+      if (aborted) return;
+      backdropAnim = backdrop?.animate(
+        { opacity },
+        { duration: BACKDROP_FADE_MS, easing: "ease-in-out", fill: "forwards" },
+      );
+    };
+    if (canFlyIn) {
+      backdrop
+        ?.decode()
+        .then(() => fadeBackdrop([0, 1]))
+        .catch(() => {});
+    }
     if (flight.video) {
       const startTimeMs = await waitForFirstVideoFrame(flight.video, clipSrc);
       if (aborted) return;
+      if (startTimeMs < 0 && backdrop) return finish();
       if (startTimeMs < 0) {
         for (const anim of flight.hero.getAnimations({ subtree: true })) {
           anim.play();
@@ -466,6 +513,7 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
       } else {
         flight.hero.classList.add("playing");
         resumeFlightAt(flight.hero, startTimeMs);
+        if (canFlyBack) fadeBackdrop([1, 0]);
         waits.push(
           waitForVideoEnd(flight.video).then(() =>
             canFlyIn ? newImage?.decode().catch(() => {}) : undefined,
@@ -481,24 +529,23 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
     ]);
     if (aborted) return;
 
-    // Paint the landing target cleanly before ending the View Transition.
     if (canFlyIn && flight.video && flight.hero.classList.contains("playing")) {
       flight.hero.classList.add("landed");
-      await nextFrame();
-      await nextFrame();
-      if (aborted) return;
+      await Promise.all([
+        settle(newImage!, [0, 1]),
+        settle(flight.video, [1, 0]),
+      ]);
     } else if (canFlyBack && arriving) {
-      // Ensure the landing diagram bitmap is decoded before swapping out the video.
-      const arrivingImg =
-        arriving.querySelector<HTMLImageElement>(".diagram img");
-      if (arrivingImg) await arrivingImg.decode().catch(() => {});
+      await arriving
+        .querySelector<HTMLImageElement>(".diagram img")!
+        .decode()
+        .catch(() => {});
       if (aborted) return;
       arriving.style.visibility = "";
-      flight.layer?.remove();
-      flight.layer = undefined;
-      await nextFrame();
-      if (aborted) return;
+      await settle(arriving, [0, 1]);
+      await settle(flight.hero, [1, 0]);
     }
+    if (aborted) return;
   } else {
     await vt.finished.catch(() => {});
   }
@@ -538,13 +585,6 @@ function navigate(path: string) {
   void renderPath(path);
 }
 
-function findInternalLink(target: EventTarget | null) {
-  const link = (target as Element | null)?.closest?.<HTMLAnchorElement>(
-    "a[href]",
-  );
-  return link?.origin === location.origin ? link : undefined;
-}
-
 revealHero(document);
 addEventListener("load", schedulePreload);
 if (document.querySelector("nav div a")) enableNav();
@@ -570,30 +610,4 @@ addEventListener("keydown", (event) => {
   if (event.key === "Escape" && section) navigate(page);
 });
 
-for (const eventType of ["pointerover", "touchstart", "focusin"]) {
-  addEventListener(
-    eventType,
-    (event) => {
-      const link = findInternalLink(event.target);
-      if (
-        !link ||
-        parseRoute(link.pathname).page === parseRoute(currentPath).page
-      ) {
-        return;
-      }
-      fetchPage(link.pathname).catch(() => {});
-      const holder = findClipHolder(
-        document.querySelector("main")!,
-        link.pathname,
-      );
-      if (
-        holder &&
-        matchMedia("(hover: hover)").matches &&
-        shouldPreloadClips()
-      ) {
-        fetchClip(getClipUrl(holder)).catch(() => {});
-      }
-    },
-    { passive: true },
-  );
-}
+onLinkIntent(preloadPage);

@@ -154,6 +154,7 @@ const { title, description } = Astro.props;
   }
   .grid a {
     aspect-ratio: 104/124;
+    will-change: opacity;
   }
   .diagram {
     display: block;
@@ -231,9 +232,16 @@ const { title, description } = Astro.props;
     pointer-events: none;
     view-transition-name: art;
   }
+  .stage > * {
+    grid-area: 1/1;
+    aspect-ratio: var(--ratio);
+    will-change: transform;
+  }
+  .backdrop {
+    opacity: 0;
+  }
   .hero {
     position: relative;
-    aspect-ratio: var(--ratio);
     pointer-events: none;
     display: grid;
     transform-origin: 0 0;
@@ -310,8 +318,12 @@ const { title, description } = Astro.props;
     animation: none;
     opacity: 0;
   }
-  [data-fly="in"].playing.landed > img {
-    opacity: 1;
+  .playing[data-fly="in"] > .diagram,
+  .playing[data-fly="back"] > img {
+    animation: hold 0.05s;
+  }
+  .landed > .video {
+    mix-blend-mode: plus-lighter;
   }
   .panels,
   main > .list {
@@ -546,7 +558,7 @@ const { title, description } = Astro.props;
       margin-top: auto;
       container-type: size;
     }
-    .hero {
+    .stage > * {
       width: min(100cqw, 100cqh * var(--ratio));
     }
     main > p:not(.press) {
@@ -640,7 +652,7 @@ const { title, description } = Astro.props;
     .grid a {
       aspect-ratio: 190/215;
     }
-    .hero {
+    .stage > * {
       width: min(
         100%,
         calc(560px * var(--ratio)),

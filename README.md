@@ -17,7 +17,7 @@ Every page is complete in one response. The HTML document carries all of its CSS
 | `pnpm build`   | Type-check, build to `dist/`, check budgets |
 | `pnpm preview` | Serve `dist/`                               |
 
-`pnpm check:site` serves `dist/` on port 4391 and drives headless Chrome over the DevTools protocol. It checks routing and history, section URLs, one artwork per frame during flights, that the GEM turns play their clip, that reduced motion fetches no clips, and overview spacing, and exits 1 on any failure (set `CHROME` to point at another Chrome binary).
+`pnpm check:site` serves `dist/` on port 4391 and drives headless Chrome over the DevTools protocol. It checks routing and history, section URLs, one artwork per frame during every turn, that the GEM turns play their clip, that painted frames (screencast) do not jump at either landing, that reduced motion fetches no clips, and overview spacing, and exits 1 on any failure (set `CHROME` to point at another Chrome binary).
 
 `node scripts/safari-rig.mjs <path> <scenario>…` serves `dist/` on port 4391, opens the path in iOS Simulator Safari (`RIG_DEVICE=<udid>`, default `booted`) and runs each scenario from `scripts/safari-scenarios.js` (`turn`, `trip`, `links`, `nav`), injected only into the rig's responses and never into `dist/`.
 Scenarios tap real elements, measure (boxes, hit tests, frame times) and print results; `t.shot(label)` saves a `simctl` screenshot to `RIG_SHOTS` (default `.`); `RIG_ROOT` serves another build. `RIG_MEDIA_DELAY=<ms>` and `RIG_MEDIA_KBPS=<kbit/s>` slow video responses; `RIG_MEDIA_HOLD=1` holds them until a scenario POSTs `/__rig/release`.
@@ -26,4 +26,5 @@ Scenarios tap real elements, measure (boxes, hit tests, frame times) and print r
 
 - Copy and overview data: `src/data/projects.ts`. Pages are generated from it: `/at/<company>/<project>`, plus `/team`, `/timeline` and `/thoughts` where a project has them.
 - Client behaviour: `src/scripts/site.ts`, bundled and inlined into every page at build time.
+- Turn clips: `/renders/<slug>-transition{-sm}{-dark}{-rev}.{webm|mp4}`. Pages carry the base path in `data-clip`; `site.ts` adds the rest, with `-sm` below 900px. Phones preload every clip on home; with a mouse, `src/scripts/link-intent.ts` reports a link after an 80 ms hover, focus or press, and `site.ts` preloads that page, its images and its clip. An optional `backdrop` in `renders.json` fades in place behind the flying hero.
 - `scripts/sync-assets.sh` pulls diagrams, icons, renders and `src/data/renders.json` from the hardware-renders repo into `src/assets/`, `public/` and `src/data/`.

@@ -62,9 +62,15 @@ try {
   let id = 0;
   const pending = new Map();
   const errors = [];
+  let painted = [];
   socket.addEventListener("message", ({ data }) => {
     const message = JSON.parse(data);
     if (message.id) pending.get(message.id)(message);
+    if (message.method === "Page.screencastFrame") {
+      if (message.params.data !== painted.at(-1))
+        painted.push(message.params.data);
+      send("Page.screencastFrameAck", { sessionId: message.params.sessionId });
+    }
     if (message.method === "Runtime.exceptionThrown")
       errors.push(message.params.exceptionDetails.text);
   });
@@ -95,11 +101,19 @@ try {
     await until(() => run(`document.readyState === "complete"`));
     await sleep(900);
   };
-  const click = async (selector) => {
-    const [x, y] = await run(
+  const centre = (selector) =>
+    run(
       `(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`,
     );
-    for (const type of ["mouseMoved", "mousePressed", "mouseReleased"])
+  const hover = async (selector) => {
+    const [x, y] = await centre(selector);
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  };
+  const click = async (selector) => {
+    await hover(selector);
+    await sleep(250);
+    const [x, y] = await centre(selector);
+    for (const type of ["mousePressed", "mouseReleased"])
       await send("Input.dispatchMouseEvent", {
         type,
         x,
@@ -117,6 +131,43 @@ try {
         windowsVirtualKeyCode: keyCode,
         ...(key === "Enter" ? { text: "\r" } : {}),
       });
+  };
+  const lastPaintedStep = async (region, act) => {
+    await send("Animation.enable");
+    await send("Animation.setPlaybackRate", { playbackRate: 0.25 });
+    painted = [];
+    await send("Page.startScreencast", { format: "png" });
+    await act();
+    await sleep(6000);
+    await send("Page.stopScreencast");
+    await send("Animation.setPlaybackRate", { playbackRate: 1 });
+    await send("Animation.disable");
+    return run(`(async () => {
+      const box = document.querySelector(${JSON.stringify(region)}).getBoundingClientRect();
+      const read = async (data) => {
+        const bitmap = await createImageBitmap(await (await fetch("data:image/png;base64," + data)).blob());
+        const context = new OffscreenCanvas(innerWidth, innerHeight).getContext("2d");
+        context.drawImage(bitmap, 0, 0, innerWidth, innerHeight);
+        return context.getImageData(0, 0, innerWidth, innerHeight).data;
+      };
+      const frames = ${JSON.stringify(painted.slice(-30))};
+      let after = await read(frames.pop());
+      while (frames.length) {
+        const before = await read(frames.pop());
+        let visible = false, inside = 0, outside = 0;
+        for (let i = 0; i < after.length; i += 4) {
+          const change = Math.abs(after[i + 1] - before[i + 1]);
+          if (change > 8) visible = true;
+          if (change <= 24) continue;
+          const x = (i / 4) % innerWidth, y = Math.floor(i / 4 / innerWidth);
+          if (x >= box.left && x < box.right && y >= box.top && y < box.bottom) inside++;
+          else outside++;
+        }
+        if (visible) return { inside, outside };
+        after = before;
+      }
+      return { inside: 0, outside: 0 };
+    })()`);
   };
   await send("Page.enable");
   await send("Runtime.enable");
@@ -139,9 +190,10 @@ try {
       const cells = [...document.querySelectorAll('.grid a[href="' + page + '"] .diagram')].filter(seen).length;
       const layers = [...document.querySelectorAll(".hero")].flatMap((h) => [...h.querySelectorAll(":scope > .diagram, :scope > img, video")]).filter((e) => seen(e) && (e.localName !== "video" || e.readyState >= 2)).map((e) => e.localName);
       if (layers.includes("video")) window.videoFrames[window.videoFrames.length - 1]++;
-      const handoff = !!document.querySelector(".hero.landed");
+      const fly = document.querySelector("[data-fly]")?.getAnimations().find((a) => a.animationName === "fly");
+      const handoff = fly && (fly.playState === "finished" || fly.currentTime < 100);
       if (!handoff && (cells + layers.length > 2 || (cells && layers.length) || (layers.includes("video") && layers.length > 1))) window.copies.push(Math.round(performance.now() - t0) + "ms " + cells + " cell + " + layers);
-      if (performance.now() - t0 < 1300) requestAnimationFrame(frame);
+      if (performance.now() - t0 < 2000) requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
   }`;
@@ -192,7 +244,7 @@ try {
     if (label === "home -> gem" || label === "gem -> home")
       await run(`sample(${JSON.stringify(gem)})`);
     await act();
-    await sleep(1500);
+    await sleep(2200);
     if (label === "gem -> home")
       expect(
         "home keeps the nav after a project",
@@ -230,6 +282,33 @@ try {
   );
   expect("nav reserves its space on home", await run(tops), freshTops);
 
+  const fetched = `[...new Set(performance.getEntriesByType("resource").map((e) => e.name.match(/[\\w-]+-transition|\\/at\\/.*|gem-(?:800|1600)/)?.[0]).filter(Boolean))].sort()`;
+  await view(1470, 800);
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
+  await load("/");
+  await sleep(1000);
+  await hover(".grid a:nth-child(1)");
+  await hover(".grid a:nth-child(2)");
+  await hover("h1");
+  await sleep(500);
+  expect("desktop home preloads nothing unhovered", await run(fetched), []);
+  await hover(`.grid a[href="${gem}"]`);
+  await sleep(800);
+  expect(
+    "hovering GEM preloads its page, hero and clip",
+    (await run(fetched)).map((name) => name.replace(/-(800|1600)$/, "-hero")),
+    [gem, "gem-hero", "gem-transition"],
+  );
+  await view(392, 844);
+  await send("Emulation.setTouchEmulationEnabled", {
+    enabled: true,
+    maxTouchPoints: 5,
+  });
+  await load("/");
+  await sleep(1500);
+  expect("phone home preloads all six clips", (await run(fetched)).length, 6);
+  await send("Emulation.setTouchEmulationEnabled", { enabled: false });
+
   await view(392, 844);
   await load("/");
   await run(sampler);
@@ -241,7 +320,7 @@ try {
   );
   await run(`sample(${JSON.stringify(gem)})`);
   await click(`.grid a[href="${gem}"]`);
-  await sleep(1500);
+  await sleep(2200);
   expect(
     "every GEM link takes its tap at 392px",
     JSON.parse(await run(hits)),
@@ -249,12 +328,55 @@ try {
   );
   await run(`sample(${JSON.stringify(gem)})`);
   await click(".home-link");
-  await sleep(1500);
+  await sleep(2200);
   expect(
     "one artwork per frame during both GEM flights at 392px",
     [await run("location.pathname"), await run("window.copies")],
     ["/", []],
   );
+
+  for (const width of [1470, 392]) {
+    await view(width, 844);
+    await load("/");
+    const turns = await run(
+      `[...document.querySelectorAll(".grid a[data-clip]")].map((a) => a.getAttribute("href"))`,
+    );
+    for (const path of turns) {
+      await load("/");
+      await sleep(1500);
+      await run(sampler);
+      for (const selector of [`.grid a[href="${path}"]`, ".home-link"]) {
+        await run(`sample(${JSON.stringify(path)})`);
+        await click(selector);
+        await sleep(2200);
+      }
+      const tiers = await run(
+        `[...new Set(performance.getEntriesByType("resource").filter((e) => e.name.includes("-transition")).map((e) => e.name.includes("-transition-sm")))]`,
+      );
+      expect(
+        `${path} flies both ways with one artwork at ${width}px`,
+        [await run("location.pathname"), await run("window.copies"), tiers],
+        ["/", [], [width < 900]],
+      );
+    }
+  }
+
+  await view(1470, 800);
+  for (const path of [gem, "/at/courtyard/slab"]) {
+    await load("/");
+    const cell = `.grid a[href="${path}"]`;
+    for (const [label, region, selector] of [
+      ["project", ".stage", cell],
+      ["home", cell, ".home-link"],
+    ]) {
+      const step = await lastPaintedStep(region, () => click(selector));
+      expect(
+        `${path} lands on ${label} without a painted jump`,
+        [step.inside <= 600, step.outside <= 1],
+        [true, true],
+      );
+    }
+  }
 
   // Verify consistent text styles between Home and Project details on mobile & desktop, plus tap-highlight
   const textStyles = `JSON.stringify(["h1", "p"].map((sel) => { const s = getComputedStyle(document.querySelector(sel)); return [s.fontSize, s.lineHeight, s.fontWeight, s.color]; }))`;
@@ -334,7 +456,7 @@ try {
   });
   await load("/");
   await click(`.grid a[href="${gem}"]`);
-  await sleep(1500);
+  await sleep(2200);
   expect(
     "reduced motion fetches no clips",
     [

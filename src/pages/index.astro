@@ -5,20 +5,10 @@ import { homeBlurb, projects, socials } from "../data/projects";
 import renders from "../data/renders.json";
 
 type Diagram = { light: string; dark: string; width: number; height: number };
-type Clip = { webm: string; mp4: string };
-type Turn = { videos: Record<"light" | "dark", { fwd: Clip }> };
 const renderMap = renders as unknown as Record<string, unknown>;
 const diagram = (slug: string) => renderMap[`${slug}-diagram`] as Diagram;
-const clip = (slug: string) => {
-  const turn = renderMap[`${slug}-transition`] as Turn | undefined;
-  return (
-    turn &&
-    JSON.stringify({
-      light: turn.videos.light.fwd,
-      dark: turn.videos.dark.fwd,
-    })
-  );
-};
+const clip = (slug: string) =>
+  `${slug}-transition` in renders ? `/renders/${slug}-transition` : undefined;
 ---
 
 <Base title="Steve Della Valentina" description={homeBlurb}>

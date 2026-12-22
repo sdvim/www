@@ -74,26 +74,26 @@
   "courtyard-app-diagram": {
     "light": "/renders/courtyard-app-diagram.webp",
     "dark": "/renders/courtyard-app-diagram-dark.webp",
-    "width": 254,
-    "height": 594
+    "width": 382,
+    "height": 908
   },
   "courtyard-slab-diagram": {
     "light": "/renders/courtyard-slab-diagram.webp",
     "dark": "/renders/courtyard-slab-diagram-dark.webp",
-    "width": 262,
-    "height": 594
+    "width": 394,
+    "height": 908
   },
   "national-2026-diagram": {
     "light": "/renders/national-2026-diagram.webp",
     "dark": "/renders/national-2026-diagram-dark.webp",
-    "width": 436,
-    "height": 594
+    "width": 662,
+    "height": 908
   },
   "light-stage-diagram": {
     "light": "/renders/light-stage-diagram.webp",
     "dark": "/renders/light-stage-diagram-dark.webp",
-    "width": 352,
-    "height": 594
+    "width": 542,
+    "height": 910
   },
   "nest-hub-aqi-diagram": {
     "light": "/renders/nest-hub-aqi-diagram.webp",
@@ -111,62 +111,48 @@
     "frame": [480, 240],
     "first": [112.0, 12.5, 252.0, 219.0],
     "last": [29, 56, 422, 128],
-    "hero": [7, 7, 1586, 481],
-    "videos": {
-      "cell": [960, 480],
-      "frames": 48,
-      "fps": 60,
-      "light": {
-        "fwd": {
-          "webm": "/renders/gem-transition.webm",
-          "mp4": "/renders/gem-transition.mp4"
-        },
-        "rev": {
-          "webm": "/renders/gem-transition-rev.webm",
-          "mp4": "/renders/gem-transition-rev.mp4"
-        }
-      },
-      "dark": {
-        "fwd": {
-          "webm": "/renders/gem-transition-dark.webm",
-          "mp4": "/renders/gem-transition-dark.mp4"
-        },
-        "rev": {
-          "webm": "/renders/gem-transition-dark-rev.webm",
-          "mp4": "/renders/gem-transition-dark-rev.mp4"
-        }
-      }
-    }
+    "hero": [7, 7, 1586, 481]
   },
   "nest-hub-aqi-transition": {
     "frame": [480, 320],
     "first": [118.5, 27.0, 244.5, 266.0],
     "last": [53, 42, 374, 249],
-    "hero": [8, 8, 1584, 1054],
-    "videos": {
-      "cell": [960, 640],
-      "frames": 48,
-      "fps": 60,
-      "light": {
-        "fwd": {
-          "webm": "/renders/nest-hub-aqi-transition.webm",
-          "mp4": "/renders/nest-hub-aqi-transition.mp4"
-        },
-        "rev": {
-          "webm": "/renders/nest-hub-aqi-transition-rev.webm",
-          "mp4": "/renders/nest-hub-aqi-transition-rev.mp4"
-        }
+    "hero": [8, 8, 1584, 1054]
+  },
+  "courtyard-app-transition": {
+    "frame": [320, 480],
+    "first": [64.5, 13.0, 191.0, 454.0],
+    "last": [33.49, 19.2, 253.02, 441.6],
+    "hero": [8.45, 8.28, 907.03, 1583.51]
+  },
+  "courtyard-slab-transition": {
+    "frame": [320, 480],
+    "first": [61.5, 13.0, 197.0, 454.0],
+    "last": [29.51, 19.2, 260.98, 441.6],
+    "hero": [8.01, 7.92, 935.98, 1584.16]
+  },
+  "national-2026-transition": {
+    "frame": [448, 480],
+    "first": [58.5, 13.0, 331.0, 454.0],
+    "last": [17.92, 48.15, 412.16, 383.7],
+    "hero": [9.16, 9.0, 1443.68, 1344.0]
+  },
+  "light-stage-transition": {
+    "frame": [448, 480],
+    "first": [88.5, 11.0, 271.0, 455.0],
+    "last": [22.19, 19.2, 403.63, 441.6],
+    "hero": [918.7, 423.0, 675.55, 739.06],
+    "backdrop": [
+      {
+        "src": "/renders/light-stage-backdrop-800.webp",
+        "width": 800,
+        "height": 584
       },
-      "dark": {
-        "fwd": {
-          "webm": "/renders/nest-hub-aqi-transition-dark.webm",
-          "mp4": "/renders/nest-hub-aqi-transition-dark.mp4"
-        },
-        "rev": {
-          "webm": "/renders/nest-hub-aqi-transition-dark-rev.webm",
-          "mp4": "/renders/nest-hub-aqi-transition-dark-rev.mp4"
-        }
+      {
+        "src": "/renders/light-stage-backdrop-1600.webp",
+        "width": 1600,
+        "height": 1168
       }
-    }
+    ]
   }
 }
