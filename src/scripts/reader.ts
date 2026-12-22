@@ -25,16 +25,33 @@ function fetchArticle(link: HTMLAnchorElement): Promise<string> {
   return pending;
 }
 
+const inView = new WeakSet<Element>();
+const loadedClips = new WeakMap<HTMLVideoElement, Promise<void>>();
+
+// Safari only streams from servers that honour Range; Cloudflare Pages does not.
+async function loadAsBlob(video: HTMLVideoElement) {
+  const response = await fetch(video.src);
+  video.src = URL.createObjectURL(await response.blob());
+}
+
+async function playInView(video: HTMLVideoElement) {
+  if (!loadedClips.has(video)) loadedClips.set(video, loadAsBlob(video));
+  await loadedClips.get(video);
+  const allowsMotion = matchMedia(
+    "(prefers-reduced-motion: no-preference)",
+  ).matches;
+  if (allowsMotion && inView.has(video)) await video.play();
+}
+
 const playVisible = new IntersectionObserver(
   (entries) => {
-    const allowsMotion = matchMedia(
-      "(prefers-reduced-motion: no-preference)",
-    ).matches;
     for (const { target, intersectionRatio } of entries) {
       const video = target as HTMLVideoElement;
-      if (allowsMotion && intersectionRatio >= PLAY_AT_VISIBLE) {
-        video.play().catch(() => {});
+      if (intersectionRatio >= PLAY_AT_VISIBLE) {
+        inView.add(video);
+        playInView(video).catch(() => {});
       } else {
+        inView.delete(video);
         video.pause();
       }
     }
