@@ -547,7 +547,7 @@ try {
     await hover("[data-reader]");
     await sleep(500);
     await hover("h1");
-    await sleep(500);
+    await sleep(700);
     expect(`${path} reader closes on leave`, (await run(reader)).open, false);
 
     await view(392, 844);
@@ -585,7 +585,7 @@ try {
     "h1",
   ]) {
     await hover(selector);
-    await sleep(500);
+    await sleep(700);
     hovered.push(JSON.parse(await run(panel)));
   }
   expect("hovering Team and Timeline previews their panels", hovered, [
@@ -599,7 +599,7 @@ try {
   await sleep(500);
   const previewed = JSON.parse(await run(panel));
   await hover("h1");
-  await sleep(500);
+  await sleep(700);
   expect(
     "a preview gives way to the open section",
     [previewed, JSON.parse(await run(panel))],
@@ -626,7 +626,7 @@ try {
   await hover("h1");
   const fade = await run(`(async () => {
     const reader = document.querySelector(".reader");
-    while (!reader.matches(".leaving")) await new Promise(requestAnimationFrame);
+    while (!reader.matches(".away")) await new Promise(requestAnimationFrame);
     await new Promise((done) => setTimeout(done, 60));
     const { opacity, display } = getComputedStyle(reader);
     await new Promise((done) => setTimeout(done, 300));
@@ -638,7 +638,7 @@ try {
   await hover("h1");
   await run(`(async () => {
     const reader = document.querySelector(".reader");
-    while (!reader.matches(".leaving")) await new Promise(requestAnimationFrame);
+    while (!reader.matches(".away")) await new Promise(requestAnimationFrame);
     document.querySelector("[data-reader]").dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
     await new Promise((done) => setTimeout(done, 700));
   })()`);

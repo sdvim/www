@@ -1,7 +1,7 @@
 const OPEN_DWELL_MS = 80;
 const CLOSE_GRACE_MS = 300;
 
-export const opensInline = matchMedia("(hover: hover) and (min-width: 900px)");
+export const opensInline = matchMedia("(hover: hover) and (width >= 56.25em)");
 
 export function onHover(
   links: string,

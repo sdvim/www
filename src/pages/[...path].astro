@@ -51,10 +51,11 @@ const [small, large] = renderMap[p.slug] as [Rendition, Rendition];
 const diagram = renderMap[`${p.slug}-diagram`] as Diagram | undefined;
 const turn = renderMap[`${p.slug}-transition`] as Turn | undefined;
 const ratio = Number((small.width / small.height).toFixed(3));
-const scaledWidth = (height: number) => `${Math.round(height * ratio)}px`;
+const scaledWidth = (height: number) =>
+  `${Number((height * ratio).toFixed(3))}em`;
 const srcset = (renditions: Rendition[]) =>
   renditions.map(({ src, width }) => `${src} ${width}w`).join();
-const sizes = `(min-width:900px) min(100vw - 646px, ${scaledWidth(560)}), min(100vw - 44px, ${scaledWidth(260)})`;
+const sizes = `(width >= 56.25em) min(100vw - 40.375em, ${scaledWidth(35)}), min(100vw - 2.75em, ${scaledWidth(16.25)})`;
 
 function computeTurnGeometry({ frame, first, last, hero }: Turn) {
   const scale = (hero[2] / last[2] + hero[3] / last[3]) / 2;
@@ -65,7 +66,7 @@ function computeTurnGeometry({ frame, first, last, hero }: Turn) {
     return {
       "--x": percent((x + left * scale) / (width * scale)),
       "--y": percent((y + top * scale) / (height * scale)),
-      width: `calc(${percent((width * scale) / large.width)}*var(--fly-scale,1))`,
+      width: `calc(${percent((width * scale) / large.width)}*var(--fly-scale))`,
     };
   };
 
@@ -114,13 +115,13 @@ for (let i = 0; i < p.thread.length; i++) {
       {p.thread.length > 0 && (
         <ol
           id="thoughts"
-          class="chat"
+          class:list={["chat", { away: open !== "thoughts" }]}
           aria-label={sectionLabels.thoughts}
           hidden={open !== "thoughts"}
         >
           {p.thread.map((message, i) => (
             <li
-              class={message.from === "visitor" ? "visitor" : null}
+              class:list={["fade", { visitor: message.from === "visitor" }]}
               style={`--delay:${bubbleDelays[i]}ms`}
             >
               {message.text}
@@ -131,7 +132,7 @@ for (let i = 0; i < p.thread.length; i++) {
       {p.team && (
         <dl
           id="team"
-          class="panel"
+          class:list={["panel fade", { away: open !== "team" }]}
           aria-label={sectionLabels.team}
           hidden={open !== "team"}
         >
@@ -146,7 +147,7 @@ for (let i = 0; i < p.thread.length; i++) {
       {p.timeline && (
         <ul
           id="timeline"
-          class="list panel"
+          class:list={["list panel fade", { away: open !== "timeline" }]}
           aria-label={sectionLabels.timeline}
           hidden={open !== "timeline"}
         >

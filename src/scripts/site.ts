@@ -4,6 +4,7 @@ import {
   toggleHref,
   type Section,
 } from "../data/sections";
+import { fadeOut } from "./fade";
 import { onHover } from "./hover";
 import { closeReader, installReader } from "./reader";
 import { findInternalLink, isMetered, onLinkIntent } from "./link-intent";
@@ -72,14 +73,22 @@ function revealHero(root: ParentNode) {
 }
 
 function showSection(section?: Section) {
-  const visible = document.querySelector(".panels > [id]:not([hidden])")?.id;
-  if (visible === section) return;
+  const visible = document.querySelector<HTMLElement>(
+    ".panels > [id]:not(.away)",
+  );
+  if (visible?.id === section) return;
   for (const control of document.querySelectorAll("a[aria-controls]")) {
-    const name = control.getAttribute("aria-controls")!;
+    const name = control.getAttribute("aria-controls");
     control.ariaExpanded = String(name === section);
-    document.getElementById(name)!.hidden = name !== section;
   }
-  document.querySelector<HTMLElement>(".panels")!.dataset.from = visible ?? "";
+  document.querySelector<HTMLElement>(".panels")!.dataset.from =
+    visible?.id ?? "";
+  if (visible) void fadeOut(visible, () => (visible.hidden = true));
+  if (section) {
+    const panel = document.getElementById(section)!;
+    panel.hidden = false;
+    panel.classList.remove("away");
+  }
 }
 
 function switchSection({ page, section }: Place) {
@@ -99,7 +108,7 @@ function switchSection({ page, section }: Place) {
 const shouldPreloadClips = () => allowsMotion() && !isMetered();
 
 function getClipUrl(holder: HTMLElement): string {
-  const tier = matchMedia("(max-width: 899.9px)").matches ? "-sm" : "";
+  const tier = matchMedia("(width < 56.25em)").matches ? "-sm" : "";
   const theme = prefers("color-scheme: dark") ? "-dark" : "";
   const direction = holder.matches(".hero") ? "-rev" : "";
   const format = navigator.vendor === "Apple Computer, Inc." ? "mp4" : "webm";

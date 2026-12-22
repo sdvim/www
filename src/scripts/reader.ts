@@ -1,6 +1,6 @@
+import { fadeOut } from "./fade";
 import { onHover, opensInline } from "./hover";
 
-const LINE_PX = 20;
 const PLAY_AT_VISIBLE = 0.6;
 const IMAGE_TIMEOUT_MS = 2500;
 
@@ -107,7 +107,7 @@ async function openReader(link: HTMLAnchorElement) {
       address.textContent = link.hostname.replace(/^www\./, "");
     }
   }
-  reader.classList.remove("leaving");
+  reader.classList.remove("away");
   if (reader.open) return;
   if (opensInline.matches) {
     reader.open = true;
@@ -117,20 +117,12 @@ async function openReader(link: HTMLAnchorElement) {
   }
 }
 
-// Safari skips exit transitions on a closed dialog, so fade before closing.
-async function fadeThenClose(reader: HTMLDialogElement) {
-  reader.classList.add("leaving");
-  await Promise.allSettled(reader.getAnimations().map((a) => a.finished));
-  if (!reader.classList.contains("leaving")) return;
-  reader.close();
-  reader.classList.remove("leaving");
-}
-
 export function closeReader(): boolean {
   wanted = undefined;
   const reader = findReader();
-  if (!reader?.open || reader.matches(".leaving")) return false;
-  void fadeThenClose(reader);
+  if (!reader?.open || reader.matches(".away")) return false;
+  // Safari skips exit transitions on a closed dialog, so fade before closing.
+  void fadeOut(reader, () => reader.close());
   return true;
 }
 
@@ -148,9 +140,7 @@ export function installReader() {
       const reader = findReader();
       if (!reader?.open || !findPressLink(event.target)) return;
       event.preventDefault();
-      const page = reader.querySelector(".page")!;
-      const unit = [1, LINE_PX, page.clientHeight][event.deltaMode]!;
-      page.scrollTop += event.deltaY * unit;
+      reader.querySelector(".page")!.scrollTop += event.deltaY;
     },
     { passive: false },
   );

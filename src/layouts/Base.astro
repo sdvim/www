@@ -38,6 +38,21 @@ const { title, description } = Astro.props;
     inherits: true;
     initial-value: #0000;
   }
+  @property --fly-scale {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 1;
+  }
+  @property --weight {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 1;
+  }
+  @property --away {
+    syntax: "*";
+    inherits: true;
+    initial-value: none;
+  }
   * {
     box-sizing: border-box;
     margin: 0;
@@ -49,12 +64,10 @@ const { title, description } = Astro.props;
     --accent: #1e3a5f;
     --link: #46546a;
     --ink: 0 0 0;
+    --time: 0.2s;
+    --clip: 0.8s;
     background: var(--bg);
     color: #000;
-    font:
-      13.5px/20.5px system-ui,
-      -apple-system,
-      sans-serif;
     -webkit-font-smoothing: antialiased;
     -webkit-text-size-adjust: 100%;
   }
@@ -74,10 +87,14 @@ const { title, description } = Astro.props;
     overscroll-behavior: none;
   }
   body {
+    font:
+      0.84375rem/1.28125rem system-ui,
+      -apple-system,
+      sans-serif;
     display: flex;
     flex-direction: column;
-    gap: 24px;
-    padding: 16px 22px 14px;
+    gap: 1.5rem;
+    padding: 1rem 1.375rem 0.875rem;
   }
   main {
     position: relative;
@@ -85,11 +102,11 @@ const { title, description } = Astro.props;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 0.625rem;
   }
   h1 {
-    font-size: 15px;
-    line-height: 22px;
+    font-size: 0.9375rem;
+    line-height: 1.375rem;
   }
   h1:focus {
     outline: 0;
@@ -107,9 +124,9 @@ const { title, description } = Astro.props;
     white-space: nowrap;
   }
   p [aria-expanded] {
-    border-radius: 4px;
-    padding: 0 3px;
-    margin: 0 -3px;
+    border-radius: 0.25rem;
+    padding: 0 0.1875rem;
+    margin: 0 -0.1875rem;
   }
   p [aria-expanded="true"] {
     background: color-mix(in srgb, var(--accent) 15%, #0000);
@@ -117,16 +134,16 @@ const { title, description } = Astro.props;
   }
   :is(p, dd) a {
     text-decoration-line: underline;
-    text-decoration-thickness: 1px;
+    text-decoration-thickness: 0.0625rem;
     text-decoration-color: color-mix(in srgb, currentColor 16%, #0000);
-    text-underline-offset: 3px;
+    text-underline-offset: 0.1875rem;
   }
   :is(p, dd) a:is(:hover, :focus-visible) {
     text-decoration-color: currentColor;
   }
   :focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    outline: 0.125rem solid var(--accent);
+    outline-offset: 0.125rem;
   }
   svg {
     display: block;
@@ -144,17 +161,17 @@ const { title, description } = Astro.props;
   .intro {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 0.625rem;
   }
   /* WebKit resamples snapshots that sit between pixels, so cells take whole ones. */
   .grid {
-    --cell: round(down, (min(100vw - 44px, 400px) - 36px) / 3, 1px);
+    --cell: round(down, (min(100vw - 2.75rem, 25rem) - 2.25rem) / 3, 1px);
     display: grid;
     grid-template: repeat(2, round(var(--cell) * 124 / 104, 1px)) / repeat(
         3,
         var(--cell)
       );
-    gap: 26px 18px;
+    gap: 1.625rem 1.125rem;
     margin-top: auto;
   }
   .grid a {
@@ -175,15 +192,15 @@ const { title, description } = Astro.props;
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 9px;
-    font-size: 13.5px;
-    line-height: 20px;
+    gap: 0.5625rem;
+    font-size: 0.84375rem;
+    line-height: 1.25rem;
   }
   .list li {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 16px;
+    gap: 1rem;
   }
   .list span {
     flex-shrink: 0;
@@ -192,25 +209,25 @@ const { title, description } = Astro.props;
   .list span,
   .press,
   dt {
-    font-size: 12.5px;
-    line-height: 19px;
+    font-size: 0.78125rem;
+    line-height: 1.1875rem;
     font-weight: 400;
     color: rgb(var(--ink) / 0.44);
   }
   dl {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 11px 16px;
+    gap: 0.6875rem 1rem;
   }
   dl > div {
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    gap: 0.0625rem;
   }
   dd,
   .list b {
-    font-size: 13.5px;
-    line-height: 20px;
+    font-size: 0.84375rem;
+    line-height: 1.25rem;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
@@ -264,7 +281,7 @@ const { title, description } = Astro.props;
     height: 100%;
     object-fit: contain;
     opacity: 0;
-    transition: opacity 0.3s;
+    transition: opacity calc(var(--time) * 1.5);
   }
   .ready > img {
     opacity: 1;
@@ -276,32 +293,31 @@ const { title, description } = Astro.props;
   .playing > .video {
     opacity: 1;
     mix-blend-mode: plus-lighter;
-    animation: show 0.1s ease-in-out;
+    animation: show calc(var(--time) / 2) ease-in-out;
   }
   [data-fly] > img {
     transition: none;
   }
   [data-fly="in"] {
-    animation: fly 0.8s cubic-bezier(0.4, 0, 0.2, 1) both;
+    animation: fly var(--clip) cubic-bezier(0.4, 0, 0.2, 1) both;
   }
   [data-fly="back"] {
-    animation: fly 0.8s cubic-bezier(0.4, 0, 0.2, 1) reverse both;
+    animation: fly var(--clip) cubic-bezier(0.4, 0, 0.2, 1) reverse both;
   }
   [data-fly="in"] > .diagram,
   [data-fly="back"] > img {
-    animation: hide 0.8s linear both;
+    animation: hide var(--clip) linear both;
   }
   [data-fly="in"] > img,
   [data-fly="back"] > .diagram {
-    animation: show 0.8s linear both;
+    animation: show var(--clip) linear both;
   }
   .turn > .diagram,
   .video {
     inset: 0 auto auto 0;
     height: auto;
     transform-origin: 0 0;
-    transform: scale(calc(1 / var(--fly-scale, 1)))
-      translate(var(--x), var(--y));
+    transform: scale(calc(1 / var(--fly-scale))) translate(var(--x), var(--y));
   }
   .turn > .diagram img {
     height: auto;
@@ -317,11 +333,11 @@ const { title, description } = Astro.props;
   }
   .playing[data-fly="in"] > .diagram,
   .playing[data-fly="back"] > img {
-    animation: hand-off 0.1s ease-in-out;
+    animation: hand-off calc(var(--time) / 2) ease-in-out;
   }
   .panels,
   main > dl {
-    margin-top: 16px;
+    margin-top: 1rem;
   }
   .panels {
     display: grid;
@@ -333,22 +349,22 @@ const { title, description } = Astro.props;
   .panels [hidden] {
     display: none;
   }
-  .panels:has(> :not(.overview, [hidden])) .overview {
+  .panels:has(> :not(.overview, .away)) .overview {
     opacity: 0;
   }
   .chat {
     display: flex;
     flex-direction: column;
     align-items: start;
-    gap: 2px;
+    gap: 0.125rem;
     list-style: none;
-    font-size: 13.5px;
-    line-height: 18px;
+    font-size: 0.84375rem;
+    line-height: 1.125rem;
   }
   .chat li {
     max-width: 80%;
-    padding: 6px 11px;
-    border-radius: 16px;
+    padding: 0.375rem 0.6875rem;
+    border-radius: 1rem;
     background: rgb(var(--ink) / 0.08);
   }
   .chat .visitor {
@@ -358,34 +374,39 @@ const { title, description } = Astro.props;
   }
   .visitor + li:not(.visitor),
   li:not(.visitor) + .visitor {
-    margin-top: 6px;
+    margin-top: 0.375rem;
   }
   .chat li:not(.visitor) + li:not(.visitor) {
-    border-top-left-radius: 4px;
+    border-top-left-radius: 0.25rem;
   }
   .chat li:not(.visitor):has(+ li:not(.visitor)) {
-    border-bottom-left-radius: 4px;
+    border-bottom-left-radius: 0.25rem;
   }
   .visitor + .visitor {
-    border-top-right-radius: 4px;
+    border-top-right-radius: 0.25rem;
   }
   .visitor:has(+ .visitor) {
-    border-bottom-right-radius: 4px;
+    border-bottom-right-radius: 0.25rem;
+  }
+  .fade.away,
+  .away .fade,
+  .fade.away::backdrop {
+    opacity: 0;
+    transform: var(--away);
   }
   .reader {
+    --away: scale(0.985);
+    flex-direction: column;
     border: 0;
     padding: 0;
     margin: auto;
     background: var(--bg);
     color: inherit;
-    border-radius: 12px;
+    border-radius: 0.75rem;
     overflow: hidden;
     box-shadow:
-      0 0 0 1px rgb(var(--ink) / 0.12),
-      0 18px 50px rgb(0 0 0 / 0.22);
-  }
-  .reader {
-    flex-direction: column;
+      0 0 0 0.0625rem rgb(var(--ink) / 0.12),
+      0 1.125rem 3.125rem rgb(0 0 0 / 0.22);
   }
   .reader[open] {
     display: flex;
@@ -395,20 +416,21 @@ const { title, description } = Astro.props;
     grid-area: 1/2/-1;
     inset: 0;
     width: 100%;
-    max-width: 920px;
+    max-width: 57.5rem;
     height: 100%;
     max-height: none;
     z-index: 3;
   }
   .reader.full {
-    inset: 6px;
+    --away: translateY(1.5rem);
+    inset: 0.375rem;
     width: auto;
     height: auto;
     max-width: none;
     max-height: none;
-    border-radius: 16px;
+    border-radius: 1rem;
   }
-  .reader:is(:not([open]), .leaving) {
+  .reader.away {
     pointer-events: none;
   }
   .reader::backdrop {
@@ -417,23 +439,23 @@ const { title, description } = Astro.props;
   .reader header {
     flex: none;
     display: grid;
-    grid-template-columns: 52px 1fr 52px;
+    grid-template-columns: 3.25rem 1fr 3.25rem;
     align-items: center;
-    padding: 9px 14px;
+    padding: 0.5625rem 0.875rem;
     background: rgb(var(--ink) / 0.05);
   }
   .reader.full header {
-    padding: 4px 6px;
-    grid-template-columns: 40px 1fr 40px;
+    padding: 0.25rem 0.375rem;
+    grid-template-columns: 2.5rem 1fr 2.5rem;
   }
   .reader header i {
-    width: 10px;
-    height: 10px;
+    width: 0.625rem;
+    height: 0.625rem;
     border-radius: 50%;
     background: #ff5f57;
     box-shadow:
-      16px 0 #febc2e,
-      32px 0 #28c840;
+      1rem 0 #febc2e,
+      2rem 0 #28c840;
   }
   .reader.full header i,
   .reader:not(.full) button {
@@ -442,19 +464,19 @@ const { title, description } = Astro.props;
   .reader header a {
     grid-column: 2;
     justify-self: center;
-    width: min(100%, 340px);
-    padding: 3px 12px;
-    border-radius: 7px;
+    width: min(100%, 21.25rem);
+    padding: 0.1875rem 0.75rem;
+    border-radius: 0.4375rem;
     background: rgb(var(--ink) / 0.06);
-    font-size: 12.5px;
-    line-height: 19px;
+    font-size: 0.78125rem;
+    line-height: 1.1875rem;
     text-align: center;
   }
   .reader button {
     grid-column: 3;
-    width: 40px;
-    height: 40px;
-    padding: 13px;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0.8125rem;
     border: 0;
     background: none;
     color: inherit;
@@ -478,59 +500,59 @@ const { title, description } = Astro.props;
     inset: 0;
   }
   .page::-webkit-scrollbar {
-    width: 12px;
+    width: 0.75rem;
   }
   .page::-webkit-scrollbar-thumb {
-    border: 3px solid #0000;
-    border-radius: 6px;
+    border: 0.1875rem solid #0000;
+    border-radius: 0.375rem;
     background: rgb(var(--ink) / 0.35) content-box;
   }
   article {
     display: flow-root;
-    max-width: 640px;
+    max-width: 40rem;
     margin: auto;
-    padding: 32px 22px 48px;
+    padding: 2rem 1.375rem 3rem;
     overflow-wrap: break-word;
   }
   article > * + * {
-    margin-top: 16px;
+    margin-top: 1rem;
   }
   article :is(p, li, blockquote) {
-    font-size: 16px;
-    line-height: 26px;
+    font-size: 1rem;
+    line-height: 1.625rem;
     color: rgb(var(--ink) / 0.8);
   }
   article h2 {
-    font-size: 19px;
-    line-height: 26px;
-    margin-top: 28px;
+    font-size: 1.1875rem;
+    line-height: 1.625rem;
+    margin-top: 1.75rem;
   }
   article h2:first-child {
-    font-size: 26px;
-    line-height: 32px;
+    font-size: 1.625rem;
+    line-height: 2rem;
     margin: 0;
   }
   article a {
     white-space: normal;
   }
   article :is(ul, ol) {
-    padding-left: 22px;
+    padding-left: 1.375rem;
   }
   article blockquote {
-    padding-left: 16px;
-    border-left: 2px solid rgb(var(--ink) / 0.15);
+    padding-left: 1rem;
+    border-left: 0.125rem solid rgb(var(--ink) / 0.15);
   }
   article :is(img, video) {
     display: block;
     width: 100%;
     height: auto;
-    border-radius: 8px;
+    border-radius: 0.5rem;
   }
   article .byline,
   figcaption {
-    font-size: 13px;
-    line-height: 19px;
-    margin-top: 8px;
+    font-size: 0.8125rem;
+    line-height: 1.1875rem;
+    margin-top: 0.5rem;
     color: rgb(var(--ink) / 0.5);
   }
   :root:not(.has-nav) nav:not(:has(div a)) {
@@ -541,7 +563,7 @@ const { title, description } = Astro.props;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-top: 6px;
+    padding-top: 0.375rem;
   }
   :root.has-nav .home-link {
     view-transition-name: nav-home;
@@ -593,7 +615,7 @@ const { title, description } = Astro.props;
   }
   nav div {
     display: flex;
-    gap: min(20px, calc((100vw - 272px) / 8));
+    gap: min(1.25rem, calc((100vw - 17rem) / 8));
   }
   nav div a {
     view-transition-class: icon;
@@ -605,21 +627,21 @@ const { title, description } = Astro.props;
   nav a::after {
     content: "";
     position: absolute;
-    inset: -11px;
+    inset: -0.6875rem;
   }
   nav svg {
-    width: 22px;
-    height: 22px;
+    width: 1.375rem;
+    height: 1.375rem;
   }
   .home-link svg:not(:first-child) {
     display: none;
   }
   .cloud {
     position: absolute;
-    width: 14.56px;
+    width: 0.91rem;
     aspect-ratio: 96/67;
-    right: -7.28px;
-    top: -4.95px;
+    right: -0.455rem;
+    top: -0.309375rem;
     background: url(/thought.webp) 50% 0 / 900% 100% no-repeat;
   }
   [aria-expanded="true"] > .cloud {
@@ -630,20 +652,17 @@ const { title, description } = Astro.props;
   }
   @media (prefers-reduced-motion: no-preference) {
     :root {
-      --leave: 0.2s;
-      --enter: 0.32s;
-      --step: 0.04s;
       --pause: 0s;
       --picked: 1;
     }
     :root:has(.grid) {
-      --pause: 0.2s;
+      --pause: var(--time);
     }
     ::view-transition-old(root) {
-      animation: hide 0.32s ease-in-out both;
+      animation: hide calc(var(--time) * 1.6) ease-in-out both;
     }
     ::view-transition-new(root) {
-      animation: show 0.32s ease-in-out both;
+      animation: show calc(var(--time) * 1.6) ease-in-out both;
     }
     ::view-transition-group(cell-1),
     ::view-transition-group(icon-1) {
@@ -676,7 +695,8 @@ const { title, description } = Astro.props;
     ::view-transition-group(.icon) {
       --away: scale(80%) translateY(20%);
       --wave: calc(
-        max(var(--i) - var(--picked), var(--picked) - var(--i)) * var(--step)
+        max(var(--i) - var(--picked), var(--picked) - var(--i)) * var(--time) /
+          5
       );
     }
     ::view-transition-group(.icon) {
@@ -685,12 +705,12 @@ const { title, description } = Astro.props;
     /* WebKit also animates absent snapshots and never replays them, so match only those present. */
     :root:not(:has(.grid))::view-transition-old(.cell),
     :root:has(.grid)::view-transition-old(.icon) {
-      animation: leave var(--leave) var(--wave) cubic-bezier(0.4, 0, 1, 1) both;
+      animation: leave var(--time) var(--wave) cubic-bezier(0.4, 0, 1, 1) both;
     }
     :root:has(.grid)::view-transition-new(.cell),
     :root:not(:has(.grid))::view-transition-new(.icon) {
-      animation: enter var(--enter)
-        calc(var(--wave) + var(--leave) + var(--pause))
+      animation: enter calc(var(--time) * 1.6)
+        calc(var(--wave) + var(--time) + var(--pause))
         cubic-bezier(0, 0, 0.2, 1) both;
     }
     ::view-transition-old(nav-home),
@@ -714,90 +734,47 @@ const { title, description } = Astro.props;
     ::view-transition-new(art) {
       animation: hold 1.5s linear both;
     }
-    .overview,
-    .panel {
-      transition:
-        opacity 0.2s linear,
-        display 0.2s allow-discrete;
+    .fade,
+    .overview {
+      transition: calc(var(--time) * var(--weight)) ease-out;
+      transition-property: opacity, transform;
     }
-    .panel[hidden] {
-      opacity: 0;
-    }
-    @starting-style {
-      .panel {
-        opacity: 0;
-      }
-    }
-    [data-from="thoughts"] > :is(.overview, .panel) {
-      transition-delay: 0.25s;
-    }
-    .chat {
-      transition: display 0.25s allow-discrete;
-    }
-    .chat li {
-      animation: bubble-in 0.25s var(--delay) backwards;
-    }
-    .chat[hidden] li {
-      animation: bubble-out 0.25s cubic-bezier(0.75, 0, 0.75, 0.9) forwards;
-    }
-    nav {
-      transition:
-        opacity 0.4s ease-in-out,
-        visibility 0.4s;
-    }
-    nav a {
-      transition: --highlight 0.3s linear;
-    }
-    p [aria-expanded] {
-      transition: background-color 0.2s linear;
-    }
-    .reader {
-      --away: scale(0.985);
-      opacity: 0;
-      transform: var(--away);
-      transition:
-        opacity 0.18s ease-out,
-        transform 0.18s ease-out;
-    }
-    .reader.full {
-      --away: translateY(24px);
-    }
-    .reader::backdrop {
-      opacity: 0;
-      transition: inherit;
-    }
-    .reader[open],
-    .reader[open]::backdrop {
-      opacity: 1;
-      transform: none;
-    }
-    .reader.leaving,
-    .reader.leaving::backdrop {
-      opacity: 0;
-      transform: var(--away);
+    .fade::backdrop {
+      transition: opacity var(--time) ease-out;
     }
     @starting-style {
-      .reader[open],
-      .reader[open]::backdrop {
+      .fade,
+      .fade::backdrop {
         opacity: 0;
         transform: var(--away);
       }
     }
+    .chat li {
+      --away: translateY(0.375rem);
+      --weight: 1.25;
+      transition-delay: var(--delay);
+    }
+    .chat.away li {
+      transition-delay: 0s;
+    }
+    [data-from="thoughts"] > :is(.overview, .panel) {
+      transition-delay: calc(var(--time) * 1.25);
+    }
+    nav {
+      transition:
+        opacity calc(var(--time) * 2) ease-in-out,
+        visibility calc(var(--time) * 2);
+    }
+    nav a {
+      transition: --highlight calc(var(--time) * 1.5) linear;
+    }
+    p [aria-expanded] {
+      transition: background-color var(--time) linear;
+    }
     .cloud {
-      transition: background-position-x 0.32s steps(4, end);
-      animation: cloud-in 0.32s steps(4, end) 0.4s backwards;
-    }
-  }
-  @keyframes bubble-in {
-    from {
-      opacity: 0;
-      translate: 0 6px;
-    }
-  }
-  @keyframes bubble-out {
-    to {
-      opacity: 0;
-      translate: 0 6px;
+      transition: background-position-x calc(var(--time) * 1.6) steps(4, end);
+      animation: cloud-in calc(var(--time) * 1.6) steps(4, end)
+        calc(var(--time) * 2) backwards;
     }
   }
   @keyframes cloud-in {
@@ -849,11 +826,11 @@ const { title, description } = Astro.props;
       opacity: 0;
     }
   }
-  @media (max-width: 899.9px) {
+  @media (width < 56.25em) {
     .stage {
-      flex: 1 1 100px;
+      flex: 1 1 6.25rem;
       min-height: 0;
-      max-height: 260px;
+      max-height: 16.25rem;
       margin-top: auto;
       container-type: size;
     }
@@ -864,7 +841,7 @@ const { title, description } = Astro.props;
       min-height: 3lh;
     }
   }
-  @media (max-width: 359.9px) {
+  @media (width < 22.5em) {
     main > p:not(.press) {
       min-height: 4lh;
     }
@@ -872,7 +849,7 @@ const { title, description } = Astro.props;
       min-height: 2lh;
     }
   }
-  @media (min-width: 600px) {
+  @media (width >= 37.5em) {
     .home-link svg:first-child {
       display: none;
     }
@@ -880,7 +857,7 @@ const { title, description } = Astro.props;
       display: block;
     }
   }
-  @media (min-width: 1800px) {
+  @media (width >= 112.5em) {
     .home-link svg:nth-child(2) {
       display: none;
     }
@@ -888,27 +865,30 @@ const { title, description } = Astro.props;
       display: block;
     }
   }
-  @media (min-width: 900px) {
+  @media (width >= 56.25em) {
     body {
-      padding: 36px 56px 26px;
+      padding: 2.25rem 3.5rem 1.625rem;
     }
     main {
       display: grid;
-      grid-template-columns: 470px 1fr;
+      grid-template-columns: 29.375rem 1fr;
       grid-template-rows:
-        max(0px, 50dvh - 285px) auto minmax(46px, auto) minmax(46px, auto)
-        20px auto 1fr;
-      gap: 13px 64px;
+        max(0rem, 50dvh - 17.8125rem) auto minmax(2.875rem, auto) minmax(
+          2.875rem,
+          auto
+        )
+        1.25rem auto 1fr;
+      gap: 0.8125rem 4rem;
     }
     h1 {
       grid-row: 2;
-      font-size: 15.5px;
-      line-height: 24px;
-      margin-bottom: 10px;
+      font-size: 0.96875rem;
+      line-height: 1.5rem;
+      margin-bottom: 0.625rem;
     }
     p {
-      font-size: 14.5px;
-      line-height: 23px;
+      font-size: 0.90625rem;
+      line-height: 1.4375rem;
     }
     main > p {
       grid-row: 3;
@@ -921,22 +901,22 @@ const { title, description } = Astro.props;
     }
     .intro {
       grid-row: 3 / span 2;
-      gap: 13px;
+      gap: 0.8125rem;
     }
     .panels,
     main > dl {
       grid-row: 6;
     }
     .list {
-      gap: 11px;
-      font-size: 14px;
-      line-height: 21px;
+      gap: 0.6875rem;
+      font-size: 0.875rem;
+      line-height: 1.3125rem;
     }
     .list span,
     .press,
     dt {
-      font-size: 13px;
-      line-height: 20px;
+      font-size: 0.8125rem;
+      line-height: 1.25rem;
     }
     .media {
       grid-area: 1/2/-1;
@@ -944,34 +924,34 @@ const { title, description } = Astro.props;
     .grid {
       --cell: round(
         down,
-        (min(100vw - 646px, 980px, 132dvh - 50px) - 80px) / 3,
+        (min(100vw - 40.375rem, 61.25rem, 132dvh - 3.125rem) - 5rem) / 3,
         1px
       );
       --row: round(var(--cell) * 215 / 190, 1px);
       grid-template-rows: repeat(2, var(--row));
-      gap: 34px 40px;
-      margin: round((100dvh - 112px - 2 * var(--row) - 34px) / 2, 1px) 0 0
-        round((100vw - 726px - 3 * var(--cell)) / 2, 1px);
+      gap: 2.125rem 2.5rem;
+      margin: round((100dvh - 7rem - 2 * var(--row) - 2.125rem) / 2, 1px) 0 0
+        round((100vw - 45.375rem - 3 * var(--cell)) / 2, 1px);
       place-self: start;
     }
     .stage > * {
       width: min(
         100%,
-        calc(560px * var(--ratio)),
-        calc((100dvh - 112px) * var(--ratio))
+        calc(35rem * var(--ratio)),
+        calc((100dvh - 7rem) * var(--ratio))
       );
     }
     dd,
     .list b,
     .chat {
-      font-size: 14px;
-      line-height: 21px;
+      font-size: 0.875rem;
+      line-height: 1.3125rem;
     }
     nav {
       padding: 0;
     }
     nav div {
-      gap: 26px;
+      gap: 1.625rem;
     }
   }
 </style>
