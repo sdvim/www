@@ -132,7 +132,9 @@ async function preloadClips() {
     : "main [data-clip]";
   for (const holder of document.querySelectorAll<HTMLElement>(selector)) {
     if (!holder.isConnected || !shouldPreloadClips()) return;
-    await fetchClip(getClipUrl(holder), "low").catch(() => {});
+    const src = await fetchClip(getClipUrl(holder), "low").catch(() => "");
+    const exitVideo = holder.querySelector("video");
+    if (src && exitVideo && holder.dataset.fly !== "back") exitVideo.src = src;
   }
 }
 
@@ -165,7 +167,7 @@ async function waitForFirstVideoFrame(
   video: HTMLVideoElement,
   src: string,
 ): Promise<number> {
-  video.src = src;
+  if (video.src !== src) video.src = src;
   video.muted = true;
   try {
     return await Promise.race([
@@ -344,6 +346,9 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
     `.grid a[href="${fromPage}"]`,
   );
   const oldHero = oldMain.querySelector<HTMLElement>(".hero");
+  if (newHero?.dataset.clip && shouldPreloadClips()) {
+    fetchClip(getClipUrl(newHero), "low").catch(() => {});
+  }
   const holder = findClipHolder(oldMain, toPage);
   const pendingClip = holder && clipCache.get(getClipUrl(holder));
 

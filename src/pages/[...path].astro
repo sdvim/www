@@ -60,12 +60,11 @@ function computeTurnGeometry({ frame, first, last, hero }: Turn) {
   const x = hero[0] + hero[2] / 2 - (last[0] + last[2] / 2) * scale;
   const y = hero[1] + hero[3] / 2 - (last[1] + last[3] / 2) * scale;
   const place = ([left, top, width, height]: Box) => {
-    const { width: w, height: h } = large;
+    const unscaledHeight = (large.width * height) / width;
     const round = (value: number) => Number(value.toFixed(5));
     const percent = (value: number) => `${round(100 * value)}%`;
-    const moved = `${percent((x + left * scale) / w)},${percent((y + top * scale) / h)}`;
-    const scaled = `${round((width * scale) / w)},${round((height * scale) / h)}`;
-    return `translate(${moved}) scale(${scaled})`;
+    const moved = `${percent((x + left * scale) / large.width)},${percent((y + top * scale) / unscaledHeight)}`;
+    return `translate(${moved}) scale(${round((width * scale) / large.width)})`;
   };
 
   return { "--clip": place([0, 0, ...frame]), "--diagram": place(first) };
@@ -207,6 +206,8 @@ for (let i = 0; i < p.thread.length; i++) {
         {turn && (
           <video
             class="video"
+            width={turn.frame[0]}
+            height={turn.frame[1]}
             muted
             playsinline
             preload="auto"
