@@ -537,6 +537,7 @@ try {
       true,
     );
     await press("Escape", "Escape", 27);
+    await sleep(400);
     expect(
       `${path} reader closes on Escape`,
       [(await run(reader)).open, await run("location.pathname")],
@@ -564,6 +565,7 @@ try {
       [true, true, [6, 6, 6, 6], path],
     );
     await click(".reader button");
+    await sleep(400);
     expect(
       `${path} reader closes on its button`,
       (await run(reader)).open,
@@ -624,34 +626,76 @@ try {
   await hover("h1");
   const fade = await run(`(async () => {
     const reader = document.querySelector(".reader");
-    while (reader.open) await new Promise(requestAnimationFrame);
+    while (!reader.matches(".leaving")) await new Promise(requestAnimationFrame);
     await new Promise((done) => setTimeout(done, 60));
     const { opacity, display } = getComputedStyle(reader);
     await new Promise((done) => setTimeout(done, 300));
     return [opacity > 0 && opacity < 1, display, getComputedStyle(reader).display];
   })()`);
   expect("reader fades out", fade, [true, "flex", "none"]);
+  await hover("[data-reader]");
+  await sleep(500);
+  await hover("h1");
+  await run(`(async () => {
+    const reader = document.querySelector(".reader");
+    while (!reader.matches(".leaving")) await new Promise(requestAnimationFrame);
+    document.querySelector("[data-reader]").dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+    await new Promise((done) => setTimeout(done, 700));
+  })()`);
+  expect(
+    "returning to the link mid-fade keeps the reader open",
+    await run(
+      `[document.querySelector(".reader").open, getComputedStyle(document.querySelector(".reader")).opacity]`,
+    ),
+    [true, "1"],
+  );
 
-  await view(1470, 800);
-  for (const path of [lookAndTalk, gem]) {
-    await load(`${path}?press=skeleton`);
-    const links = await run(
-      `[...document.querySelectorAll("[data-reader]")].map((a) => a.dataset.reader)`,
-    );
-    for (const slug of links) {
-      await hover(`[data-reader="${slug}"]`);
-      await sleep(500);
+  await send("Network.enable");
+  await send("Network.setCacheDisabled", { cacheDisabled: true });
+  for (const width of [1470, 392]) {
+    await view(width, 844);
+    await send("Emulation.setTouchEmulationEnabled", {
+      enabled: width < 900,
+      maxTouchPoints: 5,
+    });
+    await load(gem);
+    await send("Network.emulateNetworkConditions", {
+      offline: false,
+      latency: 250,
+      downloadThroughput: 400000,
+      uploadThroughput: 400000,
+    });
+    for (const slug of ["gem-wired", "gem-techcrunch"]) {
+      await run(`window.entry = (async () => {
+        const reader = document.querySelector(".reader");
+        while (!(reader.open && reader.dataset.article === "/press/${slug}")) await new Promise(requestAnimationFrame);
+        const { bottom } = reader.getBoundingClientRect();
+        const images = [...reader.querySelectorAll(".page img")].filter((img) => img.getBoundingClientRect().top < bottom);
+        const loaded = images.map((img) => img.complete && img.naturalWidth > 0);
+        const opacity = +getComputedStyle(reader).opacity;
+        await new Promise((done) => setTimeout(done, 400));
+        return [loaded.length > 0 && loaded.every(Boolean), opacity < 1, getComputedStyle(reader).opacity];
+      })(); 0`);
+      const link = `[data-reader="/press/${slug}"]`;
+      await (width < 900 ? click(link) : hover(link));
       expect(
-        `${slug} skeleton fills the window without text or ads`,
-        await run(`(() => {
-          const page = document.querySelector(".page");
-          const bar = page.querySelector(".bar").getBoundingClientRect();
-          return [page.innerText.trim(), bar.width === page.clientWidth, [...page.querySelectorAll(".ad")].every((ad) => !ad.offsetHeight)];
-        })()`),
-        ["", true, true],
+        `${slug} fades in with its images loaded at ${width}px`,
+        await run("window.entry"),
+        [true, true, "1"],
       );
+      if (width < 900) await click(".reader button");
+      else await hover("h1");
+      await sleep(700);
     }
+    await send("Network.emulateNetworkConditions", {
+      offline: false,
+      latency: 0,
+      downloadThroughput: -1,
+      uploadThroughput: -1,
+    });
   }
+  await send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await send("Network.setCacheDisabled", { cacheDisabled: false });
 
   for (const width of [1470, 392, 375]) {
     await view(width, 844);

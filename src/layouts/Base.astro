@@ -408,7 +408,7 @@ const { title, description } = Astro.props;
     max-height: none;
     border-radius: 16px;
   }
-  .reader:not([open]) {
+  .reader:is(:not([open]), .leaving) {
     pointer-events: none;
   }
   .reader::backdrop {
@@ -465,6 +465,17 @@ const { title, description } = Astro.props;
     overflow-y: auto;
     overscroll-behavior: contain;
     outline: 0;
+  }
+  .reader:has(.staged) {
+    display: flex;
+  }
+  .reader:has(.staged):not([open]),
+  .staged {
+    visibility: hidden;
+  }
+  .staged {
+    position: absolute;
+    inset: 0;
   }
   .page::-webkit-scrollbar {
     width: 12px;
@@ -713,13 +724,8 @@ const { title, description } = Astro.props;
       opacity: 0;
     }
     @starting-style {
-      .panel,
-      .reader[open]::backdrop {
+      .panel {
         opacity: 0;
-      }
-      .reader[open] {
-        opacity: 0;
-        transform: var(--away);
       }
     }
     [data-from="thoughts"] > :is(.overview, .panel) {
@@ -751,9 +757,7 @@ const { title, description } = Astro.props;
       transform: var(--away);
       transition:
         opacity 0.18s ease-out,
-        transform 0.18s ease-out,
-        display 0.18s allow-discrete,
-        overlay 0.18s allow-discrete;
+        transform 0.18s ease-out;
     }
     .reader.full {
       --away: translateY(24px);
@@ -766,6 +770,18 @@ const { title, description } = Astro.props;
     .reader[open]::backdrop {
       opacity: 1;
       transform: none;
+    }
+    .reader.leaving,
+    .reader.leaving::backdrop {
+      opacity: 0;
+      transform: var(--away);
+    }
+    @starting-style {
+      .reader[open],
+      .reader[open]::backdrop {
+        opacity: 0;
+        transform: var(--away);
+      }
     }
     .cloud {
       transition: background-position-x 0.32s steps(4, end);

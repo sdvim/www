@@ -2,21 +2,14 @@ import { onHover, opensInline } from "./hover";
 
 const LINE_PX = 20;
 const PLAY_AT_VISIBLE = 0.6;
-
-const showsSkeletons =
-  new URLSearchParams(location.search).get("press") === "skeleton";
-const expectsAds =
-  navigator.vendor === "Apple Computer, Inc." ||
-  !matchMedia("(hover: hover)").matches;
+const IMAGE_TIMEOUT_MS = 2500;
 
 const articleCache = new Map<string, Promise<string>>();
 function fetchArticle(link: HTMLAnchorElement): Promise<string> {
   const path = link.dataset.reader!;
   let pending = articleCache.get(path);
   if (!pending) {
-    pending = fetch(
-      showsSkeletons ? path.replace("/press/", "/press/skeleton/") : path,
-    ).then((response) =>
+    pending = fetch(path).then((response) =>
       response.ok ? response.text() : Promise.reject(response.status),
     );
     pending.catch(() => articleCache.delete(path));
@@ -63,39 +56,81 @@ const findReader = () => document.querySelector<HTMLDialogElement>(".reader");
 const findPressLink = (target: EventTarget | null) =>
   (target as Element | null)?.closest?.<HTMLAnchorElement>("[data-reader]");
 
+async function loadImages(page: Element, bottom: number) {
+  const visible = [
+    ...page.querySelectorAll<HTMLImageElement | HTMLVideoElement>("img, video"),
+  ].filter((media) => media.getBoundingClientRect().top < bottom);
+  const decoding = visible.map((media) => {
+    if (media instanceof HTMLImageElement) {
+      media.loading = "eager";
+      return media.decode();
+    }
+    const poster = new Image();
+    poster.src = media.poster;
+    return poster.decode();
+  });
+  await Promise.race([
+    Promise.allSettled(decoding),
+    new Promise((done) => setTimeout(done, IMAGE_TIMEOUT_MS)),
+  ]);
+}
+
 let wanted: HTMLAnchorElement | undefined;
 
 async function openReader(link: HTMLAnchorElement) {
   wanted = link;
-  const html = await fetchArticle(link);
-  const reader = findReader();
-  if (wanted !== link || !link.isConnected || !reader) return;
-  const page = reader.querySelector(".page")!;
-  if (reader.dataset.article !== link.dataset.reader) {
-    reader.dataset.article = link.dataset.reader;
-    playVisible.disconnect();
-    page.classList.toggle("ads", expectsAds);
-    page.innerHTML = html;
-    page.scrollTop = 0;
-    page.querySelectorAll("video").forEach((video) => {
-      video.muted = true;
-      playVisible.observe(video);
-    });
-    const address = reader.querySelector("a")!;
-    address.href = link.href;
-    address.textContent = link.hostname.replace(/^www\./, "");
+  const reader = findReader()!;
+  const isShown = () => reader.dataset.article === link.dataset.reader;
+  if (!reader.open) reader.classList.toggle("full", !opensInline.matches);
+  if (!isShown()) {
+    const html = await fetchArticle(link);
+    const page = reader.querySelector(".page")!;
+    const next = page.cloneNode() as Element;
+    next.classList.add("staged");
+    next.innerHTML = html;
+    reader.append(next);
+    await loadImages(next, reader.getBoundingClientRect().bottom);
+    next.remove();
+    if (wanted !== link || !link.isConnected) return;
+    if (!isShown()) {
+      reader.dataset.article = link.dataset.reader;
+      next.classList.remove("staged");
+      reader.querySelector(".page")!.replaceWith(next);
+      next.querySelectorAll("img").forEach((img) => (img.loading = "eager"));
+      playVisible.disconnect();
+      next.querySelectorAll("video").forEach((video) => {
+        video.muted = true;
+        playVisible.observe(video);
+      });
+      const address = reader.querySelector("a")!;
+      address.href = link.href;
+      address.textContent = link.hostname.replace(/^www\./, "");
+    }
   }
+  reader.classList.remove("leaving");
   if (reader.open) return;
-  reader.classList.toggle("full", !opensInline.matches);
-  if (opensInline.matches) reader.open = true;
-  else reader.showModal();
+  if (opensInline.matches) {
+    reader.open = true;
+  } else {
+    reader.showModal();
+    reader.querySelector<HTMLElement>(".page")!.focus();
+  }
+}
+
+// Safari skips exit transitions on a closed dialog, so fade before closing.
+async function fadeThenClose(reader: HTMLDialogElement) {
+  reader.classList.add("leaving");
+  await Promise.allSettled(reader.getAnimations().map((a) => a.finished));
+  if (!reader.classList.contains("leaving")) return;
+  reader.close();
+  reader.classList.remove("leaving");
 }
 
 export function closeReader(): boolean {
   wanted = undefined;
   const reader = findReader();
-  if (!reader?.open) return false;
-  reader.close();
+  if (!reader?.open || reader.matches(".leaving")) return false;
+  void fadeThenClose(reader);
   return true;
 }
 
