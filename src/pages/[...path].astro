@@ -160,7 +160,7 @@ for (let i = 0; i < p.thread.length; i++) {
           hidden={open !== "timeline"}
         >
           {p.timeline.map((row) => (
-            <li class={row.tone}>
+            <li class:list={{ dim: row.dim }}>
               <b>{row.text}</b>
               <span>{row.about}</span>
             </li>

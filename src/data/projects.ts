@@ -1,6 +1,6 @@
 export type Rich = (string | { text: string; panel: "team" | "timeline" })[];
 export type Message = { from: "visitor" | "steve"; text: string };
-export type Row = { text: string; about: string; tone?: "dim" | "bold" };
+export type Row = { text: string; about: string; dim?: true };
 
 export const plainText = (rich: Rich) =>
   rich.map((part) => (typeof part === "string" ? part : part.text)).join("");
@@ -240,12 +240,12 @@ export const projects: Project[] = [
       },
     ],
     timeline: [
-      { text: "Project kickoff", about: "Aug 2018", tone: "dim" },
-      { text: "Joined the team", about: "Oct 2018", tone: "bold" },
+      { text: "Project kickoff", about: "Aug 2018", dim: true },
+      { text: "Joined the team", about: "Oct 2018" },
       { text: "First hardware prototype", about: "Jan 2019" },
       { text: "Ideation", about: "—" },
       { text: "Pre-production hardware", about: "Jan 2020" },
-      { text: "Essential shuts down", about: "Feb 2020", tone: "bold" },
+      { text: "Essential shuts down", about: "Feb 2020" },
     ],
   },
 ];

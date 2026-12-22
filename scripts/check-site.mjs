@@ -432,6 +432,15 @@ try {
     await run(labelStyle("dt")),
     await run(labelStyle("#timeline span")),
   );
+  const valueStyle = await run(labelStyle(".overview dd"));
+  expect(
+    "team and timeline values match overview values",
+    [
+      await run(labelStyle("#team dd")),
+      await run(labelStyle("#timeline li:nth-child(2) b")),
+    ],
+    [valueStyle, valueStyle],
+  );
   for (const [w, h, p] of [
     [392, 844, "/"],
     [392, 844, gem],

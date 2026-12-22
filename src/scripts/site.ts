@@ -12,7 +12,8 @@ type Box = { x: number; y: number; width: number };
 const BACKDROP_EXIT_MS = 220;
 const CLIP_GRACE_MS = 150;
 const FIRST_FRAME_TIMEOUT_MS = 450;
-const BACKDROP_FADE_MS = 500;
+const BACKDROP_ENTER_MS = 500;
+const BACKDROP_LEAVE_MS = 300;
 const SETTLE_MS = 80;
 const PIN_PROPERTIES = ["position", "left", "top", "width", "height", "margin"];
 
@@ -23,6 +24,12 @@ const settle = (element: Element, opacity: [number, number]) =>
   element
     .animate({ opacity }, { duration: SETTLE_MS, fill: "forwards" })
     .finished.catch(() => {});
+
+const cssAnimationEnds = (name: string) =>
+  document
+    .getAnimations()
+    .filter((a) => (a as CSSAnimation).animationName === name)
+    .map((a) => a.finished);
 
 const pageCache = new Map<string, Promise<string>>();
 function fetchPage(path: string): Promise<string> {
@@ -468,17 +475,16 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
 
   if (flight.hero) {
     const waits: Promise<unknown>[] = [];
-    const fadeBackdrop = (opacity: [number, number]) => {
+    const slideBackdrop = (duration: number, direction: PlaybackDirection) => {
       if (aborted) return;
       backdropAnim = backdrop?.animate(
-        { opacity },
-        { duration: BACKDROP_FADE_MS, easing: "ease-in-out", fill: "forwards" },
+        { opacity: [0, 1], transform: ["translateX(-1.5%)", "none"] },
+        { duration, direction, easing: "ease-out", fill: "forwards" },
       );
     };
     if (canFlyIn) {
-      backdrop
-        ?.decode()
-        .then(() => fadeBackdrop([0, 1]))
+      Promise.all([backdrop?.decode(), ...cssAnimationEnds("leave")])
+        .then(() => slideBackdrop(BACKDROP_ENTER_MS, "normal"))
         .catch(() => {});
     }
     if (flight.video) {
@@ -492,7 +498,7 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
       } else {
         flight.hero.classList.add("playing");
         resumeFlightAt(flight.hero, startTimeMs);
-        if (canFlyBack) fadeBackdrop([1, 0]);
+        if (canFlyBack) slideBackdrop(BACKDROP_LEAVE_MS, "reverse");
         waits.push(
           waitForVideoEnd(flight.video).then(() =>
             canFlyIn ? newImage?.decode().catch(() => {}) : undefined,
@@ -504,6 +510,7 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
     await Promise.allSettled([
       ...waits,
       ...heroFlights.map((anim) => anim.finished),
+      ...cssAnimationEnds("enter"),
     ]);
     if (aborted) return;
 

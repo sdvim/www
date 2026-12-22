@@ -117,7 +117,7 @@ const { title, description } = Astro.props;
   :is(p, dd) a {
     text-decoration-line: underline;
     text-decoration-thickness: 1px;
-    text-decoration-color: color-mix(in srgb, currentColor 35%, #0000);
+    text-decoration-color: color-mix(in srgb, currentColor 16%, #0000);
     text-underline-offset: 3px;
   }
   :is(p, dd) a:is(:hover, :focus-visible) {
@@ -181,9 +181,6 @@ const { title, description } = Astro.props;
     align-items: baseline;
     gap: 16px;
   }
-  .list b {
-    font-weight: 500;
-  }
   .list span {
     flex-shrink: 0;
     text-align: right;
@@ -206,24 +203,15 @@ const { title, description } = Astro.props;
     flex-direction: column;
     gap: 1px;
   }
-  dd {
+  dd,
+  .list b {
     font-size: 13.5px;
     line-height: 20px;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
-  .panel b {
-    color: rgb(var(--ink) / 0.7);
-  }
-  .panel .bold b {
-    color: inherit;
-    font-weight: 700;
-  }
   #team > :nth-child(n + 3) {
     grid-column: 1/-1;
-  }
-  #team dd {
-    color: rgb(var(--ink) / 0.7);
   }
   .dim {
     opacity: 0.42;
@@ -477,7 +465,11 @@ const { title, description } = Astro.props;
       --leave: 0.2s;
       --enter: 0.32s;
       --step: 0.04s;
+      --pause: 0s;
       --picked: 1;
+    }
+    :root:has(.grid) {
+      --pause: 0.2s;
     }
     ::view-transition-old(root) {
       animation: hide 0.32s ease-in-out both;
@@ -526,7 +518,8 @@ const { title, description } = Astro.props;
     }
     :root:has(.grid)::view-transition-new(.cell),
     :root:not(:has(.grid))::view-transition-new(.icon) {
-      animation: enter var(--enter) calc(var(--wave) + var(--leave))
+      animation: enter var(--enter)
+        calc(var(--wave) + var(--leave) + var(--pause))
         cubic-bezier(0, 0, 0.2, 1) both;
     }
     ::view-transition-old(nav-home),
@@ -763,6 +756,7 @@ const { title, description } = Astro.props;
       );
     }
     dd,
+    .list b,
     .chat {
       font-size: 14px;
       line-height: 21px;
