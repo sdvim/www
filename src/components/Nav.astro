@@ -9,6 +9,19 @@ interface Props {
 }
 
 const { project: p, open } = Astro.props;
+const thoughtsToggle = p &&
+  p.thread.length > 0 && {
+    href: toggleHref(p.path, "thoughts", open),
+    "aria-label": sectionLabels.thoughts,
+    "aria-expanded": open === "thoughts",
+    "aria-controls": "thoughts",
+  };
+const waveOrder = projects
+  .map(
+    (_, i) =>
+      `::view-transition-group(cell-${i + 1}),::view-transition-group(icon-${i + 1}){--i:${i + 1}}`,
+  )
+  .join("");
 ---
 
 <nav>
@@ -21,32 +34,21 @@ const { project: p, open } = Astro.props;
       icons["home-phone"] + icons["home-browser"] + icons["home-monitor"]
     }
   />
-  <div>
+  <div style={`--icons:${projects.length}`}>
     {p &&
-      projects.map((q) => (
+      projects.map((q, i) => (
         <a
           href={q.path}
+          style={`--name:icon-${i + 1}`}
           aria-label={`${q.company} ${q.project}`}
           aria-current={q === p ? "page" : null}
           set:html={icons[q.icon]}
         />
       ))}
   </div>
-  {p && p.thread.length > 0 ? (
-    <a
-      class="head-link"
-      href={toggleHref(p.path, "thoughts", open)}
-      aria-label={sectionLabels.thoughts}
-      aria-expanded={open === "thoughts"}
-      aria-controls="thoughts"
-    >
-      <img src="/head.webp" alt="" width="26" height="26" />
-      <span class="cloud" />
-    </a>
-  ) : (
-    <a class="head-link">
-      <img src="/head.webp" alt="" width="26" height="26" />
-      <span class="cloud" />
-    </a>
-  )}
+  <a class="head-link" {...thoughtsToggle}>
+    <img src="/head.webp" alt="" width="26" height="26" />
+    <span class="cloud" />
+  </a>
 </nav>
+<style is:inline set:html={waveOrder} />

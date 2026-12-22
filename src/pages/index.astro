@@ -2,16 +2,18 @@
 import Base from "../layouts/Base.astro";
 import Nav from "../components/Nav.astro";
 import { homeBlurb, homeProjects, socials } from "../data/projects";
-import renders from "../data/renders.json";
-
-type Diagram = { light: string; dark: string; width: number; height: number };
-const renderMap = renders as unknown as Record<string, unknown>;
-const diagram = (slug: string) => renderMap[`${slug}-diagram`] as Diagram;
-const clip = (slug: string) =>
-  `${slug}-transition` in renders ? `/renders/${slug}-transition` : undefined;
+import { getClip, getDiagram } from "../data/renders";
 ---
 
-<Base title="Steve Della Valentina" description={homeBlurb}>
+<Base
+  title="Steve Della Valentina"
+  description={homeBlurb}
+  preview={{
+    path: "/",
+    image: "home",
+    alt: homeProjects.map((p) => `${p.company} ${p.project}`).join(", "),
+  }}
+>
   <script is:inline slot="head">
     sessionStorage.nav && document.documentElement.classList.add("has-nav");
   </script>
@@ -32,13 +34,14 @@ const clip = (slug: string) =>
       ))}
     </dl>
     <div class="media grid">
-      {homeProjects.map((p) => {
-        const d = diagram(p.slug);
+      {homeProjects.map((p, i) => {
+        const d = getDiagram(p.slug)!;
         return (
           <a
             href={p.path}
+            style={`--name:cell-${i + 1}`}
             aria-label={`${p.company} ${p.project}`}
-            data-clip={clip(p.slug)}
+            data-clip={getClip(p.slug)}
           >
             <picture class="diagram">
               <source media="(prefers-color-scheme:dark)" srcset={d.dark} />

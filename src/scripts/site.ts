@@ -112,7 +112,8 @@ function getClipUrl(holder: HTMLElement): string {
   const theme = prefers("color-scheme: dark") ? "-dark" : "";
   const direction = holder.matches(".hero") ? "-rev" : "";
   const format = navigator.vendor === "Apple Computer, Inc." ? "mp4" : "webm";
-  return `${holder.dataset.clip}${tier}${theme}${direction}.${format}`;
+  const [path, version] = holder.dataset.clip!.split("?");
+  return `${path}${tier}${theme}${direction}.${format}?${version}`;
 }
 
 const clipCache = new Map<string, Promise<string>>();

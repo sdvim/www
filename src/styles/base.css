@@ -1,0 +1,285 @@
+@property --highlight {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0000;
+}
+@property --fly-scale {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --weight {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+@property --away {
+  syntax: "*";
+  inherits: true;
+  initial-value: none;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+:root {
+  color-scheme: light dark;
+  --bg: #fff;
+  --accent: #1e3a5f;
+  --link: #46546a;
+  --ink: 0 0 0;
+  --time: 0.2s;
+  --clip: 0.8s;
+  background: var(--bg);
+  color: #000;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e0e10;
+    --accent: #7da3d8;
+    --link: #b0bcce;
+    --ink: 255 255 255;
+    color: #fff;
+  }
+}
+html,
+body {
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body {
+  font:
+    0.84375rem/1.28125rem system-ui,
+    -apple-system,
+    sans-serif;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1rem 1.375rem 0.875rem;
+}
+main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+h1 {
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+h1:focus {
+  outline: 0;
+}
+p {
+  color: rgb(var(--ink) / 0.6);
+}
+a {
+  color: inherit;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+p a {
+  color: var(--link);
+  white-space: nowrap;
+}
+p [aria-expanded] {
+  border-radius: 0.25rem;
+  padding: 0 0.1875rem;
+  margin: 0 -0.1875rem;
+}
+p [aria-expanded="true"] {
+  background: color-mix(in srgb, var(--accent) 15%, #0000);
+  text-decoration-color: #0000;
+}
+:is(p, dd) a {
+  text-decoration-line: underline;
+  text-decoration-thickness: 0.0625rem;
+  text-decoration-color: color-mix(in srgb, currentColor 16%, #0000);
+  text-underline-offset: 0.1875rem;
+}
+:is(p, dd) a:is(:hover, :focus-visible) {
+  text-decoration-color: currentColor;
+}
+:focus-visible {
+  outline: 0.125rem solid var(--accent);
+  outline-offset: 0.125rem;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+img {
+  display: block;
+}
+.media,
+.hero,
+[aria-current] {
+  --highlight: var(--accent);
+}
+.diagram {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.diagram img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5625rem;
+  font-size: 0.84375rem;
+  line-height: 1.25rem;
+}
+.list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.list span {
+  flex-shrink: 0;
+  text-align: right;
+}
+.list span,
+.press,
+dt {
+  font-size: 0.78125rem;
+  line-height: 1.1875rem;
+  font-weight: 400;
+  color: rgb(var(--ink) / 0.44);
+}
+dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6875rem 1rem;
+}
+dl > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.0625rem;
+}
+dd,
+.list b {
+  font-size: 0.84375rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.dim {
+  opacity: 0.42;
+}
+.panels,
+main > dl {
+  margin-top: 1rem;
+}
+.fade.away,
+.away .fade,
+.fade.away::backdrop {
+  opacity: 0;
+  transform: var(--away);
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes hide {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fade,
+  .overview {
+    transition: calc(var(--time) * var(--weight)) ease-out;
+    transition-property: opacity, transform;
+  }
+  .fade::backdrop {
+    transition: opacity var(--time) ease-out;
+  }
+  @starting-style {
+    .fade,
+    .fade::backdrop {
+      opacity: 0;
+      transform: var(--away);
+    }
+  }
+  p [aria-expanded] {
+    transition: background-color var(--time) linear;
+  }
+}
+@media (width >= 56.25em) {
+  body {
+    padding: 2.25rem 3.5rem 1.625rem;
+  }
+  main {
+    display: grid;
+    grid-template-columns: 29.375rem 1fr;
+    grid-template-rows:
+      max(0rem, 50dvh - 17.8125rem) auto minmax(2.875rem, auto) minmax(
+        2.875rem,
+        auto
+      )
+      1.25rem auto 1fr;
+    gap: 0.8125rem 4rem;
+  }
+  h1 {
+    grid-row: 2;
+    font-size: 0.96875rem;
+    line-height: 1.5rem;
+    margin-bottom: 0.625rem;
+  }
+  p {
+    font-size: 0.90625rem;
+    line-height: 1.4375rem;
+  }
+  main > p {
+    grid-row: 3;
+  }
+  main > p + p {
+    grid-row: 4;
+  }
+  .press {
+    grid-row: 5;
+  }
+  .panels,
+  main > dl {
+    grid-row: 6;
+  }
+  .list {
+    gap: 0.6875rem;
+    font-size: 0.875rem;
+    line-height: 1.3125rem;
+  }
+  .list span,
+  .press,
+  dt {
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+  .media {
+    grid-area: 1/2/-1;
+  }
+  dd,
+  .list b {
+    font-size: 0.875rem;
+    line-height: 1.3125rem;
+  }
+}

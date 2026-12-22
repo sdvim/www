@@ -43,6 +43,22 @@ for size in 800 1600; do
   vips webpsave $tmp/backdrop-$size.v $www/public/renders/light-stage-backdrop-$size.webp --Q 70 --alpha-q 70 --smart-subsample --effort 6 --strip
 done
 
+mkdir -p $www/public/og
+cells=()
+for slug src in $heroes; do
+  render=$www/public/renders/$slug-1600.webp
+  vips thumbnail $render $tmp/og.v 1040 --height 510 --size down
+  vips gravity $tmp/og.v $tmp/og-card.v centre 1200 630
+  vips jpegsave $tmp/og-card.v $www/public/og/$slug.jpg --Q 85 --background 255 --strip
+  [[ $slug == look-and-talk ]] && continue
+  vips thumbnail $render $tmp/og.v 300 --height 230 --size down
+  vips gravity $tmp/og.v $tmp/og-$slug.v centre 360 275
+  cells+=($tmp/og-$slug.v)
+done
+vips arrayjoin "$cells" $tmp/og.v --across 3
+vips gravity $tmp/og.v $tmp/og-card.v centre 1200 630
+vips jpegsave $tmp/og-card.v $www/public/og/home.jpg --Q 85 --background 255 --strip
+
 vips thumbnail $hr/mockups/head/head.png $tmp/head.v 112
 vips webpsave $tmp/head.v $www/public/head.webp --Q 80 --smart-subsample --effort 6 --strip
 cp $hr/icons/thought.webp $www/public/thought.webp

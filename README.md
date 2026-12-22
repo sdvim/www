@@ -4,7 +4,7 @@ Steve Della Valentina's portfolio: a home page and one page per project, built w
 
 ## The 14 kB rule
 
-Every page is complete in one response. The HTML document carries all of its CSS, SVG and JS inline and must be at most 14,000 bytes after gzip. Only images and clips (`/renders/*`, `/head.webp`, `/thought.webp`) and favicons load afterwards.
+Every page is complete in one response. The HTML document carries all of its CSS, SVG and JS inline and must be at most 14,000 bytes after gzip. Only images and clips (`/renders/*`, `/head.webp`, `/thought.webp`), press media and icons load afterwards.
 
 `pnpm build` runs `astro check`, `astro build`, then `scripts/check-budget.mjs`. The check gzips every `dist/**/*.html` at level 9, prints raw, gzip and brotli sizes, and exits 1 if a page is over budget or links an external stylesheet or script. A breach fails the Cloudflare deploy.
 
@@ -27,5 +27,7 @@ Scenarios tap real elements, measure (boxes, hit tests, frame times) and print r
 - Copy and overview data: `src/data/projects.ts`. Pages are generated from it: `/<company>/<project>`, plus `/team`, `/timeline` and `/thoughts` where a project has them. `dockOnly: true` keeps a project off home.
 - Press: `src/press/<slug>.md` holds a local copy of each article and `public/press/<slug>/` its media, in Git LFS. Pages list slugs under `press`; `src/scripts/reader.ts` fetches `/press/<slug>` on demand and shows it over the media area on hover, or full screen on tap. `public/_headers` keeps `/press/*` out of search.
 - Client behaviour: `src/scripts/site.ts`, bundled and inlined into every page at build time.
-- Turn clips: `/renders/<slug>-transition{-sm}{-dark}{-rev}.{webm|mp4}`. Pages carry the base path in `data-clip`; `site.ts` adds the rest, with `-sm` below 900px. Phones preload every clip on home; with a mouse, `src/scripts/link-intent.ts` reports a link after an 80 ms hover, focus or press, and `site.ts` preloads that page, its images and its clip. An optional `backdrop` in `renders.json` fades in place behind the flying hero.
+- Turn clips: `/renders/<slug>-transition{-sm}{-dark}{-rev}.{webm|mp4}`. Pages carry the base path and version in `data-clip`; `site.ts` adds the rest, with `-sm` below 900px. Phones preload every clip on home; with a mouse, `src/scripts/link-intent.ts` reports a link after an 80 ms hover, focus or press, and `site.ts` preloads that page, its images and its clip. An optional `backdrop` in `renders.json` fades in place behind the flying hero.
+- `src/data/renders.ts` types `renders.json` and appends `?v=<hash>` to every `/renders/*` URL. `astro.config.mjs` hashes `public/renders` at build time, so `public/_headers` can cache renders for a year; other media gets a day.
+- Link previews: `/og/<slug>.jpg` and `/og/home.jpg`, 1200×630, built from the renders by `scripts/sync-assets.sh`. Section pages are canonical to their project page.
 - `scripts/sync-assets.sh` pulls diagrams, icons, renders and `src/data/renders.json` from the hardware-renders repo into `src/assets/`, `public/` and `src/data/`.

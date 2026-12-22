@@ -1,0 +1,106 @@
+:root:not(.has-nav) nav:not(:has(div a)) {
+  opacity: 0;
+  visibility: hidden;
+}
+nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 0.375rem;
+}
+:root.has-nav .home-link {
+  view-transition-name: nav-home;
+}
+:root[data-dock="keep"] nav > div {
+  view-transition-name: nav-dock;
+}
+:root.has-nav:not([data-dock="keep"]) nav div a {
+  view-transition-name: var(--name);
+}
+:root.has-nav .head-link {
+  view-transition-name: nav-head;
+}
+nav div {
+  display: flex;
+  gap: min(
+    1.25rem,
+    calc((100vw - 7.375rem - var(--icons) * 1.375rem) / (var(--icons) + 1))
+  );
+}
+nav div a {
+  view-transition-class: icon;
+}
+nav a {
+  position: relative;
+  display: block;
+}
+nav a::after {
+  content: "";
+  position: absolute;
+  inset: -0.6875rem;
+}
+nav svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+.home-link svg:not(:first-child) {
+  display: none;
+}
+.cloud {
+  position: absolute;
+  width: 0.91rem;
+  aspect-ratio: 96/67;
+  right: -0.455rem;
+  top: -0.309375rem;
+  background: url(/thought.webp) 50% 0 / 900% 100% no-repeat;
+}
+[aria-expanded="true"] > .cloud {
+  background-position-x: 100%;
+}
+a:not([href]) > .cloud {
+  background-position-x: 0%;
+}
+@keyframes cloud-in {
+  from {
+    background-position-x: 0%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  nav {
+    transition:
+      opacity calc(var(--time) * 2) ease-in-out,
+      visibility calc(var(--time) * 2);
+  }
+  nav a {
+    transition: --highlight calc(var(--time) * 1.5) linear;
+  }
+  .cloud {
+    transition: background-position-x calc(var(--time) * 1.6) steps(4, end);
+    animation: cloud-in calc(var(--time) * 1.6) steps(4, end)
+      calc(var(--time) * 2) backwards;
+  }
+}
+@media (width >= 37.5em) {
+  .home-link svg:first-child {
+    display: none;
+  }
+  .home-link svg:nth-child(2) {
+    display: block;
+  }
+}
+@media (width >= 112.5em) {
+  .home-link svg:nth-child(2) {
+    display: none;
+  }
+  .home-link svg:last-child {
+    display: block;
+  }
+}
+@media (width >= 56.25em) {
+  nav {
+    padding: 0;
+  }
+  nav div {
+    gap: 1.625rem;
+  }
+}

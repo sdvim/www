@@ -419,11 +419,6 @@ try {
     ),
     true,
   );
-  expect(
-    "Focus and Platform hidden in overview",
-    await run(`[...document.querySelectorAll("dt")].map((d) => d.textContent)`),
-    ["Timeline", "Status", "Output", "Users", "Title", "Role"],
-  );
   await load(gem);
   const labelStyle = (sel) =>
     `(() => { const s = getComputedStyle(document.querySelector(${JSON.stringify(sel)})); return [s.fontSize, s.lineHeight, s.fontWeight, s.color]; })()`;

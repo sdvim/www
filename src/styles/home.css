@@ -1,0 +1,40 @@
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+/* WebKit resamples snapshots that sit between pixels, so cells take whole ones. */
+.grid {
+  --cell: round(down, (min(100vw - 2.75rem, 25rem) - 2.25rem) / 3, 1px);
+  display: grid;
+  grid-template: repeat(2, round(var(--cell) * 124 / 104, 1px)) / repeat(
+      3,
+      var(--cell)
+    );
+  gap: 1.625rem 1.125rem;
+  margin-top: auto;
+}
+.grid a {
+  view-transition-class: cell;
+  view-transition-name: var(--name);
+  will-change: opacity;
+}
+@media (width >= 56.25em) {
+  .intro {
+    grid-row: 3 / span 2;
+    gap: 0.8125rem;
+  }
+  .grid {
+    --cell: round(
+      down,
+      (min(100vw - 40.375rem, 61.25rem, 132dvh - 3.125rem) - 5rem) / 3,
+      1px
+    );
+    --row: round(var(--cell) * 215 / 190, 1px);
+    grid-template-rows: repeat(2, var(--row));
+    gap: 2.125rem 2.5rem;
+    margin: round((100dvh - 7rem - 2 * var(--row) - 2.125rem) / 2, 1px) 0 0
+      round((100vw - 45.375rem - 3 * var(--cell)) / 2, 1px);
+    place-self: start;
+  }
+}

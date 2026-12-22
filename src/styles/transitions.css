@@ -1,0 +1,81 @@
+.flight {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  view-transition-name: art;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --pause: 0s;
+    --picked: 1;
+  }
+  :root:has(.grid) {
+    --pause: var(--time);
+  }
+  ::view-transition-old(root) {
+    animation: hide calc(var(--time) * 1.6) ease-in-out both;
+  }
+  ::view-transition-new(root) {
+    animation: show calc(var(--time) * 1.6) ease-in-out both;
+  }
+  ::view-transition-group(.cell),
+  ::view-transition-group(.icon) {
+    --away: scale(80%) translateY(20%);
+    --wave: calc(
+      max(var(--i) - var(--picked), var(--picked) - var(--i)) * var(--time) / 5
+    );
+  }
+  ::view-transition-group(.icon) {
+    --away: scale(50%) translateY(-50%);
+  }
+  /* WebKit also animates absent snapshots and never replays them, so match only those present. */
+  :root:not(:has(.grid))::view-transition-old(.cell),
+  :root:has(.grid)::view-transition-old(.icon) {
+    animation: leave var(--time) var(--wave) cubic-bezier(0.4, 0, 1, 1) both;
+  }
+  :root:has(.grid)::view-transition-new(.cell),
+  :root:not(:has(.grid))::view-transition-new(.icon) {
+    animation: enter calc(var(--time) * 1.6)
+      calc(var(--wave) + var(--time) + var(--pause)) cubic-bezier(0, 0, 0.2, 1)
+      both;
+  }
+  ::view-transition-old(nav-home),
+  ::view-transition-old(nav-head),
+  ::view-transition-old(art),
+  ::view-transition-old(art-out),
+  ::view-transition-new(art-out),
+  ::view-transition-old(nav-dock) {
+    display: none;
+  }
+  ::view-transition-group(nav-home),
+  ::view-transition-new(nav-home),
+  ::view-transition-group(nav-head),
+  ::view-transition-new(nav-head),
+  ::view-transition-group(art),
+  ::view-transition-group(art-out),
+  ::view-transition-group(nav-dock),
+  ::view-transition-new(nav-dock) {
+    animation: none;
+  }
+  ::view-transition-new(art) {
+    animation: hold 1.5s linear both;
+  }
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: var(--away);
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: var(--away);
+  }
+}
+@keyframes hold {
+  from,
+  to {
+    opacity: 1;
+  }
+}

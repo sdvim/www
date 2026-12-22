@@ -3,25 +3,22 @@ import Base from "../layouts/Base.astro";
 import Nav from "../components/Nav.astro";
 import Press from "../components/Press.astro";
 import Rich from "../components/Rich.astro";
-import renders from "../data/renders.json";
 import {
+  overviewLabels,
   plainText,
   projects,
-  visibleOverviewLabels,
   type Project,
 } from "../data/projects";
+import {
+  getClip,
+  getDiagram,
+  getRenditions,
+  getTurn,
+  type Box,
+  type Rendition,
+  type Turn,
+} from "../data/renders";
 import { sectionLabels, sectionTitle, type Section } from "../data/sections";
-
-type Rendition = { src: string; width: number; height: number };
-type Diagram = { light: string; dark: string; width: number; height: number };
-type Box = [number, number, number, number];
-type Turn = {
-  frame: [number, number];
-  first: Box;
-  last: Box;
-  hero: Box;
-  backdrop?: [Rendition, Rendition];
-};
 
 export function getStaticPaths() {
   return projects.flatMap((project) => {
@@ -46,10 +43,9 @@ interface Props {
 
 const { project: p, open } = Astro.props;
 const title = `Steve at ${p.company}: ${p.project}`;
-const renderMap = renders as unknown as Record<string, unknown>;
-const [small, large] = renderMap[p.slug] as [Rendition, Rendition];
-const diagram = renderMap[`${p.slug}-diagram`] as Diagram | undefined;
-const turn = renderMap[`${p.slug}-transition`] as Turn | undefined;
+const [small, large] = getRenditions(p.slug);
+const diagram = getDiagram(p.slug);
+const turn = getTurn(p.slug);
 const ratio = Number((small.width / small.height).toFixed(3));
 const scaledWidth = (height: number) =>
   `${Number((height * ratio).toFixed(3))}em`;
@@ -87,7 +83,11 @@ for (let i = 0; i < p.thread.length; i++) {
 }
 ---
 
-<Base title={sectionTitle(title, open)} description={plainText(p.blurbs[0])}>
+<Base
+  title={sectionTitle(title, open)}
+  description={plainText(p.blurbs[0])}
+  preview={{ path: p.path, image: p.slug, alt: p.alt }}
+>
   <noscript slot="head">
     <style is:inline>
       .hero > img {
@@ -105,7 +105,7 @@ for (let i = 0; i < p.thread.length; i++) {
     {p.press.length > 0 && <Press slugs={p.press} />}
     <div class="panels">
       <dl class="overview">
-        {visibleOverviewLabels.map((label) => (
+        {overviewLabels.map((label) => (
           <div>
             <dt>{label}</dt>
             <dd>{p.overview[label]}</dd>
@@ -172,10 +172,7 @@ for (let i = 0; i < p.thread.length; i++) {
           fetchpriority="low"
         />
       )}
-      <div
-        class:list={["hero", turn && "turn"]}
-        data-clip={turn && `/renders/${p.slug}-transition`}
-      >
+      <div class:list={["hero", turn && "turn"]} data-clip={getClip(p.slug)}>
         {diagram && (
           <picture class="diagram" style={turnGeometry?.diagram}>
             <source media="(prefers-color-scheme:dark)" srcset={diagram.dark} />

@@ -6,7 +6,7 @@ const root = "dist";
 const limit = 14000;
 const lfsMagic = Buffer.from("version");
 const external =
-  /<link\b|<script[^>]+src=|<iframe|<use[^>]+href=["']?[^#"']|@import|@font-face/i;
+  /<link\b(?! rel="canonical")|<script[^>]+src=|<iframe|<use[^>]+href=["']?[^#"']|@import|@font-face/i;
 
 const pages = readdirSync(root, { recursive: true, encoding: "utf8" })
   .filter((file) => file.endsWith(".html"))
