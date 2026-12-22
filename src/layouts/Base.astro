@@ -384,11 +384,13 @@ const { title, description } = Astro.props;
       0 0 0 1px rgb(var(--ink) / 0.12),
       0 18px 50px rgb(0 0 0 / 0.22);
   }
-  .reader[open] {
-    display: flex;
+  .reader {
     flex-direction: column;
   }
-  .reader:not(:modal) {
+  .reader[open] {
+    display: flex;
+  }
+  .reader:not(.full) {
     position: absolute;
     grid-area: 1/2/-1;
     inset: 0;
@@ -398,13 +400,16 @@ const { title, description } = Astro.props;
     max-height: none;
     z-index: 3;
   }
-  .reader:modal {
+  .reader.full {
     inset: 6px;
     width: auto;
     height: auto;
     max-width: none;
     max-height: none;
     border-radius: 16px;
+  }
+  .reader:not([open]) {
+    pointer-events: none;
   }
   .reader::backdrop {
     background: rgb(0 0 0 / 0.4);
@@ -417,11 +422,11 @@ const { title, description } = Astro.props;
     padding: 9px 14px;
     background: rgb(var(--ink) / 0.05);
   }
-  .reader:modal header {
+  .reader.full header {
     padding: 4px 6px;
     grid-template-columns: 40px 1fr 40px;
   }
-  .reader i {
+  .reader header i {
     width: 10px;
     height: 10px;
     border-radius: 50%;
@@ -430,8 +435,8 @@ const { title, description } = Astro.props;
       16px 0 #febc2e,
       32px 0 #28c840;
   }
-  .reader:modal i,
-  .reader:not(:modal) button {
+  .reader.full header i,
+  .reader:not(.full) button {
     display: none;
   }
   .reader header a {
@@ -708,8 +713,13 @@ const { title, description } = Astro.props;
       opacity: 0;
     }
     @starting-style {
-      .panel {
+      .panel,
+      .reader[open]::backdrop {
         opacity: 0;
+      }
+      .reader[open] {
+        opacity: 0;
+        transform: var(--away);
       }
     }
     [data-from="thoughts"] > :is(.overview, .panel) {
@@ -735,8 +745,27 @@ const { title, description } = Astro.props;
     p [aria-expanded] {
       transition: background-color 0.2s linear;
     }
-    .reader[open] {
-      animation: reader-in 0.16s ease-out;
+    .reader {
+      --away: scale(0.985);
+      opacity: 0;
+      transform: var(--away);
+      transition:
+        opacity 0.18s ease-out,
+        transform 0.18s ease-out,
+        display 0.18s allow-discrete,
+        overlay 0.18s allow-discrete;
+    }
+    .reader.full {
+      --away: translateY(24px);
+    }
+    .reader::backdrop {
+      opacity: 0;
+      transition: inherit;
+    }
+    .reader[open],
+    .reader[open]::backdrop {
+      opacity: 1;
+      transform: none;
     }
     .cloud {
       transition: background-position-x 0.32s steps(4, end);
@@ -753,12 +782,6 @@ const { title, description } = Astro.props;
     to {
       opacity: 0;
       translate: 0 6px;
-    }
-  }
-  @keyframes reader-in {
-    from {
-      opacity: 0;
-      transform: scale(0.985);
     }
   }
   @keyframes cloud-in {

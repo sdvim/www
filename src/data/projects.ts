@@ -204,7 +204,7 @@ export const projects: Project[] = [
         " so people can talk to Nest Hub Max by looking at it, without saying “Hey Google.”",
       ],
       [
-        "Announced at Google I/O 2022. Eight machine learning models work together to read distance, gaze, face, voice, and intent, and video never leaves the device.",
+        "Announced at Google I/O 2022, with eight machine learning models reading gaze, distance, voice, and intent on the device.",
       ],
     ],
     press: ["look-and-talk-google-research", "look-and-talk-9to5google"],

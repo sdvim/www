@@ -572,6 +572,105 @@ try {
     await send("Emulation.setTouchEmulationEnabled", { enabled: false });
   }
 
+  await view(1470, 800);
+  await load(gem);
+  const panel = `JSON.stringify([location.pathname, ...["team", "timeline"].map((id) => !document.getElementById(id).hidden)])`;
+  const hovered = [];
+  for (const selector of [
+    'p [aria-controls="team"]',
+    "#team",
+    'p [aria-controls="timeline"]',
+    "h1",
+  ]) {
+    await hover(selector);
+    await sleep(500);
+    hovered.push(JSON.parse(await run(panel)));
+  }
+  expect("hovering Team and Timeline previews their panels", hovered, [
+    [gem, true, false],
+    [gem, true, false],
+    [gem, false, true],
+    [gem, false, false],
+  ]);
+  await click('p [aria-controls="timeline"]');
+  await hover('p [aria-controls="team"]');
+  await sleep(500);
+  const previewed = JSON.parse(await run(panel));
+  await hover("h1");
+  await sleep(500);
+  expect(
+    "a preview gives way to the open section",
+    [previewed, JSON.parse(await run(panel))],
+    [
+      [`${gem}/timeline`, true, false],
+      [`${gem}/timeline`, false, true],
+    ],
+  );
+
+  await load(gem);
+  await hover('[data-reader="/press/gem-the-verge"]');
+  await sleep(600);
+  const playing = `!document.querySelector(".page video").paused`;
+  const clip = [await run(playing)];
+  await run(
+    `document.querySelector(".page video").scrollIntoView({ block: "center" })`,
+  );
+  await sleep(700);
+  clip.push(await run(playing));
+  await run(`document.querySelector(".page").scrollTop = 0`);
+  await sleep(300);
+  clip.push(await run(playing));
+  expect("reader video plays only in view", clip, [false, true, false]);
+  await hover("h1");
+  const fade = await run(`(async () => {
+    const reader = document.querySelector(".reader");
+    while (reader.open) await new Promise(requestAnimationFrame);
+    await new Promise((done) => setTimeout(done, 60));
+    const { opacity, display } = getComputedStyle(reader);
+    await new Promise((done) => setTimeout(done, 300));
+    return [opacity > 0 && opacity < 1, display, getComputedStyle(reader).display];
+  })()`);
+  expect("reader fades out", fade, [true, "flex", "none"]);
+
+  await view(1470, 800);
+  for (const path of [lookAndTalk, gem]) {
+    await load(`${path}?press=skeleton`);
+    const links = await run(
+      `[...document.querySelectorAll("[data-reader]")].map((a) => a.dataset.reader)`,
+    );
+    for (const slug of links) {
+      await hover(`[data-reader="${slug}"]`);
+      await sleep(500);
+      expect(
+        `${slug} skeleton fills the window without text or ads`,
+        await run(`(() => {
+          const page = document.querySelector(".page");
+          const bar = page.querySelector(".bar").getBoundingClientRect();
+          return [page.innerText.trim(), bar.width === page.clientWidth, [...page.querySelectorAll(".ad")].every((ad) => !ad.offsetHeight)];
+        })()`),
+        ["", true, true],
+      );
+    }
+  }
+
+  for (const width of [1470, 392, 375]) {
+    await view(width, 844);
+    const heights = [];
+    for (const path of [lookAndTalk, "/google/nest-hub-aqi", gem]) {
+      await load(path);
+      heights.push(
+        await run(
+          `[...document.querySelectorAll("main > p:not(.press)")].map((p) => p.offsetHeight)`,
+        ),
+      );
+    }
+    expect(
+      `blurbs keep one height across projects at ${width}px`,
+      heights,
+      Array(3).fill(heights[1]),
+    );
+  }
+
   await send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-motion", value: "reduce" }],
   });

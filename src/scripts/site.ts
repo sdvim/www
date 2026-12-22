@@ -4,6 +4,7 @@ import {
   toggleHref,
   type Section,
 } from "../data/sections";
+import { onHover } from "./hover";
 import { closeReader, installReader } from "./reader";
 import { findInternalLink, isMetered, onLinkIntent } from "./link-intent";
 
@@ -70,16 +71,25 @@ function revealHero(root: ParentNode) {
   }
 }
 
-function switchSection({ page, section }: Place, previous?: Section) {
+function showSection(section?: Section) {
+  const visible = document.querySelector(".panels > [id]:not([hidden])")?.id;
+  if (visible === section) return;
+  for (const control of document.querySelectorAll("a[aria-controls]")) {
+    const name = control.getAttribute("aria-controls")!;
+    control.ariaExpanded = String(name === section);
+    document.getElementById(name)!.hidden = name !== section;
+  }
+  document.querySelector<HTMLElement>(".panels")!.dataset.from = visible ?? "";
+}
+
+function switchSection({ page, section }: Place) {
   const controls =
     document.querySelectorAll<HTMLAnchorElement>("a[aria-controls]");
   for (const control of controls) {
     const name = control.getAttribute("aria-controls") as Section;
     control.href = toggleHref(page, name, section);
-    control.ariaExpanded = String(name === section);
-    document.getElementById(name)!.hidden = name !== section;
   }
-  document.querySelector<HTMLElement>(".panels")!.dataset.from = previous ?? "";
+  showSection(section);
   document.title = sectionTitle(
     document.querySelector("h1")!.textContent!,
     section,
@@ -552,7 +562,7 @@ async function renderPath(path: string) {
   const to = parseRoute(path);
   if (from.page === to.page) {
     cancelActiveTransition();
-    switchSection(to, from.section);
+    switchSection(to);
     currentPath = path;
     return;
   }
@@ -602,7 +612,14 @@ addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || closeReader()) return;
   const { page, section } = parseRoute(location.pathname);
   if (section) navigate(page);
+  else showSection();
 });
 
 onLinkIntent(preloadPage);
 installReader();
+onHover(
+  "p [aria-controls]",
+  ".panels",
+  (link) => showSection(link.getAttribute("aria-controls") as Section),
+  () => showSection(parseRoute(currentPath).section),
+);

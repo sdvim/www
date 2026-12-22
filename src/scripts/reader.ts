@@ -1,14 +1,22 @@
-const OPEN_DWELL_MS = 80;
-const CLOSE_GRACE_MS = 300;
-const LINE_PX = 20;
+import { onHover, opensInline } from "./hover";
 
-const opensInline = matchMedia("(hover: hover) and (min-width: 900px)");
+const LINE_PX = 20;
+const PLAY_AT_VISIBLE = 0.6;
+
+const showsSkeletons =
+  new URLSearchParams(location.search).get("press") === "skeleton";
+const expectsAds =
+  navigator.vendor === "Apple Computer, Inc." ||
+  !matchMedia("(hover: hover)").matches;
 
 const articleCache = new Map<string, Promise<string>>();
-function fetchArticle(path: string): Promise<string> {
+function fetchArticle(link: HTMLAnchorElement): Promise<string> {
+  const path = link.dataset.reader!;
   let pending = articleCache.get(path);
   if (!pending) {
-    pending = fetch(path).then((response) =>
+    pending = fetch(
+      showsSkeletons ? path.replace("/press/", "/press/skeleton/") : path,
+    ).then((response) =>
       response.ok ? response.text() : Promise.reject(response.status),
     );
     pending.catch(() => articleCache.delete(path));
@@ -17,57 +25,70 @@ function fetchArticle(path: string): Promise<string> {
   return pending;
 }
 
+const playVisible = new IntersectionObserver(
+  (entries) => {
+    const allowsMotion = matchMedia(
+      "(prefers-reduced-motion: no-preference)",
+    ).matches;
+    for (const { target, intersectionRatio } of entries) {
+      const video = target as HTMLVideoElement;
+      if (allowsMotion && intersectionRatio >= PLAY_AT_VISIBLE) {
+        video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    }
+  },
+  { threshold: PLAY_AT_VISIBLE },
+);
+
 const findReader = () => document.querySelector<HTMLDialogElement>(".reader");
 const findPressLink = (target: EventTarget | null) =>
   (target as Element | null)?.closest?.<HTMLAnchorElement>("[data-reader]");
 
 let wanted: HTMLAnchorElement | undefined;
-let timer: ReturnType<typeof setTimeout>;
 
 async function openReader(link: HTMLAnchorElement) {
   wanted = link;
-  const html = await fetchArticle(link.dataset.reader!);
+  const html = await fetchArticle(link);
   const reader = findReader();
   if (wanted !== link || !link.isConnected || !reader) return;
   const page = reader.querySelector(".page")!;
   if (reader.dataset.article !== link.dataset.reader) {
     reader.dataset.article = link.dataset.reader;
+    playVisible.disconnect();
+    page.classList.toggle("ads", expectsAds);
     page.innerHTML = html;
     page.scrollTop = 0;
+    page.querySelectorAll("video").forEach((video) => {
+      video.muted = true;
+      playVisible.observe(video);
+    });
     const address = reader.querySelector("a")!;
     address.href = link.href;
     address.textContent = link.hostname.replace(/^www\./, "");
   }
   if (reader.open) return;
+  reader.classList.toggle("full", !opensInline.matches);
   if (opensInline.matches) reader.open = true;
   else reader.showModal();
 }
 
 export function closeReader(): boolean {
-  clearTimeout(timer);
   wanted = undefined;
   const reader = findReader();
   if (!reader?.open) return false;
-  reader.querySelectorAll("video").forEach((video) => video.pause());
   reader.close();
   return true;
 }
 
 export function installReader() {
-  addEventListener("pointerover", ({ target, pointerType }) => {
-    if (pointerType !== "mouse" || !opensInline.matches) return;
-    const link = findPressLink(target);
-    clearTimeout(timer);
-    if (link) {
-      fetchArticle(link.dataset.reader!).catch(() => {});
-      timer = setTimeout(() => openReader(link).catch(() => {}), OPEN_DWELL_MS);
-    } else if (!(target as Element).closest(".reader")) {
-      timer = setTimeout(closeReader, CLOSE_GRACE_MS);
-    }
-  });
-  document.documentElement.addEventListener("pointerleave", () => {
-    if (opensInline.matches) closeReader();
-  });
+  onHover(
+    "[data-reader]",
+    ".reader",
+    (link) => openReader(link).catch(() => {}),
+    closeReader,
+  );
 
   addEventListener(
     "wheel",

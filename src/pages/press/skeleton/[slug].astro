@@ -1,0 +1,113 @@
+---
+import { articles } from "../../../lib/press";
+import { skeletons } from "../../../lib/skeletons";
+
+export const partial = true;
+
+export function getStaticPaths() {
+  return Object.entries(articles).map(([slug, { frontmatter }]) => ({
+    params: { slug },
+    props: { ...frontmatter, skeleton: skeletons[slug]! },
+  }));
+}
+
+const { site, url, skeleton } = Astro.props;
+---
+
+<style is:inline>
+  .skeleton {
+    --fill: rgb(var(--ink) / 0.1);
+    display: block;
+    height: 100%;
+    overflow: hidden;
+    container-type: inline-size;
+  }
+  .skeleton * {
+    display: block;
+    flex: none;
+    width: var(--w, 100%);
+    height: var(--h);
+    margin-top: var(--t, 0);
+  }
+  .skeleton :is(.bar, .hero-tint) {
+    background: rgb(var(--ink) / 0.06);
+  }
+  .skeleton .box {
+    background: var(--fill);
+    border-radius: 6px;
+  }
+  .skeleton .lines {
+    --line: var(--h);
+    height: calc(var(--count, var(--n)) * var(--line));
+    background: repeating-linear-gradient(
+      var(--fill) 0 68%,
+      #0000 0 var(--line)
+    );
+    background-size: 100% var(--line);
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - var(--line)),
+      60% calc(100% - var(--line)),
+      60% 100%,
+      0 100%
+    );
+  }
+  .skeleton .one {
+    clip-path: none;
+  }
+  .skeleton .pad {
+    display: flow-root;
+    height: auto;
+    padding: 0 var(--p, 24px);
+  }
+  .skeleton .split {
+    height: auto;
+  }
+  .skeleton .ad {
+    display: none;
+    overflow: hidden;
+    place-items: center;
+    background: rgb(var(--ink) / 0.04);
+  }
+  .ads .skeleton .ad {
+    display: grid;
+  }
+  .skeleton .ad > i {
+    width: min(100% - 48px, 320px);
+    height: 50px;
+    margin: 0;
+    background: var(--fill);
+  }
+  @container (min-width: 600px) {
+    .skeleton * {
+      width: var(--W, var(--w, 100%));
+      height: var(--H, var(--h));
+      margin-top: var(--T, var(--t, 0));
+    }
+    .skeleton .lines {
+      --line: var(--H);
+      --count: var(--N);
+    }
+    .skeleton .pad {
+      padding: 0 var(--P, 48px);
+    }
+    .skeleton .split {
+      display: flex;
+      justify-content: space-between;
+    }
+    .skeleton .end {
+      align-items: end;
+    }
+    .skeleton .ad > i {
+      width: min(100% - 96px, 728px);
+      height: 90px;
+    }
+  }
+</style>
+<a
+  class="skeleton"
+  href={url}
+  aria-label={`Read on ${site}`}
+  set:html={skeleton}
+/>
