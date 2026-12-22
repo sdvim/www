@@ -387,6 +387,10 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
       const layer = document.createElement("div");
       layer.className = "flight";
       document.body.append(layer);
+      if (backdrop) {
+        pinToRect(backdrop, heroRect);
+        layer.append(backdrop);
+      }
       layer.append(newHero);
       flight.layer = layer;
       pinToRect(newHero, heroRect);
@@ -410,8 +414,11 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
         }
         newHero.classList.remove("playing");
         newHero.classList.add("ready");
-        clearPin(newHero);
-        if (stage.isConnected) stage.append(newHero);
+        for (const art of [backdrop, newHero]) {
+          if (!art) continue;
+          clearPin(art);
+          if (stage.isConnected) stage.append(art);
+        }
       };
     } else if (
       canFlyBack &&

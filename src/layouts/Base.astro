@@ -145,16 +145,19 @@ const { title, description } = Astro.props;
     flex-direction: column;
     gap: 10px;
   }
+  /* WebKit resamples snapshots that sit between pixels, so cells take whole ones. */
   .grid {
+    --cell: round(down, (min(100vw - 44px, 400px) - 36px) / 3, 1px);
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template: repeat(2, round(var(--cell) * 124 / 104, 1px)) / repeat(
+        3,
+        var(--cell)
+      );
     gap: 26px 18px;
-    max-width: 400px;
     margin-top: auto;
   }
   .grid a {
     view-transition-class: cell;
-    aspect-ratio: 104/124;
     will-change: opacity;
   }
   .diagram {
@@ -739,14 +742,17 @@ const { title, description } = Astro.props;
       grid-area: 1/2/-1;
     }
     .grid {
-      width: min(100%, 980px, 132dvh - 50px);
-      max-width: none;
+      --cell: round(
+        down,
+        (min(100vw - 646px, 980px, 132dvh - 50px) - 80px) / 3,
+        1px
+      );
+      --row: round(var(--cell) * 215 / 190, 1px);
+      grid-template-rows: repeat(2, var(--row));
       gap: 34px 40px;
-      margin: 0;
-      place-self: center;
-    }
-    .grid a {
-      aspect-ratio: 190/215;
+      margin: round((100dvh - 112px - 2 * var(--row) - 34px) / 2, 1px) 0 0
+        round((100vw - 726px - 3 * var(--cell)) / 2, 1px);
+      place-self: start;
     }
     .stage > * {
       width: min(
