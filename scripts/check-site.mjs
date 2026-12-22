@@ -459,6 +459,119 @@ try {
     );
   }
 
+  const lookAndTalk = "/google/look-and-talk";
+  await view(1470, 800);
+  await load("/");
+  expect(
+    "Look and Talk is off home",
+    await run(
+      `document.querySelectorAll('.grid a').length + ":" + document.querySelectorAll('.grid a[href="${lookAndTalk}"]').length`,
+    ),
+    "6:0",
+  );
+  await load(gem);
+  expect(
+    "dock puts Look and Talk between Nest Hub and GEM",
+    await run(
+      `[...document.querySelectorAll("nav div a")].slice(-3).map((a) => a.getAttribute("href"))`,
+    ),
+    ["/google/nest-hub-aqi", lookAndTalk, gem],
+  );
+
+  const reader = `(() => {
+    const r = document.querySelector(".reader");
+    const box = r.getBoundingClientRect();
+    return { open: r.open, modal: r.matches(":modal"), article: r.dataset.article, top: Math.round(r.querySelector(".page").scrollTop), box: [box.left, box.top, innerWidth - box.right, innerHeight - box.bottom].map(Math.round) };
+  })()`;
+  for (const path of [lookAndTalk, gem]) {
+    await view(1470, 800);
+    await load(path);
+    const slugs = await run(
+      `[...document.querySelectorAll("[data-reader]")].map((a) => a.dataset.reader)`,
+    );
+    for (const slug of slugs) {
+      const link = `[data-reader="${slug}"]`;
+      await hover(link);
+      await sleep(500);
+      const opened = await run(reader);
+      await run(
+        `addEventListener("wheel", (e) => { window.wheeled = e.deltaY; }, { once: true })`,
+      );
+      const [x, y] = await centre(link);
+      await send("Input.dispatchMouseEvent", {
+        type: "mouseWheel",
+        x,
+        y,
+        deltaX: 0,
+        deltaY: 300,
+      });
+      await sleep(200);
+      expect(
+        `${slug} opens on hover over the media and scrolls from the link`,
+        [
+          opened.open,
+          opened.modal,
+          opened.article,
+          opened.top,
+          opened.box[0] >= 590,
+          (await run(`window.wheeled`)) > 0,
+          (await run(reader)).top === (await run(`window.wheeled`)),
+          await run(`document.activeElement.closest(".reader") === null`),
+        ],
+        [true, false, slug, 0, true, true, true, true],
+      );
+      const broken = await run(`(async () => {
+        const images = [...document.querySelectorAll(".page img")];
+        images.forEach((image) => (image.loading = "eager"));
+        await Promise.all(images.map((image) => image.decode().catch(() => {})));
+        const clips = await Promise.all([...document.querySelectorAll(".page video")].map(async (v) => [v.src, (await fetch(v.src)).headers.get("content-type")]));
+        return [...images.filter((i) => !i.naturalWidth).map((i) => i.src), ...clips.filter(([, type]) => type !== "video/mp4").map(([src]) => src)];
+      })()`);
+      expect(`${slug} media loads`, broken, []);
+    }
+    await hover(".page");
+    await sleep(500);
+    expect(
+      `${path} reader stays open under the pointer`,
+      (await run(reader)).open,
+      true,
+    );
+    await press("Escape", "Escape", 27);
+    expect(
+      `${path} reader closes on Escape`,
+      [(await run(reader)).open, await run("location.pathname")],
+      [false, path],
+    );
+    await hover("h1");
+    await hover("[data-reader]");
+    await sleep(500);
+    await hover("h1");
+    await sleep(500);
+    expect(`${path} reader closes on leave`, (await run(reader)).open, false);
+
+    await view(392, 844);
+    await send("Emulation.setTouchEmulationEnabled", {
+      enabled: true,
+      maxTouchPoints: 5,
+    });
+    await load(path);
+    await click("[data-reader]");
+    await sleep(500);
+    const popup = await run(reader);
+    expect(
+      `${path} reader fills the phone on tap`,
+      [popup.open, popup.modal, popup.box, await run("location.pathname")],
+      [true, true, [6, 6, 6, 6], path],
+    );
+    await click(".reader button");
+    expect(
+      `${path} reader closes on its button`,
+      (await run(reader)).open,
+      false,
+    );
+    await send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  }
+
   await send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-motion", value: "reduce" }],
   });

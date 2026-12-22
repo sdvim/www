@@ -1,0 +1,27 @@
+---
+import { articles } from "../../lib/press";
+
+export const partial = true;
+
+export function getStaticPaths() {
+  return Object.entries(articles).map(([slug, article]) => ({
+    params: { slug },
+    props: { article },
+  }));
+}
+
+const { Content, frontmatter } = Astro.props.article;
+const published = new Date(frontmatter.date).toLocaleDateString("en-US", {
+  dateStyle: "long",
+  timeZone: "UTC",
+});
+---
+
+<article>
+  <h2>{frontmatter.title}</h2>
+  <p class="byline">
+    <a href={frontmatter.url}>{frontmatter.site}</a> · {frontmatter.author} ·{" "}
+    {published}
+  </p>
+  <Content />
+</article>

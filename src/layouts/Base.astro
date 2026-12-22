@@ -80,6 +80,7 @@ const { title, description } = Astro.props;
     padding: 16px 22px 14px;
   }
   main {
+    position: relative;
     flex: 1;
     min-height: 0;
     display: flex;
@@ -371,6 +372,151 @@ const { title, description } = Astro.props;
   .visitor:has(+ .visitor) {
     border-bottom-right-radius: 4px;
   }
+  .reader {
+    border: 0;
+    padding: 0;
+    margin: auto;
+    background: var(--bg);
+    color: inherit;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow:
+      0 0 0 1px rgb(var(--ink) / 0.12),
+      0 18px 50px rgb(0 0 0 / 0.22);
+  }
+  .reader[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .reader:not(:modal) {
+    position: absolute;
+    grid-area: 1/2/-1;
+    inset: 0;
+    width: 100%;
+    max-width: 920px;
+    height: 100%;
+    max-height: none;
+    z-index: 3;
+  }
+  .reader:modal {
+    inset: 6px;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    border-radius: 16px;
+  }
+  .reader::backdrop {
+    background: rgb(0 0 0 / 0.4);
+  }
+  .reader header {
+    flex: none;
+    display: grid;
+    grid-template-columns: 52px 1fr 52px;
+    align-items: center;
+    padding: 9px 14px;
+    background: rgb(var(--ink) / 0.05);
+  }
+  .reader:modal header {
+    padding: 4px 6px;
+    grid-template-columns: 40px 1fr 40px;
+  }
+  .reader i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ff5f57;
+    box-shadow:
+      16px 0 #febc2e,
+      32px 0 #28c840;
+  }
+  .reader:modal i,
+  .reader:not(:modal) button {
+    display: none;
+  }
+  .reader header a {
+    grid-column: 2;
+    justify-self: center;
+    width: min(100%, 340px);
+    padding: 3px 12px;
+    border-radius: 7px;
+    background: rgb(var(--ink) / 0.06);
+    font-size: 12.5px;
+    line-height: 19px;
+    text-align: center;
+  }
+  .reader button {
+    grid-column: 3;
+    width: 40px;
+    height: 40px;
+    padding: 13px;
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+  .page {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    outline: 0;
+  }
+  .page::-webkit-scrollbar {
+    width: 12px;
+  }
+  .page::-webkit-scrollbar-thumb {
+    border: 3px solid #0000;
+    border-radius: 6px;
+    background: rgb(var(--ink) / 0.35) content-box;
+  }
+  article {
+    display: flow-root;
+    max-width: 640px;
+    margin: auto;
+    padding: 32px 22px 48px;
+    overflow-wrap: break-word;
+  }
+  article > * + * {
+    margin-top: 16px;
+  }
+  article :is(p, li, blockquote) {
+    font-size: 16px;
+    line-height: 26px;
+    color: rgb(var(--ink) / 0.8);
+  }
+  article h2 {
+    font-size: 19px;
+    line-height: 26px;
+    margin-top: 28px;
+  }
+  article h2:first-child {
+    font-size: 26px;
+    line-height: 32px;
+    margin: 0;
+  }
+  article a {
+    white-space: normal;
+  }
+  article :is(ul, ol) {
+    padding-left: 22px;
+  }
+  article blockquote {
+    padding-left: 16px;
+    border-left: 2px solid rgb(var(--ink) / 0.15);
+  }
+  article :is(img, video) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+  }
+  article .byline,
+  figcaption {
+    font-size: 13px;
+    line-height: 19px;
+    margin-top: 8px;
+    color: rgb(var(--ink) / 0.5);
+  }
   :root:not(.has-nav) nav:not(:has(div a)) {
     opacity: 0;
     visibility: hidden;
@@ -423,12 +569,15 @@ const { title, description } = Astro.props;
   :root.has-nav:not([data-dock="keep"]) nav div a:nth-child(6) {
     view-transition-name: icon-6;
   }
+  :root.has-nav:not([data-dock="keep"]) nav div a:nth-child(7) {
+    view-transition-name: icon-7;
+  }
   :root.has-nav .head-link {
     view-transition-name: nav-head;
   }
   nav div {
     display: flex;
-    gap: min(20px, calc((100vw - 250px) / 7));
+    gap: min(20px, calc((100vw - 272px) / 8));
   }
   nav div a {
     view-transition-class: icon;
@@ -503,6 +652,9 @@ const { title, description } = Astro.props;
     ::view-transition-group(cell-6),
     ::view-transition-group(icon-6) {
       --i: 6;
+    }
+    ::view-transition-group(icon-7) {
+      --i: 7;
     }
     ::view-transition-group(.cell),
     ::view-transition-group(.icon) {
@@ -583,6 +735,9 @@ const { title, description } = Astro.props;
     p [aria-expanded] {
       transition: background-color 0.2s linear;
     }
+    .reader[open] {
+      animation: reader-in 0.16s ease-out;
+    }
     .cloud {
       transition: background-position-x 0.32s steps(4, end);
       animation: cloud-in 0.32s steps(4, end) 0.4s backwards;
@@ -598,6 +753,12 @@ const { title, description } = Astro.props;
     to {
       opacity: 0;
       translate: 0 6px;
+    }
+  }
+  @keyframes reader-in {
+    from {
+      opacity: 0;
+      transform: scale(0.985);
     }
   }
   @keyframes cloud-in {

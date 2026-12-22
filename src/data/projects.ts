@@ -33,11 +33,12 @@ export type Project = {
   project: string;
   alt: string;
   blurbs: [Rich, Rich];
-  press: { text: string; href: string }[];
+  press: string[];
   overview: Record<(typeof overviewLabels)[number], string>;
   thread: Message[];
   team?: Row[];
   timeline?: Row[];
+  dockOnly?: true;
 };
 
 export const homeBlurb =
@@ -190,6 +191,42 @@ export const projects: Project[] = [
     thread: [],
   },
   {
+    path: "/google/look-and-talk",
+    slug: "look-and-talk",
+    icon: "nest-hub-max",
+    company: "Google",
+    project: "Look and Talk",
+    alt: "Google Nest Hub Max with the four Assistant dots in the corner of its photo frame, front view",
+    blurbs: [
+      [
+        "Built with Google’s ",
+        { text: "Assistant team", panel: "team" },
+        " so people can talk to Nest Hub Max by looking at it, without saying “Hey Google.”",
+      ],
+      [
+        "Announced at Google I/O 2022. Eight machine learning models work together to read distance, gaze, face, voice, and intent, and video never leaves the device.",
+      ],
+    ],
+    press: ["look-and-talk-google-research", "look-and-talk-9to5google"],
+    overview: {
+      Timeline: "2021",
+      Status: "Shipped",
+      Output: "Assistant feature",
+      Users: "1,000,000+",
+      Focus: "Conversation",
+      Platform: "Nest Hub Max",
+      Title: "UX Engineer",
+      Role: "Engineering",
+    },
+    thread: [],
+    team: [
+      { text: "Tuan Anh Nguyen", about: "Research, Engineering, Lead" },
+      { text: "Hideaki Matsui", about: "Design" },
+      { text: "Steve Della Valentina", about: "Engineering" },
+    ],
+    dockOnly: true,
+  },
+  {
     path: "/essential/gem",
     slug: "gem",
     icon: "gem",
@@ -208,7 +245,7 @@ export const projects: Project[] = [
         " before GEM could ship—slow PH-1 sales, leadership controversy, and tight funding left no runway.",
       ],
     ],
-    press: [],
+    press: ["gem-the-verge", "gem-wired", "gem-techcrunch"],
     overview: {
       Timeline: "Oct 2018 – Feb 2020",
       Status: "Cancelled",
@@ -249,3 +286,5 @@ export const projects: Project[] = [
     ],
   },
 ];
+
+export const homeProjects = projects.filter((p) => !p.dockOnly);

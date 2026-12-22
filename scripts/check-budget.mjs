@@ -4,12 +4,28 @@ import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 
 const root = "dist";
 const limit = 14000;
+const lfsMagic = Buffer.from("version");
 const external =
   /<link\b|<script[^>]+src=|<iframe|<use[^>]+href=["']?[^#"']|@import|@font-face/i;
 
 const pages = readdirSync(root, { recursive: true, encoding: "utf8" })
   .filter((file) => file.endsWith(".html"))
   .sort();
+
+const pointers = readdirSync(join(root, "press"), {
+  recursive: true,
+  encoding: "utf8",
+}).filter(
+  (file) =>
+    /\.(webp|mp4)$/.test(file) &&
+    readFileSync(join(root, "press", file))
+      .subarray(0, 7)
+      .equals(lfsMagic),
+);
+if (pointers.length) {
+  console.error(`Git LFS pointers instead of media: ${pointers.join(", ")}`);
+  process.exit(1);
+}
 
 let failed = pages.length === 0;
 const rows = pages.map((file) => {

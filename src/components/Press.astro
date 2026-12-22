@@ -1,0 +1,42 @@
+---
+import { articles } from "../lib/press";
+
+interface Props {
+  slugs: string[];
+}
+
+const links = Astro.props.slugs.map((slug) => ({
+  slug,
+  ...articles[slug]!.frontmatter,
+}));
+---
+
+<p class="press">
+  Press:{" "}
+  {links.map(({ slug, site, url }, i) => (
+    <>
+      {i > 0 && ", "}
+      <a href={url} data-reader={`/press/${slug}`}>
+        {site}
+      </a>
+    </>
+  ))}
+</p>
+<dialog class="reader" aria-label="Article">
+  <header>
+    <i></i>
+    <a></a>
+    <button aria-label="Close">
+      <svg
+        viewBox="0 0 12 12"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+      >
+        <path d="M2 2l8 8M10 2l-8 8" />
+      </svg>
+    </button>
+  </header>
+  <div class="page" tabindex="-1" autofocus></div>
+</dialog>

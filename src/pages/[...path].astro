@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import Nav from "../components/Nav.astro";
+import Press from "../components/Press.astro";
 import Rich from "../components/Rich.astro";
 import renders from "../data/renders.json";
 import {
@@ -47,7 +48,7 @@ const { project: p, open } = Astro.props;
 const title = `Steve at ${p.company}: ${p.project}`;
 const renderMap = renders as unknown as Record<string, unknown>;
 const [small, large] = renderMap[p.slug] as [Rendition, Rendition];
-const diagram = renderMap[`${p.slug}-diagram`] as Diagram;
+const diagram = renderMap[`${p.slug}-diagram`] as Diagram | undefined;
 const turn = renderMap[`${p.slug}-transition`] as Turn | undefined;
 const ratio = Number((small.width / small.height).toFixed(3));
 const scaledWidth = (height: number) => `${Math.round(height * ratio)}px`;
@@ -100,17 +101,7 @@ for (let i = 0; i < p.thread.length; i++) {
         <Rich parts={blurb} page={p.path} open={open} />
       </p>
     ))}
-    {p.press.length > 0 && (
-      <p class="press">
-        Press:{" "}
-        {p.press.map((link, i) => (
-          <>
-            {i > 0 && ", "}
-            <a href={link.href}>{link.text}</a>
-          </>
-        ))}
-      </p>
-    )}
+    {p.press.length > 0 && <Press slugs={p.press} />}
     <div class="panels">
       <dl class="overview">
         {visibleOverviewLabels.map((label) => (
@@ -184,16 +175,18 @@ for (let i = 0; i < p.thread.length; i++) {
         class:list={["hero", turn && "turn"]}
         data-clip={turn && `/renders/${p.slug}-transition`}
       >
-        <picture class="diagram" style={turnGeometry?.diagram}>
-          <source media="(prefers-color-scheme:dark)" srcset={diagram.dark} />
-          <img
-            src={diagram.light}
-            width={diagram.width}
-            height={diagram.height}
-            alt=""
-            decoding="async"
-          />
-        </picture>
+        {diagram && (
+          <picture class="diagram" style={turnGeometry?.diagram}>
+            <source media="(prefers-color-scheme:dark)" srcset={diagram.dark} />
+            <img
+              src={diagram.light}
+              width={diagram.width}
+              height={diagram.height}
+              alt=""
+              decoding="async"
+            />
+          </picture>
+        )}
         <img
           src={small.src}
           srcset={srcset([small, large])}

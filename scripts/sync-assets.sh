@@ -17,6 +17,7 @@ heroes=(
   national-2026 $hr/courtyard-activation-display/out/final/front.png
   light-stage $hr/google-relightables-light-stage/out/transition/hero.png
   nest-hub-aqi $hr/google-nest-hub/out/final/headon_aqi.png
+  look-and-talk $hr/google-nest-hub-max/out/final/headon_look_and_talk.png
   gem $hr/essential-gem/out/final/headon_black.png
 )
 mkdir -p $www/public/renders

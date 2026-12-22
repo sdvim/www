@@ -4,6 +4,7 @@ import {
   toggleHref,
   type Section,
 } from "../data/sections";
+import { closeReader, installReader } from "./reader";
 import { findInternalLink, isMetered, onLinkIntent } from "./link-intent";
 
 type Place = { page: string; section?: Section };
@@ -598,8 +599,10 @@ document.addEventListener("click", (event) => {
 addEventListener("popstate", () => void renderPath(location.pathname));
 
 addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || closeReader()) return;
   const { page, section } = parseRoute(location.pathname);
-  if (event.key === "Escape" && section) navigate(page);
+  if (section) navigate(page);
 });
 
 onLinkIntent(preloadPage);
+installReader();

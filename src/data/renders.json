@@ -59,6 +59,18 @@
       "height": 1070
     }
   ],
+  "look-and-talk": [
+    {
+      "src": "/renders/look-and-talk-800.webp",
+      "width": 800,
+      "height": 574
+    },
+    {
+      "src": "/renders/look-and-talk-1600.webp",
+      "width": 1600,
+      "height": 1149
+    }
+  ],
   "gem": [
     {
       "src": "/renders/gem-800.webp",
