@@ -112,7 +112,7 @@ for (let i = 0; i < p.thread.length; i++) {
       </p>
     )}
     <div class="panels">
-      <dl>
+      <dl class="overview">
         {visibleOverviewLabels.map((label) => (
           <div>
             <dt>{label}</dt>
@@ -137,23 +137,35 @@ for (let i = 0; i < p.thread.length; i++) {
           ))}
         </ol>
       )}
-      {(["team", "timeline"] as const).map(
-        (section) =>
-          p[section] && (
-            <ul
-              id={section}
-              class="list panel"
-              aria-label={sectionLabels[section]}
-              hidden={open !== section}
-            >
-              {p[section].map((row) => (
-                <li class={row.tone}>
-                  <b>{row.text}</b>
-                  <span>{row.about}</span>
-                </li>
-              ))}
-            </ul>
-          ),
+      {p.team && (
+        <dl
+          id="team"
+          class="panel"
+          aria-label={sectionLabels.team}
+          hidden={open !== "team"}
+        >
+          {p.team.map((row) => (
+            <div>
+              <dt>{row.about}</dt>
+              <dd>{row.text}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {p.timeline && (
+        <ul
+          id="timeline"
+          class="list panel"
+          aria-label={sectionLabels.timeline}
+          hidden={open !== "timeline"}
+        >
+          {p.timeline.map((row) => (
+            <li class={row.tone}>
+              <b>{row.text}</b>
+              <span>{row.about}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
     <div class="media stage" style={{ "--ratio": ratio }}>

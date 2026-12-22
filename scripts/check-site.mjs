@@ -430,7 +430,7 @@ try {
   expect(
     "overview dt matches team/timeline label style",
     await run(labelStyle("dt")),
-    await run(labelStyle("#team span")),
+    await run(labelStyle("#timeline span")),
   );
   for (const [w, h, p] of [
     [392, 844, "/"],
@@ -471,7 +471,7 @@ try {
   for (const width of [1470, 392]) {
     await view(width, 844);
     await load(gem);
-    const rows = `JSON.stringify([...document.querySelectorAll("dl > div")].map((d) => Math.round(d.getBoundingClientRect().top - document.querySelector("dl").getBoundingClientRect().top)))`;
+    const rows = `JSON.stringify([...document.querySelectorAll(".overview > div")].map((d) => Math.round(d.getBoundingClientRect().top - document.querySelector("dl").getBoundingClientRect().top)))`;
     const before = await run(rows);
     await click('[aria-controls="team"]');
     await sleep(80);

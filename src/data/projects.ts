@@ -238,12 +238,14 @@ export const projects: Project[] = [
     team: [
       { text: "Kumi Akiyoshi", about: "Design Director" },
       { text: "Hugh Hitchens", about: "Producer" },
-      { text: "Max Keene", about: "Interaction Designer" },
-      { text: "Daniel Stanley", about: "Visual Designer" },
-      { text: "Deepak Varadharaj", about: "Visual Designer" },
-      { text: "Scott Ysebert", about: "Lead UX Engineer" },
-      { text: "Wei Si", about: "UX Engineer" },
-      { text: "Steve Della Valentina", about: "UX Engineer", tone: "bold" },
+      {
+        text: "Daniel Stanley, Max Keene, Deepak Varadharaj",
+        about: "Design",
+      },
+      {
+        text: "Scott Ysebert, Steve Della Valentina, Wei Si",
+        about: "Engineering",
+      },
     ],
     timeline: [
       { text: "Project kickoff", about: "Aug 2018", tone: "dim" },
