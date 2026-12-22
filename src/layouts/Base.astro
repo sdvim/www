@@ -305,10 +305,10 @@ const { title, description } = Astro.props;
   .turn > .diagram,
   .video {
     inset: 0 auto auto 0;
-    width: 100%;
     height: auto;
     transform-origin: 0 0;
-    transform: var(--diagram);
+    transform: scale(calc(1 / var(--fly-scale, 1)))
+      translate(var(--x), var(--y));
   }
   .turn > .diagram img {
     height: auto;
@@ -316,7 +316,7 @@ const { title, description } = Astro.props;
   .video {
     position: absolute;
     z-index: 2;
-    transform: var(--clip);
+    --fly-scale: 1;
   }
   .playing > :not(.video) {
     animation: none;

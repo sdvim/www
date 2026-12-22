@@ -60,14 +60,15 @@ function computeTurnGeometry({ frame, first, last, hero }: Turn) {
   const x = hero[0] + hero[2] / 2 - (last[0] + last[2] / 2) * scale;
   const y = hero[1] + hero[3] / 2 - (last[1] + last[3] / 2) * scale;
   const place = ([left, top, width, height]: Box) => {
-    const unscaledHeight = (large.width * height) / width;
-    const round = (value: number) => Number(value.toFixed(5));
-    const percent = (value: number) => `${round(100 * value)}%`;
-    const moved = `${percent((x + left * scale) / large.width)},${percent((y + top * scale) / unscaledHeight)}`;
-    return `translate(${moved}) scale(${round((width * scale) / large.width)})`;
+    const percent = (value: number) => `${Number((100 * value).toFixed(3))}%`;
+    return {
+      "--x": percent((x + left * scale) / (width * scale)),
+      "--y": percent((y + top * scale) / (height * scale)),
+      width: `calc(${percent((width * scale) / large.width)}*var(--fly-scale,1))`,
+    };
   };
 
-  return { "--clip": place([0, 0, ...frame]), "--diagram": place(first) };
+  return { clip: place([0, 0, ...frame]), diagram: place(first) };
 }
 
 const turnGeometry = turn ? computeTurnGeometry(turn) : undefined;
@@ -181,10 +182,9 @@ for (let i = 0; i < p.thread.length; i++) {
       )}
       <div
         class:list={["hero", turn && "turn"]}
-        style={turnGeometry}
         data-clip={turn && `/renders/${p.slug}-transition`}
       >
-        <picture class="diagram">
+        <picture class="diagram" style={turnGeometry?.diagram}>
           <source media="(prefers-color-scheme:dark)" srcset={diagram.dark} />
           <img
             src={diagram.light}
@@ -206,6 +206,7 @@ for (let i = 0; i < p.thread.length; i++) {
         {turn && (
           <video
             class="video"
+            style={turnGeometry?.clip}
             width={turn.frame[0]}
             height={turn.frame[1]}
             muted

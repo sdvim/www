@@ -224,6 +224,7 @@ function setFlightTransform(hero: HTMLElement, from: Box, to: Box) {
   const scale = to.width / from.width;
   const x = to.x - rect.x - scale * (from.x - rect.x);
   const y = to.y - rect.y - scale * (from.y - rect.y);
+  hero.style.setProperty("--fly-scale", `${scale}`);
   hero.style.setProperty("--from", `translate(${x}px,${y}px) scale(${scale})`);
 }
 
@@ -242,7 +243,7 @@ function pinToRect(element: HTMLElement, rect: DOMRect) {
 }
 
 function clearPin(element: HTMLElement) {
-  for (const prop of [...PIN_PROPERTIES, "--from"]) {
+  for (const prop of [...PIN_PROPERTIES, "--from", "--fly-scale"]) {
     element.style.removeProperty(prop);
   }
 }
