@@ -242,6 +242,7 @@ const { title, description } = Astro.props;
   }
   .hero {
     position: relative;
+    isolation: isolate;
     pointer-events: none;
     display: grid;
     transform-origin: 0 0;
@@ -275,6 +276,8 @@ const { title, description } = Astro.props;
   }
   .playing > .video {
     opacity: 1;
+    mix-blend-mode: plus-lighter;
+    animation: show 0.1s ease-in-out;
   }
   [data-fly] > img {
     transition: none;
@@ -293,26 +296,22 @@ const { title, description } = Astro.props;
   [data-fly="back"] > .diagram {
     animation: show 0.8s linear both;
   }
-  .turn {
-    position: relative;
+  .turn > .diagram,
+  .video {
+    transform-origin: 0 0;
+    transform: var(--diagram);
   }
-  .turn > .diagram {
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: var(--sw);
-    height: auto;
-    margin: var(--sy) 0 0 var(--sx);
-  }
-  .turn > .diagram img {
-    height: auto;
+  .turn > .diagram img,
+  .video {
+    object-fit: fill;
   }
   .video {
     position: absolute;
     z-index: 2;
-    inset: 0 auto auto 0;
-    width: var(--w);
-    aspect-ratio: var(--cell);
-    margin: var(--y) 0 0 var(--x);
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: var(--clip);
   }
   .playing > :not(.video) {
     animation: none;
@@ -320,10 +319,7 @@ const { title, description } = Astro.props;
   }
   .playing[data-fly="in"] > .diagram,
   .playing[data-fly="back"] > img {
-    animation: hold 0.05s;
-  }
-  .landed > .video {
-    mix-blend-mode: plus-lighter;
+    animation: hand-off 0.1s ease-in-out;
   }
   .panels,
   main > .list {
@@ -539,6 +535,11 @@ const { title, description } = Astro.props;
       opacity: 0;
     }
     to {
+      opacity: 1;
+    }
+  }
+  @keyframes hand-off {
+    from {
       opacity: 1;
     }
   }

@@ -11,7 +11,7 @@ const base = `http://localhost:${port}`;
 const chromePath =
   process.env.CHROME ??
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const gem = "/at/essential/gem";
+const gem = "/essential/gem";
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const failures = [];
 const expect = (label, actual, wanted) => {
@@ -190,8 +190,7 @@ try {
       const cells = [...document.querySelectorAll('.grid a[href="' + page + '"] .diagram')].filter(seen).length;
       const layers = [...document.querySelectorAll(".hero")].flatMap((h) => [...h.querySelectorAll(":scope > .diagram, :scope > img, video")]).filter((e) => seen(e) && (e.localName !== "video" || e.readyState >= 2)).map((e) => e.localName);
       if (layers.includes("video")) window.videoFrames[window.videoFrames.length - 1]++;
-      const fly = document.querySelector("[data-fly]")?.getAnimations().find((a) => a.animationName === "fly");
-      const handoff = fly && (fly.playState === "finished" || fly.currentTime < 100);
+      const handoff = !!document.querySelector("[data-fly] video")?.getAnimations().length;
       if (!handoff && (cells + layers.length > 2 || (cells && layers.length) || (layers.includes("video") && layers.length > 1))) window.copies.push(Math.round(performance.now() - t0) + "ms " + cells + " cell + " + layers);
       if (performance.now() - t0 < 2000) requestAnimationFrame(frame);
     };
@@ -225,20 +224,20 @@ try {
     ["home -> gem", () => click(`.grid a[href="${gem}"]`), gem],
     [
       "gem -> light stage",
-      () => click(`nav a[href="/at/google/light-stage"]`),
-      "/at/google/light-stage",
+      () => click(`nav a[href="/google/light-stage"]`),
+      "/google/light-stage",
     ],
     ["light stage -> gem", () => click(`nav a[href="${gem}"]`), gem],
     ["gem -> home", () => click(".home-link"), "/"],
     ["back", () => run("history.back()"), gem],
-    ["back", () => run("history.back()"), "/at/google/light-stage"],
+    ["back", () => run("history.back()"), "/google/light-stage"],
     ["forward", () => run("history.forward()"), gem],
     ["forward", () => run("history.forward()"), "/"],
   ];
   const titles = {
     "/": "Steve Della Valentina",
     [gem]: "Steve at Essential: GEM Prototype",
-    "/at/google/light-stage": "Steve at Google: Light Stage",
+    "/google/light-stage": "Steve at Google: Light Stage",
   };
   for (const [label, act, path] of steps) {
     if (label === "home -> gem" || label === "gem -> home")
@@ -282,7 +281,7 @@ try {
   );
   expect("nav reserves its space on home", await run(tops), freshTops);
 
-  const fetched = `[...new Set(performance.getEntriesByType("resource").map((e) => e.name.match(/[\\w-]+-transition|\\/at\\/.*|gem-(?:800|1600)/)?.[0]).filter(Boolean))].sort()`;
+  const fetched = `[...new Set(performance.getEntriesByType("resource").map((e) => e.name.match(/[\\w-]+-transition|\\/(?:courtyard|essential|google)\\/.*|gem-(?:800|1600)/)?.[0]).filter(Boolean))].sort()`;
   await view(1470, 800);
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
   await load("/");
@@ -362,7 +361,7 @@ try {
   }
 
   await view(1470, 800);
-  for (const path of [gem, "/at/courtyard/slab"]) {
+  for (const path of [gem, "/courtyard/slab", "/google/light-stage"]) {
     await load("/");
     const cell = `.grid a[href="${path}"]`;
     for (const [label, region, selector] of [
@@ -396,13 +395,13 @@ try {
     );
     expect(`tap highlight removed at ${width}px`, tapHL, "rgba(0, 0, 0, 0)");
   }
-  await load("/at/google/light-stage");
+  await load("/google/light-stage");
   for (const [w, h] of [
     [1470, 800],
     [392, 844],
   ]) {
     await view(w, h);
-    await load("/at/google/light-stage");
+    await load("/google/light-stage");
     expect(
       `light-stage hero fits stage at ${w}x${h}`,
       await run(
@@ -412,7 +411,7 @@ try {
     );
   }
   await view(1470, 800);
-  await load("/at/google/nest-hub-aqi");
+  await load("/google/nest-hub-aqi");
   expect(
     "expanded user count on Nest Hub AQI",
     await run(

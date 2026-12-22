@@ -37,7 +37,7 @@ const flight = (t, selector, page, release) =>
         Math.round(now - start),
         now - previous,
         layers(),
-        !!document.querySelector(".hero.landed"),
+        !!document.querySelector(".hero video")?.getAnimations().length,
       ]);
       previous = now;
       if (now - start < 1300) requestAnimationFrame(step);
@@ -70,7 +70,7 @@ const flight = (t, selector, page, release) =>
 window.rigScenarios = {
   async turn(t) {
     const params = new URLSearchParams(location.search);
-    const to = params.get("to") ?? "/at/essential/gem";
+    const to = params.get("to") ?? "/essential/gem";
     const clips = () =>
       performance
         .getEntriesByType("resource")
@@ -92,7 +92,7 @@ window.rigScenarios = {
 
   async trip(t) {
     const to =
-      new URLSearchParams(location.search).get("to") ?? "/at/essential/gem";
+      new URLSearchParams(location.search).get("to") ?? "/essential/gem";
     const stats = (deltas) => {
       const sorted = [...deltas].sort((a, b) => a - b);
       return {
@@ -214,7 +214,7 @@ window.rigScenarios = {
     if (step === "fresh") {
       await t.log("fresh home", state());
       await t.shot("fresh-home");
-      t.tap('.grid a[href="/at/essential/gem"]');
+      t.tap('.grid a[href="/essential/gem"]');
       await t.sleep(1800);
       t.tap(".home-link");
       const samples = [];

@@ -424,7 +424,7 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
         for (const anim of newHero.getAnimations({ subtree: true })) {
           anim.cancel();
         }
-        newHero.classList.remove("playing", "landed");
+        newHero.classList.remove("playing");
         newHero.classList.add("ready");
         clearPin(newHero);
         if (stage.isConnected) stage.append(newHero);
@@ -436,7 +436,7 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
       returningRect &&
       arriving
     ) {
-      arriving.style.visibility = "hidden";
+      arriving.style.opacity = "0";
       const arrivingBox = measureArtBox(arriving);
       neighbourAnims = staggerGridNeighbours(newMain, arriving);
 
@@ -465,7 +465,7 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
       }
 
       land = () => {
-        arriving.style.visibility = "";
+        arriving.style.opacity = "";
       };
     }
   });
@@ -476,7 +476,9 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
     aborted = true;
     delete document.documentElement.dataset.dock;
     for (const anim of neighbourAnims) anim.cancel();
+    const backdropOpacity = backdrop && getComputedStyle(backdrop).opacity;
     backdropAnim?.cancel();
+    backdrop?.animate({ opacity: [backdropOpacity!, "0"] }, NEIGHBOUR_FADE_MS);
     land();
     flight.layer?.remove();
     vt.skipTransition();
@@ -529,21 +531,21 @@ async function changePage(doc: Document, fromPage: string, toPage: string) {
     ]);
     if (aborted) return;
 
-    if (canFlyIn && flight.video && flight.hero.classList.contains("playing")) {
-      flight.hero.classList.add("landed");
-      await Promise.all([
-        settle(newImage!, [0, 1]),
-        settle(flight.video, [1, 0]),
-      ]);
-    } else if (canFlyBack && arriving) {
+    if (flight.video && flight.hero.classList.contains("playing")) {
+      const still = canFlyIn
+        ? newImage!
+        : flight.hero.querySelector(":scope > .diagram")!;
+      await Promise.all([settle(still, [0, 1]), settle(flight.video, [1, 0])]);
+    }
+    if (canFlyBack && arriving) {
       await arriving
         .querySelector<HTMLImageElement>(".diagram img")!
         .decode()
         .catch(() => {});
       if (aborted) return;
-      arriving.style.visibility = "";
-      await settle(arriving, [0, 1]);
-      await settle(flight.hero, [1, 0]);
+      arriving.style.opacity = "";
+      flight.hero.style.opacity = "0";
+      await sleep(SETTLE_MS);
     }
     if (aborted) return;
   } else {

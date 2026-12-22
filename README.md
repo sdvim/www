@@ -24,7 +24,7 @@ Scenarios tap real elements, measure (boxes, hit tests, frame times) and print r
 
 ## Content and assets
 
-- Copy and overview data: `src/data/projects.ts`. Pages are generated from it: `/at/<company>/<project>`, plus `/team`, `/timeline` and `/thoughts` where a project has them.
+- Copy and overview data: `src/data/projects.ts`. Pages are generated from it: `/<company>/<project>`, plus `/team`, `/timeline` and `/thoughts` where a project has them.
 - Client behaviour: `src/scripts/site.ts`, bundled and inlined into every page at build time.
 - Turn clips: `/renders/<slug>-transition{-sm}{-dark}{-rev}.{webm|mp4}`. Pages carry the base path in `data-clip`; `site.ts` adds the rest, with `-sm` below 900px. Phones preload every clip on home; with a mouse, `src/scripts/link-intent.ts` reports a link after an 80 ms hover, focus or press, and `site.ts` preloads that page, its images and its clip. An optional `backdrop` in `renders.json` fades in place behind the flying hero.
 - `scripts/sync-assets.sh` pulls diagrams, icons, renders and `src/data/renders.json` from the hardware-renders repo into `src/assets/`, `public/` and `src/data/`.
