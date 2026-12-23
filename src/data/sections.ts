@@ -2,7 +2,6 @@ export const sectionLabels = {
   team: "Team",
   timeline: "Timeline",
   sources: "Sources",
-  thoughts: "Thoughts",
 } as const;
 
 export type Section = keyof typeof sectionLabels;

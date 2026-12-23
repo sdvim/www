@@ -31,7 +31,6 @@ export function getStaticPaths() {
       ...(project.team ? (["team"] as const) : []),
       ...(project.timeline ? (["timeline"] as const) : []),
       ...(project.sources ? (["sources"] as const) : []),
-      ...(project.thread.length ? (["thoughts"] as const) : []),
     ];
     return [undefined, ...sections].map((open) => ({
       params: {
@@ -89,17 +88,6 @@ const placeScreen = ({ frame, quad, lcd }: DeviceScreen) =>
 
 const screen = getScreen(p.slug);
 const Screen = `${p.slug}-screen` as "div";
-
-const bubbleDelays: number[] = [];
-for (let i = 0; i < p.thread.length; i++) {
-  if (i === 0) {
-    bubbleDelays.push(0);
-  } else {
-    const textLength = p.thread[i]!.text.length;
-    const pause = Math.min(1100, Math.max(450, 350 + 14 * textLength));
-    bubbleDelays.push(bubbleDelays[i - 1]! + pause);
-  }
-}
 ---
 
 <Base
@@ -130,23 +118,6 @@ for (let i = 0; i < p.thread.length; i++) {
           </div>
         ))}
       </dl>
-      {p.thread.length > 0 && (
-        <ol
-          id="thoughts"
-          class:list={["chat", { away: open !== "thoughts" }]}
-          aria-label={sectionLabels.thoughts}
-          hidden={open !== "thoughts"}
-        >
-          {p.thread.map((message, i) => (
-            <li
-              class:list={["fade", { visitor: message.from === "visitor" }]}
-              style={`--delay:${bubbleDelays[i]}ms`}
-            >
-              {message.text}
-            </li>
-          ))}
-        </ol>
-      )}
       {p.team && (
         <dl
           id="team"
@@ -250,5 +221,5 @@ for (let i = 0; i < p.thread.length; i++) {
       </div>
     </div>
   </main>
-  <Nav project={p} open={open} />
+  <Nav project={p} />
 </Base>

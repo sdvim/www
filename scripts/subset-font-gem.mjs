@@ -20,7 +20,7 @@ const instances = {
 const digits = [..."0123456789"];
 const capitals = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 const characters = [
-  ...` !&'()+,-./:?’…${digits.join("")}${capitals}${capitals.toLowerCase()}`,
+  ...` !#$%&'()*+,-./:;?@’”…${digits.join("")}${capitals}${capitals.toLowerCase()}`,
 ].sort();
 const quoted = ["gem/content.ts", "player.ts"].flatMap((file) =>
   readFileSync(new URL(file, screens), "utf8").match(/"[^"\n]*\w[^"\n]*"/g),
@@ -39,6 +39,7 @@ const lines = [
   ]),
   "Spotify Camera Mail Calendar Instagram Essential Inbox",
   "LTE+ JIO Yes No Maybe No events All clean!",
+  "Messages Message from Visitor now Aa ABC",
 ];
 
 const response = await fetch(release);

@@ -1,9 +1,12 @@
-import type { Air } from "./air";
 import { HubScreen } from "./hub/hub";
-import { nameSky } from "./hub/weather-icon";
 import { addStyle, waitUntil, type Demo } from "./live-screen";
 import css from "./look-and-talk.css?inline";
-import { animateSpeech, animateThinking, dots } from "./look-and-talk/dots";
+import {
+  animateMurmur,
+  animateSpeech,
+  animateThinking,
+  dots,
+} from "./look-and-talk/dots";
 import dotsCss from "./look-and-talk/dots.css?inline";
 import { player } from "./player";
 import { allowsMotion } from "../scripts/motion";
@@ -29,21 +32,13 @@ const PROCESSING_MS = 2_000;
 const PLATE_MS = 2_600;
 const ANSWER_MS = 3_500;
 
-const markup = `
-  <section class="forecast">
-    <button class="cover" data-open="ambient" aria-label="Photo frame"></button>
-    <strong data-text="sky"></strong>
-    <p class="range">↑ <span data-text="high"></span> ↓ <span data-text="low"></span></p>
-    <div><span data-icon></span><b data-text="temperature"></b></div>
-  </section>`;
-
 const assistant = `
   <div class="plate">
     <span class="dots">${dots}</span>
     <svg viewBox="0 0 111 100"><circle cx="30" cy="30" r="30" fill="#4285f4"/><circle cx="80" cy="45" r="15" fill="#ea4335"/><circle cx="80" cy="82" r="17.5" fill="#fbbc05"/><circle cx="103" cy="27" r="7.5" fill="#34a853"/></svg>
     <p aria-live="polite"><span data-text="words"></span><i data-text="newest"></i></p>
   </div>
-  <img class="face" src="/head.webp?v=2" alt="" />
+  <img class="face" src="/avatar.webp" alt="" />
   <button class="talk" aria-label="Talk"></button>`;
 
 class LookAndTalk extends HubScreen {
@@ -80,7 +75,6 @@ class LookAndTalk extends HubScreen {
 
   protected draw() {
     super.draw();
-    this.find(".handle").insertAdjacentHTML("beforebegin", markup);
     this.find(".handle").insertAdjacentHTML("afterend", assistant);
     this.#enter("ready");
   }
@@ -91,16 +85,6 @@ class LookAndTalk extends HubScreen {
       signal,
     });
     signal.addEventListener("abort", () => this.#turn.abort());
-  }
-
-  protected showAir(air: Air) {
-    super.showAir(air);
-    this.setText("sky", nameSky(air.weatherCode, air.isDay));
-    this.find(".range").hidden = !this.forecast;
-    if (!this.forecast) return;
-    const { temperature } = this.forecast.weather;
-    this.setText("high", `${Math.round(Math.max(...temperature))}°`);
-    this.setText("low", `${Math.round(Math.min(...temperature))}°`);
   }
 
   protected takeOver() {
@@ -124,12 +108,20 @@ class LookAndTalk extends HubScreen {
     this.#enter("ready");
   }
 
+  protected async converse({ wait }: Demo) {
+    await wait(SEEN_MS);
+    await this.#ask(this.#pickCommand(), wait);
+  }
+
+  #pickCommand() {
+    return this.#commands[this.#asked++ % this.#commands.length]!;
+  }
+
   async #talk() {
     this.#turn.abort();
     this.#turn = new AbortController();
     if (this.dataset.stage !== "ready") return this.#enter("ready");
-    const command = this.#commands[this.#asked++ % this.#commands.length]!;
-    await this.#ask(command, waitUntil(this.#turn.signal)).then(
+    await this.#ask(this.#pickCommand(), waitUntil(this.#turn.signal)).then(
       () => this.#enter("ready"),
       () => {},
     );
@@ -161,7 +153,7 @@ class LookAndTalk extends HubScreen {
 
   #enter(stage: Stage) {
     const animate = {
-      listening: animateSpeech,
+      listening: animateMurmur,
       transcribing: animateSpeech,
       processing: animateThinking,
     };

@@ -1,4 +1,5 @@
 const DOT_HEIGHT = 9.5;
+const MURMUR = 0.2;
 const SPEECH_MS = 3_400;
 const BEAT_MS = 1_933;
 const LEAD_IN_MS = 111;
@@ -31,13 +32,21 @@ const speech = [
 
 export const dots = "<i><b></b></i>".repeat(speech.length);
 
-export const animateSpeech = (holder: Element) =>
+const animateBars = (holder: Element, loudness: number) =>
   [...holder.querySelectorAll("b")].map((dot, i) =>
     dot.animate(
-      { height: speech[i]!.map((height) => `${height / DOT_HEIGHT}em`) },
+      {
+        height: speech[i]!.map(
+          (height) => `${1 + (height / DOT_HEIGHT - 1) * loudness}em`,
+        ),
+      },
       { duration: SPEECH_MS, iterations: Infinity },
     ),
   );
+
+export const animateSpeech = (holder: Element) => animateBars(holder, 1);
+
+export const animateMurmur = (holder: Element) => animateBars(holder, MURMUR);
 
 const kick = (dot: number, beats: number): Keyframe[] =>
   Array.from({ length: beats }, (_, beat) => {

@@ -18,6 +18,13 @@ const AMBIENT_MS = 6_000;
 const READ_MS = 2_200;
 const LEAVE_MS = 450;
 
+const rankTier = (aqi: number) => tiers.indexOf(findTier(aqi));
+
+function readDismissedTier() {
+  const { day, tier } = JSON.parse(localStorage.dismissedAir ?? "{}");
+  return day === new Date().toDateString() ? tier : 0;
+}
+
 const scale = `<span class="scale">${tiers.map(({ color }) => `<i style="background:${color}"></i>`).join("")}</span>`;
 
 const badge = `<button class="badge" data-open="report"></button>`;
@@ -120,8 +127,8 @@ class NestHubAqi extends HubScreen {
     this.#air = air;
     const { aqi } = air.stations[0]!;
     const { name, color, tint, accent } = findTier(aqi);
-    this.lcd.classList.toggle("alerting", aqi > ALERT_ABOVE);
-    this.find(".alert").inert = aqi <= ALERT_ABOVE;
+    if (aqi <= ALERT_ABOVE) delete localStorage.dismissedAir;
+    this.#showAlert(aqi > ALERT_ABOVE && rankTier(aqi) > readDismissedTier());
     this.find(".badge").textContent = `${aqi} AQI`;
     this.setText("aqi", `${aqi}`);
     this.setText("tier", name);
@@ -131,6 +138,27 @@ class NestHubAqi extends HubScreen {
       this.lcd.style.setProperty(`--${name}`, value);
     this.#showStations();
     if (this.dataset.view === "report") this.#showMap();
+  }
+
+  #showAlert(isShown: boolean) {
+    const alert = this.find(".alert");
+    this.lcd.classList.toggle("alerting", isShown);
+    alert.inert = !isShown;
+    if (isShown) alert.classList.remove("swept");
+  }
+
+  #dismissAlert() {
+    localStorage.dismissedAir = JSON.stringify({
+      day: new Date().toDateString(),
+      tier: rankTier(this.#air.stations[0]!.aqi),
+    });
+    this.#showAlert(false);
+  }
+
+  protected close(card: HTMLElement) {
+    if (!card.matches(".alert")) return super.close(card);
+    card.classList.add("swept");
+    this.#dismissAlert();
   }
 
   #showStations() {
@@ -190,6 +218,8 @@ class NestHubAqi extends HubScreen {
   protected open(view: View) {
     super.open(view);
     if (view !== "report") return;
+    if (this.lcd.matches(".alerting") && this.dataset.mode === "user")
+      this.#dismissAlert();
     this.#openStation(1);
     this.#showMap();
   }

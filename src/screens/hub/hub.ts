@@ -9,13 +9,14 @@ import { addStyle, LiveScreen } from "../live-screen";
 import css from "./hub.css?inline";
 import { icon, type Icon } from "./icons";
 import { photos } from "./photos";
-import { weatherIcon } from "./weather-icon";
+import { nameSky, weatherIcon } from "./weather-icon";
 import { allowsMotion, animationsEnd } from "../../scripts/motion";
 
 export type View = "ambient" | "home" | "spotify" | "report" | "forecast";
 
 const PHOTO_MS = 10_000;
 const DRAG_SHARE = 0.02;
+const EDGE_SHARE = 0.06;
 const SWIPE_SHARE = 0.25;
 
 const playback = (action: string, label: string, image: Icon) =>
@@ -36,7 +37,7 @@ const markup = `
       <div class="row">
         <time data-text="time"></time>
         <div>
-          <div class="weather"><span data-icon></span><span data-text="temperature"></span></div>
+          <button class="weather" data-open="forecast" aria-label="Weather"><span data-icon></span><span data-text="temperature"></span></button>
         </div>
       </div>
     </div>
@@ -66,6 +67,12 @@ const markup = `
       <p class="times"><span data-text="elapsed"></span><span data-text="length"></span></p>
       <div class="controls">${controls}${playback("like", "Like", "like")}</div>
     </div>
+  </section>
+  <section class="forecast">
+    <button class="cover" data-open="ambient" aria-label="Photo frame"></button>
+    <strong data-text="sky"></strong>
+    <p class="range">↑ <span data-text="high"></span> ↓ <span data-text="low"></span></p>
+    <div><span data-icon></span><b data-text="temperature"></b></div>
   </section>
   <button class="handle" data-open="ambient" aria-label="Photo frame"></button>`;
 
@@ -116,6 +123,7 @@ export abstract class HubScreen extends LiveScreen {
     ]);
     this.forecast = forecast;
     this.showLive();
+    void document.fonts.load('1em "Google Sans Regular"');
   }
 
   protected listen(signal: AbortSignal) {
@@ -150,6 +158,12 @@ export abstract class HubScreen extends LiveScreen {
     this.setText("temperature", `${temperature}°`);
     for (const holder of this.lcd.querySelectorAll("[data-icon]"))
       holder.innerHTML = weatherIcon(weatherCode, isDay);
+    this.setText("sky", nameSky(weatherCode, isDay));
+    this.find(".range").hidden = !this.forecast;
+    if (!this.forecast) return;
+    const temperatures = this.forecast.weather.temperature;
+    this.setText("high", `${Math.round(Math.max(...temperatures))}°`);
+    this.setText("low", `${Math.round(Math.min(...temperatures))}°`);
   }
 
   protected open(view: View) {
@@ -174,6 +188,10 @@ export abstract class HubScreen extends LiveScreen {
     this.open("ambient");
   }
 
+  protected close(card: HTMLElement) {
+    this.open(card.matches(".spotify") ? "home" : "ambient");
+  }
+
   async #showPhoto(by: number) {
     photoIndex = (photoIndex + by + photos.length) % photos.length;
     const { src, place, date } = photos[photoIndex]!;
@@ -194,10 +212,13 @@ export abstract class HubScreen extends LiveScreen {
 
   #swipe(start: PointerEvent) {
     this.#isDragged = false;
-    const section = (start.target as Element).closest("section");
-    if (!section) return;
-    const isPhoto = section.matches(".ambient");
-    const { width } = this.lcd.getBoundingClientRect();
+    const card = (start.target as Element).closest<HTMLElement>(
+      ".alert, section",
+    );
+    if (!card) return;
+    const isPhoto = card.matches(".ambient");
+    const { left, width } = card.getBoundingClientRect();
+    const startShare = (start.clientX - left) / width;
     const share = ({ clientX }: PointerEvent) =>
       (clientX - start.clientX) / width;
     const swipe = new AbortController();
@@ -207,21 +228,22 @@ export abstract class HubScreen extends LiveScreen {
       (event) => {
         if (Math.abs(share(event)) > DRAG_SHARE) this.#isDragged = true;
         if (isPhoto || !this.#isDragged) return;
-        section.classList.add("dragged");
-        section.style.setProperty("--swiped", `${Math.max(0, share(event))}`);
+        card.classList.add("dragged");
+        card.style.setProperty("--swiped", `${Math.max(0, share(event))}`);
       },
       { signal },
     );
     const finish = (event: PointerEvent) => {
       swipe.abort();
-      section.classList.remove("dragged");
-      section.style.removeProperty("--swiped");
+      card.classList.remove("dragged");
+      card.style.removeProperty("--swiped");
       if (event.type !== "pointerup" || Math.abs(share(event)) < SWIPE_SHARE)
         return;
       const isBack = share(event) > 0;
-      if (isPhoto) void this.#showPhoto(isBack ? -1 : 1);
-      else if (isBack)
-        this.open(section.matches(".spotify") ? "home" : "ambient");
+      const fromEdge = isBack ? startShare : 1 - startShare;
+      if (isPhoto && fromEdge < EDGE_SHARE) this.open("home");
+      else if (isPhoto) void this.#showPhoto(isBack ? -1 : 1);
+      else if (isBack) this.close(card);
     };
     addEventListener("pointerup", finish, { signal });
     addEventListener("pointercancel", finish, { signal });

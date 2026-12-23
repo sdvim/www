@@ -1,7 +1,6 @@
 export type Rich = (
   string | { text: string; panel: "team" | "timeline" | "sources" }
 )[];
-export type Message = { from: "visitor" | "steve"; text: string };
 export type Row = { text: string; about: string; dim?: true };
 export type Source = { about: string; names: { text: string; href: string }[] };
 
@@ -27,7 +26,7 @@ export type Project = {
   blurb: Rich;
   press: string[];
   overview: Record<(typeof overviewLabels)[number], string>;
-  thread: Message[];
+  hasDemo?: true;
   isDarkRoom?: boolean;
   team?: Row[];
   timeline?: Row[];
@@ -63,7 +62,6 @@ export const projects: Project[] = [
       Title: "Design Engineer",
       Role: "Strategic direction",
     },
-    thread: [],
   },
   {
     path: "/courtyard/slab",
@@ -84,7 +82,6 @@ export const projects: Project[] = [
       Title: "Design Engineer",
       Role: "Collaborative craft",
     },
-    thread: [],
   },
   {
     path: "/courtyard/national-2026",
@@ -105,7 +102,6 @@ export const projects: Project[] = [
       Title: "Design Engineer",
       Role: "End-to-end owner",
     },
-    thread: [],
   },
   {
     path: "/google/light-stage",
@@ -126,7 +122,6 @@ export const projects: Project[] = [
       Title: "UX Engineer",
       Role: "Collaborative build",
     },
-    thread: [],
     isDarkRoom: true,
   },
   {
@@ -154,7 +149,6 @@ export const projects: Project[] = [
       Title: "UX Engineer",
       Role: "Scoped execution",
     },
-    thread: [],
     sources: [
       {
         about: "Air quality on Nest Hub",
@@ -206,7 +200,7 @@ export const projects: Project[] = [
       Title: "UX Engineer",
       Role: "Engineering",
     },
-    thread: [],
+    hasDemo: true,
     team: [
       { text: "Tuan Anh Nguyen", about: "Research, Engineering, Lead" },
       { text: "Hideaki Matsui", about: "Design" },
@@ -237,14 +231,7 @@ export const projects: Project[] = [
       Title: "UX Engineer",
       Role: "Directed exploration",
     },
-    thread: [
-      { from: "visitor", text: "What was this for?" },
-      { from: "steve", text: "We honestly never knew." },
-      {
-        from: "steve",
-        text: "It was fun to make but it really had no direction.",
-      },
-    ],
+    hasDemo: true,
     team: [
       { text: "Kumi Akiyoshi", about: "Design Director" },
       { text: "Hugh Hitchens", about: "Producer" },

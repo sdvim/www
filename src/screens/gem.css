@@ -15,7 +15,10 @@ gem-screen {
       sans-serif;
     background: #000;
     border-radius: 2.35em;
-    filter: contrast(1.2) brightness(0.95);
+    box-shadow:
+      0 0 0 0.06em #000,
+      0 0 0 0.2em light-dark(#0009, #000);
+    filter: contrast(1.08) brightness(0.9);
   }
   section {
     opacity: 0;
@@ -26,6 +29,7 @@ gem-screen {
   &:is([data-view="lock"], [data-view="asleep"]) .lock,
   &[data-view="home"] .home,
   &[data-view="spotify"] .spotify,
+  &[data-view="messages"] .messages,
   &[data-view="mail"] .mail,
   &[data-view="calendar"] .calendar {
     opacity: 1;
@@ -147,6 +151,47 @@ gem-screen {
       width: 4em;
       height: 4em;
     }
+  }
+
+  .notification:not([hidden]) {
+    position: absolute;
+    left: 27em;
+    top: 2.8em;
+    width: 21em;
+    height: 8.4em;
+    padding: 0.8em 1em;
+    border-radius: 1em;
+    background: #0000008c;
+    backdrop-filter: blur(1.5em);
+    font-size: 2em;
+    line-height: 1.4;
+    text-align: left;
+    display: grid;
+    align-content: center;
+    color: #ffffffb3;
+
+    > span {
+      display: flex;
+      align-items: center;
+      gap: 0.5em;
+      margin-bottom: 0.6em;
+      font-size: 0.8em;
+      opacity: 0.7;
+    }
+    svg {
+      width: 1.875em;
+      height: 1.875em;
+    }
+    small {
+      margin-left: auto;
+      font-size: 1em;
+    }
+    strong {
+      color: #f2f2f2;
+    }
+  }
+  &[data-view="asleep"] .notification {
+    visibility: hidden;
   }
 
   .home {
@@ -450,6 +495,223 @@ gem-screen {
       border: 0.1em solid #f2f2f2;
       border-radius: 50%;
     }
+  }
+
+  .messages {
+    button {
+      touch-action: manipulation;
+    }
+    :is(:disabled, [aria-disabled="true"]) svg {
+      opacity: 0.3;
+    }
+  }
+  .thread {
+    position: absolute;
+    left: 6em;
+    width: 48em;
+    height: 100%;
+    padding: 0 1em;
+    display: flex;
+    flex-direction: column;
+  }
+  .bubbles {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+
+    > :first-child {
+      margin-top: auto;
+    }
+  }
+  .bubble {
+    flex: none;
+    align-self: start;
+    max-width: 20em;
+    margin-bottom: 0.75em;
+    padding: 0.55em 0.75em;
+    border-radius: 1.25em;
+    background: #24242c;
+    overflow-wrap: anywhere;
+  }
+  .lcd .bubble {
+    color: #9595a6;
+  }
+  .lcd .mine {
+    align-self: end;
+    background: #3a56e6;
+    color: #f2f2f2;
+  }
+  .typing {
+    display: flex;
+    align-items: center;
+    gap: 0.3em;
+    height: 2.5em;
+
+    i {
+      width: 0.4em;
+      height: 0.4em;
+      border-radius: 50%;
+      background: currentColor;
+    }
+  }
+  .compose {
+    position: relative;
+    display: flex;
+    align-items: end;
+    gap: 1em;
+    padding-bottom: 1em;
+    background: #000;
+
+    p {
+      width: 20em;
+      min-height: 2.5em;
+      padding: 0.55em 3em 0.55em 0.75em;
+      border-radius: 1.25em;
+      background: #33333e;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    span:empty::after {
+      content: "Aa";
+      position: absolute;
+      color: #9595a6;
+    }
+    i {
+      display: inline-block;
+      width: 0.1em;
+      height: 1.5em;
+      margin: -0.3em 0 -0.35em;
+      background: #3a56e6;
+    }
+    button {
+      position: absolute;
+      left: 35.5em;
+      bottom: 1.5em;
+      width: 4em;
+      height: 4em;
+      border-radius: 50%;
+      background: #3a56e6;
+      display: grid;
+      place-items: center;
+    }
+    [aria-disabled="true"] {
+      background: #4a4a55;
+    }
+    b {
+      width: 2.5em;
+      font-size: 2em;
+      line-height: 2.5;
+      border-radius: 50%;
+      background: #866dcf;
+      text-align: center;
+      font-weight: 500;
+    }
+  }
+  .keyboard {
+    position: absolute;
+    left: 54em;
+    width: 48em;
+    height: 100%;
+    padding-left: 6em;
+    border-left: 0.1em solid #2b2b34;
+
+    > div,
+    .layer > div {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 5.6em;
+    }
+    .layer {
+      display: block;
+      height: auto;
+    }
+    > .media {
+      position: absolute;
+      left: 0;
+      top: 5.6em;
+      width: 6em;
+      height: 22.4em;
+      flex-direction: column;
+      gap: 3.2em;
+      opacity: 0.3;
+    }
+    .words button {
+      flex: 1;
+      font-size: 1.8em;
+      line-height: 1.6;
+    }
+    .words button + button {
+      border-left: 0.06em solid #2b2b34;
+    }
+    [data-key] {
+      flex: none;
+      width: 1.615em;
+      height: 2.154em;
+      border-radius: 0.385em;
+      font-size: 2.6em;
+      font-weight: 500;
+      line-height: 1;
+    }
+    [data-do],
+    [data-key=" "] {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 5.4em;
+      height: 4em;
+      border-radius: 2em;
+      background: #24242c;
+      font-size: 1em;
+    }
+    [data-key=" "] {
+      width: 15.6em;
+      margin: 0 1em;
+    }
+    [data-do="switch"] {
+      width: 3.889em;
+      height: 2.222em;
+      margin-right: 0.556em;
+      font-size: 1.8em;
+      font-weight: 500;
+    }
+    [data-do="send"] {
+      width: 7em;
+      margin-left: 1em;
+    }
+    [data-do="shift"] {
+      margin-right: 0.6em;
+    }
+    [data-do="erase"] {
+      margin-left: 1.2em;
+    }
+    [aria-pressed="false"] svg {
+      fill: none;
+      stroke: #f2f2f2;
+      stroke-width: 2;
+    }
+    :is(.down, :active) {
+      background: #ffffff1a;
+    }
+    [data-key]:not([data-key=" "]):is(.down, :active)::after {
+      content: attr(data-key);
+      position: absolute;
+      left: -3.04em;
+      top: -1.77em;
+      width: 1.923em;
+      height: 1.923em;
+      border-radius: 0.77em;
+      background: #f2f2f2;
+      box-shadow: 0 0.08em 0.15em #0009;
+      color: #000;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      z-index: 1;
+    }
+  }
+  .lcd .shifted [data-key] {
+    text-transform: uppercase;
   }
 
   .mail {
@@ -793,7 +1055,7 @@ gem-screen {
     pointer-events: none;
     background: linear-gradient(
       165.7deg,
-      light-dark(#c8c8cd40, #0000) 66%,
+      light-dark(#c8c8cd26, #0000) 66%,
       #0000 72%
     );
   }
@@ -840,6 +1102,30 @@ gem-screen {
     &[data-from="lock"][data-view="home"] .tile:nth-child(n + 2) {
       animation-delay: calc(var(--time) * var(--turn, 2));
     }
+    .notification {
+      animation: notify calc(var(--time) * 1.5) cubic-bezier(0.3, 0, 0, 1);
+    }
+    &[data-view="messages"] .keyboard {
+      animation: slide-in calc(var(--time) * 2) cubic-bezier(0.3, 0, 0, 1);
+    }
+    .bubble {
+      animation: receive calc(var(--time) * 1.5) cubic-bezier(0.3, 0, 0, 1);
+    }
+    .mine {
+      animation-name: send;
+    }
+    .typing i {
+      animation: pulse calc(var(--time) * 5) infinite;
+    }
+    .typing i:nth-child(2) {
+      animation-delay: calc(var(--time) * 0.75);
+    }
+    .typing i:nth-child(3) {
+      animation-delay: calc(var(--time) * 1.5);
+    }
+    .compose i {
+      animation: blink calc(var(--time) * 5) steps(1) infinite;
+    }
     .pull i {
       transition: scale var(--time) cubic-bezier(0.3, 0, 0, 1);
     }
@@ -851,5 +1137,41 @@ gem-screen {
 @keyframes arrive {
   from {
     transform: translateX(70em) scale(2);
+  }
+}
+@keyframes notify {
+  from {
+    opacity: 0;
+    transform: translateX(4em);
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+@keyframes receive {
+  from {
+    opacity: 0;
+    transform: translateY(1em);
+  }
+}
+@keyframes send {
+  from {
+    transform: translate(calc(100% - 23em), 3.25em);
+  }
+}
+@keyframes pulse {
+  30% {
+    opacity: 0.3;
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
   }
 }

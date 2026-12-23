@@ -43,7 +43,7 @@ const subsets = {
     { weight: 500, tabular: true, lines: ["0123456789"] },
     { weight: 600, tabular: true, lines: ["0123456789 AQI"] },
   ],
-  "look-and-talk/google-sans-regular": [
+  "hub/google-sans-regular": [
     {
       weight: 400,
       lines: [

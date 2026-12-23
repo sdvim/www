@@ -45,6 +45,22 @@ export const receiveMails = (): Mail[] => [
   },
 ];
 
+export const conversation = {
+  question: "What was this for?",
+  reply: "We honestly never knew.",
+  prompt: "Really?",
+  explanation: "It was fun to make but it really had no direction.",
+  thanks: "Ha, love it!",
+};
+
+const words =
+  "I we it the was honestly never knew really fun make had no but direction to this thanks hello yes".split(
+    " ",
+  );
+
+export const predictWords = (start: string) =>
+  words.filter((word) => word.startsWith(start.toLowerCase())).slice(0, 3);
+
 const dentist = {
   time: "10:00 - 11:00 AM",
   title: "Dental appointment at Dr.Rosman",

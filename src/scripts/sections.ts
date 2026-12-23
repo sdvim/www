@@ -10,8 +10,6 @@ export function showSection(section?: Section) {
     const name = control.getAttribute("aria-controls");
     control.ariaExpanded = String(name === section);
   }
-  document.querySelector<HTMLElement>(".panels")!.dataset.from =
-    visible?.id ?? "";
   if (visible) void fadeOut(visible, () => (visible.hidden = true));
   if (section) {
     const panel = document.getElementById(section)!;

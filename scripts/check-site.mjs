@@ -1324,12 +1324,7 @@ try {
       `[...document.querySelectorAll("nav div a")].map((a) => a.pathname)`,
     );
     const layouts = [];
-    for (const path of [
-      ...paths,
-      `${gem}/team`,
-      `${gem}/timeline`,
-      `${gem}/thoughts`,
-    ]) {
+    for (const path of [...paths, `${gem}/team`, `${gem}/timeline`]) {
       await load(path);
       layouts.push(
         await run(
@@ -1379,19 +1374,12 @@ try {
       team.overview,
       await run("document.activeElement.getAttribute('aria-controls')"),
     ],
-    [["thoughts:true", "team:false", "timeline:true"], "0", "team"],
+    [["team:false", "timeline:true"], "0", "team"],
   );
   await click('[aria-controls="timeline"]');
   await record("timeline", `${gem}/timeline`);
-  await click('nav [aria-controls="thoughts"]');
-  const thoughts = await record("thoughts", `${gem}/thoughts`);
-  expect("cloud at the X", thoughts.cloud, "100%");
-  await click('nav [aria-controls="thoughts"]');
-  expect(
-    "thoughts closed, cloud back",
-    (await record("active control closes", gem)).cloud,
-    "50%",
-  );
+  await click('[aria-controls="timeline"]');
+  await record("active control closes", gem);
   await click('[aria-controls="team"]');
   await record("team again", `${gem}/team`);
   await press("Escape", "Escape", 27);
@@ -1433,17 +1421,12 @@ try {
   await press("Enter", "Enter", 13);
   await sleep(600);
   keyed.push(await run("location.pathname"));
-  await run(`document.querySelector('nav [aria-controls="thoughts"]').focus()`);
-  await press("Enter", "Enter", 13);
-  await sleep(600);
-  keyed.push(await run("location.pathname"));
   await press("Enter", "Enter", 13);
   await sleep(600);
   keyed.push(await run("location.pathname"));
   expect("keyboard Enter and Tab drive sections", keyed, [
     `${gem}/team`,
     `${gem}/timeline`,
-    `${gem}/thoughts`,
     gem,
   ]);
   for (const width of [390, 393, 1470]) {
@@ -1600,6 +1583,46 @@ try {
     [parseInt(highBadge) > 300, highTier],
     [true, "Hazardous"],
   );
+  const alerting = `document.querySelector(".lcd").matches(".alerting")`;
+  const alertStates = [await run(alerting)];
+  await dragMouse(await across(".alert", 0.2), await across(".alert", 0.8));
+  alertStates.push(await run(alerting), await run(hubState));
+  await dragMouse(await across(range, 0.95), await across(range, 0.7));
+  alertStates.push(await run(alerting));
+  await dragMouse(await across(range, 0.7), await across(range, 0.05));
+  await dragMouse(await across(range, 0.05), await across(range, 0.7));
+  alertStates.push(await run(alerting));
+  await dragMouse(await across(range, 0.7), await across(range, 0.95));
+  alertStates.push(await run(alerting));
+  expect(
+    "a swipe dismisses the air quality card until the air has been fine",
+    alertStates,
+    [true, false, [true, "user", "ambient"], false, true, true],
+  );
+  await click(".weather");
+  await sleep(500);
+  const swiped = [await run(hubState)];
+  await dragMouse(
+    await across(".forecast", 0.03),
+    await across(".forecast", 0.6),
+  );
+  swiped.push(await run(hubState));
+  await dragMouse(
+    await across(".ambient", 0.97),
+    await across(".ambient", 0.4),
+  );
+  swiped.push(await run(hubState));
+  await dragMouse(await across(".home", 0.03), await across(".home", 0.6));
+  swiped.push(await run(hubState));
+  expect(
+    "the weather opens the forecast, a swipe goes back, the photo's edge opens home",
+    swiped,
+    ["forecast", "ambient", "home", "ambient"].map((view) => [
+      true,
+      "user",
+      view,
+    ]),
+  );
   await click(".badge");
   await sleep(500);
   expect("the badge opens the report", await run(hubState), [
@@ -1660,6 +1683,14 @@ try {
       `[document.querySelector("gem-screen [data-play=toggle]").ariaLabel, document.querySelector("gem-screen [data-text=track]").textContent, document.querySelector("gem-screen [data-text=elapsed]").textContent !== "0:00"]`,
     ),
     ["Pause", "Somewhere in Between", true],
+  );
+  const homeLook = `JSON.stringify([...document.querySelectorAll("gem-screen .lcd *")].map((element) => { const { color, backgroundColor, fontSize, padding, position } = getComputedStyle(element); return [element.className.baseVal ?? element.className, color, backgroundColor, fontSize, padding, position]; }))`;
+  const lookAfterHub = await run(homeLook);
+  await load(gem);
+  expect(
+    "GEM looks the same after a hub page as on its own",
+    lookAfterHub === (await run(homeLook)),
+    true,
   );
   await run("localStorage.clear()");
   await load(lookAndTalk);
@@ -1723,17 +1754,68 @@ try {
     ),
     [true],
   );
-  expect("the GEM screen idles first", await run(gemState), [
+  expect("the GEM screen idles on the lock", await run(gemState), [
     true,
     "idle",
-    "home",
+    "lock",
   ]);
   await sleep(6800);
   expect("the GEM screen demos itself", await run(gemState), [
     true,
     "demo",
-    "mail",
+    "home",
   ]);
+  const gemReaches = (condition, ms) =>
+    run(`new Promise((done, fail) => {
+      setTimeout(fail, ${ms}, "the GEM never reached: ${condition}");
+      setInterval(() => (${condition}) && done(), 50);
+    })`);
+  const bubbles = `[...document.querySelectorAll("gem-screen .bubble")].map(({ textContent }) => textContent)`;
+  await run(
+    `document.querySelector("gem-screen").dispatchEvent(new Event("think"))`,
+  );
+  await sleep(2000);
+  expect(
+    "a text arrives on the GEM lock screen",
+    await run(
+      `[document.querySelector("gem-screen").dataset.view, document.querySelector(".notification").checkVisibility()]`,
+    ),
+    ["lock", true],
+  );
+  await gemReaches(
+    `document.querySelectorAll('gem-screen .bubble').length === 4`,
+    30000,
+  );
+  expect("the GEM keyboard types and sends the reply", await run(bubbles), [
+    "What was this for?",
+    "We honestly never knew.",
+    "Really?",
+    "It was fun to make but it really had no direction.",
+  ]);
+  await gemReaches(
+    `document.querySelector('gem-screen').dataset.view === 'lock'`,
+    6000,
+  );
+  await click(".power");
+  await click(".lock .cover");
+  await click(".lock .cover");
+  await sleep(1500);
+  await click(".tile [data-open=messages]");
+  await sleep(600);
+  for (const key of ["h", "i", "o"]) await click(`[data-key=${key}]`);
+  await click("[data-do=erase]");
+  await click("[data-do=switch]");
+  await click('[data-key="!"]');
+  const draft = await run(
+    `document.querySelector("[data-text=draft]").textContent`,
+  );
+  await click(".compose [data-do=send]");
+  await sleep(2200);
+  expect(
+    "typing on the GEM by hand sends and gets an answer",
+    [draft, ...(await run(bubbles))],
+    ["Hi!", "What was this for?", "Hi!", "Ha, love it!"],
+  );
   const pull = async () => {
     const from = await across(".pull", 0.5);
     await dragMouse(from, { x: from.x - 90, y: from.y });

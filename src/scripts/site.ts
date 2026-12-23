@@ -32,6 +32,10 @@ document.addEventListener("click", (event) => {
     event.preventDefault();
     switchLight();
   }
+  if (link?.hash === "#demo" && !isModified) {
+    event.preventDefault();
+    document.querySelector(".screen")!.dispatchEvent(new Event("think"));
+  }
   if (!link || isModified || link.target || link.download) return;
   if (link.hash && link.pathname === location.pathname) return;
   event.preventDefault();
@@ -42,7 +46,7 @@ addEventListener("popstate", () => void renderPath(location.pathname));
 
 addEventListener("keydown", (event) => {
   const focused = event.target as HTMLElement;
-  if (event.key === " " && focused.matches("a[role=switch]")) {
+  if (event.key === " " && focused.matches("a[role]")) {
     event.preventDefault();
     focused.click();
   }

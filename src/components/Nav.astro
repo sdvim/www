@@ -1,21 +1,17 @@
 ---
 import { icons } from "../lib/svgs";
 import { projects, type Project } from "../data/projects";
-import { sectionLabels, toggleHref, type Section } from "../data/sections";
 
 interface Props {
   project?: Project;
-  open?: Section;
 }
 
-const { project: p, open } = Astro.props;
-const thoughtsToggle = p &&
-  p.thread.length > 0 && {
-    href: toggleHref(p.path, "thoughts", open),
-    "aria-label": sectionLabels.thoughts,
-    "aria-expanded": open === "thoughts",
-    "aria-controls": "thoughts",
-  };
+const { project: p } = Astro.props;
+const demoButton = p?.hasDemo && {
+  href: "#demo",
+  role: "button" as const,
+  "aria-label": "Demo",
+};
 const lightSwitch = p?.isDarkRoom && {
   href: "#light",
   role: "switch" as const,
@@ -52,8 +48,8 @@ const waveOrder = projects
         />
       ))}
   </div>
-  <a class="head-link" {...thoughtsToggle} {...lightSwitch}>
-    <img src="/head.webp?v=2" alt="" width="26" height="26" />
+  <a class="head-link" {...demoButton} {...lightSwitch}>
+    <img src="/head.webp?v=3" alt="" width="26" height="26" />
     <span class="cloud" />
     <span class="bulb" />
   </a>

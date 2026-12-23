@@ -76,9 +76,6 @@ nav svg {
   background-image: url(/thought.webp);
   background-position-x: 50%;
 }
-[aria-expanded="true"] > .cloud {
-  background-position-x: 100%;
-}
 .bulb {
   width: 1rem;
   aspect-ratio: 1;
@@ -92,10 +89,10 @@ nav svg {
     background-position-x: calc(var(--grown) * 50%);
   }
 }
-.head-link:not([aria-controls]) > .cloud {
+.head-link:not([role="button"]) > .cloud {
   background-position-x: 0%;
 }
-.head-link:not([role]) > .bulb {
+.head-link:not([role="switch"]) > .bulb {
   --grown: 0;
 }
 @keyframes form {

@@ -38,6 +38,7 @@ export abstract class LiveScreen extends HTMLElement {
   protected abstract showTime(now: Date): void;
   protected abstract rest(): void;
   protected abstract perform(demo: Demo): Promise<void>;
+  protected async converse(_: Demo) {}
 
   connectedCallback() {
     this.#ready ??= this.#prepare();
@@ -49,6 +50,7 @@ export abstract class LiveScreen extends HTMLElement {
     this.lcd.addEventListener("click", (event) => this.#operatePlayer(event), {
       signal,
     });
+    this.addEventListener("think", () => void this.#think(), { signal });
     player.addEventListener("change", () => this.showPlayer(), { signal });
     this.showPlayer();
     this.listen(signal);
@@ -85,6 +87,14 @@ export abstract class LiveScreen extends HTMLElement {
       this.rest();
       void this.#play();
     }, HANDS_OFF_MS);
+  }
+
+  async #think() {
+    await this.#ready;
+    this.takeOver();
+    clearTimeout(this.#handsOff);
+    this.rest();
+    void this.#play(true);
   }
 
   async #prepare() {
@@ -127,9 +137,9 @@ export abstract class LiveScreen extends HTMLElement {
     setTimeout(() => this.#tick(), 60_000 - (now.getTime() % 60_000));
   }
 
-  async #play() {
+  async #play(isConversing = false) {
     this.dataset.mode = "idle";
-    if (!allowsMotion()) return;
+    if (!isConversing && !allowsMotion()) return;
     this.#demo = new AbortController();
     const { signal } = this.#demo;
     const wait = waitUntil(signal);
@@ -140,9 +150,15 @@ export abstract class LiveScreen extends HTMLElement {
       this.#finger.remove();
     };
     try {
-      while (true) {
-        this.dataset.mode = "idle";
+      if (isConversing) {
+        this.dataset.mode = "demo";
+        await this.converse({ wait, press });
+        this.rest();
+      }
+      this.dataset.mode = "idle";
+      while (allowsMotion()) {
         await this.perform({ wait, press });
+        this.dataset.mode = "idle";
       }
     } catch (reason) {
       if (!signal.aborted) throw reason;

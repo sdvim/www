@@ -1,19 +1,28 @@
 import css from "./gem.css?inline";
-import { readAgenda, receiveMails, type Mail } from "./gem/content";
+import {
+  conversation,
+  predictWords,
+  readAgenda,
+  receiveMails,
+  type Mail,
+} from "./gem/content";
 import { icon, type Icon } from "./gem/icons";
 import lockWallpaper from "./gem/lock.webp?url&no-inline";
 import waves from "./gem/waves.avif?url&no-inline";
-import { addStyle, LiveScreen, type Demo } from "./live-screen";
+import { addStyle, LiveScreen, waitUntil, type Demo } from "./live-screen";
 import { player } from "./player";
 import { allowsMotion } from "../scripts/motion";
 
-type View = "asleep" | "lock" | "home" | "spotify" | "mail" | "calendar";
+type View =
+  "asleep" | "lock" | "home" | "spotify" | "messages" | "mail" | "calendar";
 
 const UI_WIDTH = 1080;
 const PULL_DISTANCE = 60;
 const DRAG_SLOP = 5;
-const HOME_MS = 6_000;
+const LOCK_MS = 6_000;
 const READ_MS = 2_200;
+const KEY_HOLD_MS = 70;
+const ANSWER_MS = 1_600;
 const DAYS_SHOWN = 14;
 const WAVE_FRAMES = 52;
 const WAVE_FRAME_MS = 1_000;
@@ -36,6 +45,23 @@ const controls = `
   <button data-play="toggle">${icon("play")}${icon("pause")}</button>
   ${playback("next", "Next", "skipForward")}`;
 
+const layers = {
+  letters: ["qwertyuiop", "asdfghjkl", "zxcvbnm"],
+  numbers: ["1234567890", "/@#$%&-+()", "*”’:;!?"],
+};
+type Layer = keyof typeof layers;
+
+const keysOf = (row: string) =>
+  [...row].map((key) => `<button data-key="${key}">${key}</button>`).join("");
+
+const drawLayer = (layer: Layer) => {
+  const [top, middle, bottom] = layers[layer] as [string, string, string];
+  return `
+    <div>${keysOf(top)}</div>
+    <div>${keysOf(middle)}</div>
+    <div>${pressable("shift", "Shift", "shift")}${keysOf(bottom)}${pressable("erase", "Delete", "erase")}</div>`;
+};
+
 const markup = `
   <section class="lock">
     <button class="cover" data-do="unlock" aria-label="Unlock"></button>
@@ -45,12 +71,17 @@ const markup = `
       <svg viewBox="0 0 57 18"><path d="M0 11h4v7H0zM7 8h4v10H7z"/><path opacity=".3" d="M14 4h4v14h-4zM21 0h4v18h-4z"/><rect x="33" y="3" width="21" height="13" rx="3"/><path d="M55 7h2v5h-2z"/><path fill="#4cd964" d="m45 5-6 5h4l-1 4 6-5h-4z"/></svg>
     </div>
     <span class="shortcut">${icon("camera")}</span>
+    <button class="notification" data-open="messages" hidden>
+      <span>${icon("messages")}Messages<small>now</small></span>
+      <strong>Message from Visitor</strong>${conversation.question}
+    </button>
   </section>
   <canvas width="54" height="14"></canvas>
   <section class="home">
     <div class="tiles" data-drag>
       <div class="tile clock"><i></i><i></i><i></i><b>LTE+</b><b><svg viewBox="0 0 12 20"><path d="M4 0h6L8 7h4L4 20l1-9H0z"/></svg></b><small>JIO</small></div>
       ${tile("Spotify", "spotify", `<img data-cover alt="" /><p><strong data-text="track"></strong><span data-text="artist"></span></p><div class="player">${controls}</div>`, true)}
+      ${tile("Messages", "messages", `<div class="latest"><p>Visitor<span data-text="latest"></span></p></div>`, true)}
       ${tile("Camera", "cameraApp")}
       ${tile("Mail", "mail", `<div class="latest"></div>`, true)}
       ${tile("Calendar", "calendar", "", true)}
@@ -64,6 +95,22 @@ const markup = `
       <div class="scrubber"><i></i></div>
       <p class="times"><span data-text="elapsed"></span><span data-text="length"></span></p>
       <div class="player">${icon("shuffle")}${icon("repeat")}${icon("queue")}${icon("devices")}${controls}</div>
+    </div>
+  </section>
+  <section class="messages">
+    <div class="thread">
+      <div class="bubbles" data-drag></div>
+      <div class="compose">
+        <p><span data-text="draft"></span><i></i></p>
+        ${pressable("send", "Send", "send")}
+        <b>V</b>
+      </div>
+    </div>
+    <div class="keyboard">
+      <div class="media">${icon("mic")}${icon("smile")}${icon("gallery")}${icon("camera")}</div>
+      <div class="words"></div>
+      <div class="layer"></div>
+      <div><button data-do="switch"></button>${keysOf(",")}<button data-key=" " aria-label="Space"></button>${keysOf(".")}${pressable("send", "Enter", "enter")}</div>
     </div>
   </section>
   <section class="mail">
@@ -100,6 +147,10 @@ class Gem extends LiveScreen {
   #event = 0;
   #answers = new Map<string, string>();
   #waves = new Image();
+  #draft = "";
+  #isShifted = true;
+  #layer: Layer = "letters";
+  #answer = new AbortController();
 
   protected async build() {
     this.lcd.innerHTML = markup;
@@ -167,14 +218,26 @@ class Gem extends LiveScreen {
   }
 
   protected rest() {
-    this.#open("home");
+    this.#open("lock");
     this.find(".tiles").scrollLeft = 0;
     this.#mails = receiveMails();
     this.#showMail(0);
+    this.#answer.abort();
+    this.lcd.querySelectorAll(".bubble").forEach((bubble) => bubble.remove());
+    this.#addBubble(conversation.question);
+    this.#switchLayer("letters");
+    this.#write("");
   }
 
   protected async perform({ wait, press }: Demo) {
-    await wait(HOME_MS);
+    const slideTiles = (left: number) =>
+      this.find(".tiles").scrollTo({ left, behavior: "smooth" });
+    await wait(LOCK_MS);
+    await press(".lock");
+    this.#act("unlock");
+    await wait(READ_MS);
+    slideTiles(this.find(".messages-tile").offsetLeft);
+    await wait(READ_MS / 2);
     await press("[data-open=mail]");
     this.#open("mail");
     await wait(READ_MS);
@@ -183,7 +246,9 @@ class Gem extends LiveScreen {
     await wait(READ_MS);
     await press(".pull");
     this.#open("home");
-    await wait(READ_MS);
+    await wait(READ_MS / 2);
+    slideTiles(0);
+    await wait(READ_MS / 2);
     await press("[data-open=spotify]");
     this.#open("spotify");
     await wait(READ_MS / 2);
@@ -194,19 +259,47 @@ class Gem extends LiveScreen {
     }
     await wait(READ_MS * 2);
     this.#act("power");
-    await wait(READ_MS);
-    await press(".lock");
-    this.#act("unlock");
-    await wait(READ_MS);
-    await press(".lock");
     if (isMuted) player.toggle();
+    await wait(READ_MS);
     this.rest();
+  }
+
+  protected override async converse({ wait, press }: Demo) {
+    const reply = async (text: string) => {
+      for (const character of text) {
+        const key = this.find(`[data-key="${character.toLowerCase()}"]`);
+        key.classList.add("down");
+        try {
+          await wait(KEY_HOLD_MS);
+        } finally {
+          key.classList.remove("down");
+        }
+        this.#type(character.toLowerCase());
+        await wait(30 + Math.random() * (character === " " ? 180 : 110));
+      }
+      await wait(READ_MS / 4);
+      await press("[data-do=send]");
+      this.#send();
+    };
+    await wait(READ_MS / 2);
+    this.find(".notification").hidden = false;
+    await wait(READ_MS);
+    await press(".notification");
+    this.#open("messages");
+    await wait(READ_MS / 2);
+    await reply(conversation.reply);
+    await wait(READ_MS / 2);
+    await this.#receive(conversation.prompt, wait);
+    await wait(READ_MS / 2);
+    await reply(conversation.explanation);
+    await wait(READ_MS * 1.5);
   }
 
   #open(view: View) {
     this.dataset.from = this.dataset.view;
     this.dataset.view = view;
     const shown = view === "asleep" ? "lock" : view;
+    if (view === "lock") this.find(".notification").hidden = true;
     for (const section of this.lcd.querySelectorAll("section")) {
       section.inert = section.className !== shown;
     }
@@ -217,11 +310,11 @@ class Gem extends LiveScreen {
 
   #handle(target: EventTarget | null) {
     const button = (target as Element).closest<HTMLElement>(
-      "[data-open], [data-do], [data-pick]",
+      "[data-open], [data-do], [data-pick], [data-key]",
     );
     if (!button) return;
     this.takeOver();
-    const { open, do: action, pick, index } = button.dataset;
+    const { open, do: action, pick, index, key } = button.dataset;
     const isKeyboard = button.matches(":focus-visible");
     const keepFocus = (selector: string) => {
       if (isKeyboard) this.find(selector).focus({ preventScroll: true });
@@ -232,6 +325,7 @@ class Gem extends LiveScreen {
       this.#open(open as View);
       keepFocus(".pull");
     }
+    if (key) this.#type(key);
     if (action) this.#act(action);
     if (pick) {
       this.#pick(pick, Number(index));
@@ -248,6 +342,91 @@ class Gem extends LiveScreen {
       this.#showMail(Math.min(this.#mail, this.#mails.length - 1));
     }
     if (action === "today") this.#showDay(0);
+    if (action === "shift") this.#shift(!this.#isShifted);
+    if (action === "switch")
+      this.#switchLayer(this.#layer === "letters" ? "numbers" : "letters");
+    if (action === "erase") this.#write(this.#draft.slice(0, -1));
+    if (action === "send" && this.#draft.trim()) {
+      this.#send();
+      this.#answer.abort();
+      this.#answer = new AbortController();
+      this.#receive(conversation.thanks, waitUntil(this.#answer.signal)).catch(
+        () => {},
+      );
+    }
+  }
+
+  #type(key: string) {
+    this.#write(this.#draft + (this.#isShifted ? key.toUpperCase() : key));
+  }
+
+  #write(draft: string) {
+    this.#draft = draft;
+    this.setText("draft", draft);
+    this.find("[data-do=send]").ariaDisabled = String(!draft.trim());
+    this.#shift(/(^|[.!?] )$/.test(draft));
+    this.#scrollThread();
+  }
+
+  #shift(isShifted: boolean) {
+    this.#isShifted = isShifted;
+    this.find(".keyboard").classList.toggle("shifted", isShifted);
+    this.find("[data-do=shift]").ariaPressed = String(isShifted);
+    this.find(".words").innerHTML = this.#predict()
+      .map(
+        (word, i) =>
+          `<button data-pick="word" data-index="${i}">${word}</button>`,
+      )
+      .join("");
+  }
+
+  #predict() {
+    const start = this.#draft.match(/[^ ]*$/)![0];
+    const isCapital = start ? /^[A-Z]/.test(start) : this.#isShifted;
+    return predictWords(start).map((word) =>
+      isCapital ? word[0]!.toUpperCase() + word.slice(1) : word,
+    );
+  }
+
+  #switchLayer(layer: Layer) {
+    this.#layer = layer;
+    this.find(".layer").innerHTML = drawLayer(layer);
+    this.find("[data-do=switch]").textContent =
+      layer === "letters" ? "123" : "ABC";
+    this.find<HTMLButtonElement>("[data-do=shift]").disabled =
+      layer === "numbers";
+    this.#shift(this.#isShifted);
+  }
+
+  #send() {
+    this.#addBubble(this.#draft.trim(), "mine");
+    this.#write("");
+  }
+
+  async #receive(text: string, wait: Demo["wait"]) {
+    const dots = this.#addBubble("", "typing");
+    dots.innerHTML = "<i></i><i></i><i></i>";
+    try {
+      await wait(ANSWER_MS);
+    } finally {
+      dots.remove();
+    }
+    this.#addBubble(text);
+  }
+
+  #addBubble(text: string, kind = "") {
+    const bubble = document.createElement("p");
+    bubble.className = `bubble ${kind}`;
+    bubble.textContent = text;
+    this.find(".bubbles").append(bubble);
+    if (text) this.setText("latest", text);
+    this.#scrollThread();
+    return bubble;
+  }
+
+  #scrollThread() {
+    const bubbles = this.find(".bubbles");
+    bubbles.scrollTop = bubbles.scrollHeight;
   }
 
   #pick(kind: string, index: number) {
@@ -257,6 +436,10 @@ class Gem extends LiveScreen {
       mail.isStarred = !mail.isStarred;
       this.#showMail(this.#mail);
     }
+    if (kind === "word")
+      this.#write(
+        `${this.#draft.replace(/[^ ]*$/, "")}${this.#predict()[index]} `,
+      );
     if (kind === "day") this.#showDay(index);
     if (kind === "event") this.#showEvent(index);
     if (kind === "answer") {
@@ -286,7 +469,7 @@ class Gem extends LiveScreen {
     this.find(".replies").innerHTML =
       mail?.replies.map((reply) => `<span>${reply}</span>`).join("") ?? "";
     this.find("[data-do=delete]").inert = !mail;
-    this.find(".latest").innerHTML = this.#mails
+    this.find(".mail-tile .latest").innerHTML = this.#mails
       .slice(0, 2)
       .map(({ from, subject }) => `<p>${from}<span>${subject}</span></p>`)
       .join("");

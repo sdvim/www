@@ -93,8 +93,8 @@ vips arrayjoin "$cells" $tmp/og.v --across 3
 vips gravity $tmp/og.v $tmp/og-card.v centre 1200 630
 vips jpegsave $tmp/og-card.v $www/public/og/home.jpg --Q 85 --background 255 --strip
 
-vips extract_band $hr/mockups/head/head.png $tmp/colour.v 0 --n 3
-vips extract_band $hr/mockups/head/head.png $tmp/alpha.v 3
+vips extract_band $hr/mockups/head/head-neutral.png $tmp/colour.v 0 --n 3
+vips extract_band $hr/mockups/head/head-neutral.png $tmp/alpha.v 3
 vips rank $tmp/alpha.v $tmp/inner.v 7 7 0
 vips relational_const $tmp/inner.v $tmp/clean.v moreeq 250
 vips bandjoin "$tmp/colour.v $tmp/clean.v" $tmp/a.v
@@ -108,6 +108,8 @@ vips bandjoin "$tmp/a.v $tmp/alpha.v" $tmp/b.v
 vips copy $tmp/b.v $tmp/a.v --interpretation srgb
 vips thumbnail $tmp/a.v $tmp/head.v 112
 vips webpsave $tmp/head.v $www/public/head.webp --Q 80 --smart-subsample --effort 6 --strip
+vips thumbnail $hr/mockups/head/avatar.png $tmp/avatar.v 160
+vips webpsave $tmp/avatar.v $www/public/avatar.webp --Q 80 --smart-subsample --effort 6 --strip
 cp $hr/icons/{thought,bulb}.webp $www/public/
 
 node -e '
