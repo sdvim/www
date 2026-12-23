@@ -112,13 +112,13 @@ p [aria-expanded="true"] {
   background: color-mix(in srgb, var(--accent) 15%, #0000);
   text-decoration-color: #0000;
 }
-:is(p, dd, small) a {
+:is(p, dd) a {
   text-decoration-line: underline;
   text-decoration-thickness: 0.0625rem;
   text-decoration-color: color-mix(in srgb, currentColor 16%, #0000);
   text-underline-offset: 0.1875rem;
 }
-:is(p, dd, small) a:is(:hover, :focus-visible) {
+:is(p, dd) a:is(:hover, :focus-visible) {
   text-decoration-color: currentColor;
 }
 :focus-visible {
@@ -167,7 +167,6 @@ picture img {
 }
 .list span,
 .press,
-.credit,
 main > p + p,
 dt {
   font-size: 0.78125rem;
@@ -287,7 +286,6 @@ main > dl {
     grid-row: 3;
   }
   .press,
-  .credit,
   main > p + p {
     grid-row: 4;
   }
@@ -302,7 +300,6 @@ main > dl {
   }
   .list span,
   .press,
-  .credit,
   main > p + p,
   dt {
     font-size: 0.8125rem;

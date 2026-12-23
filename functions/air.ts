@@ -1,16 +1,19 @@
 type Visitor = { latitude?: string; longitude?: string; country?: string };
 
-const CACHE_SECONDS = 900;
-const HOURS = 8;
+const CACHE_SECONDS = 8 * 60 * 60;
+const FORECAST_HOURS = 25;
 
 const roundToTenth = (degrees: string) => Number(degrees).toFixed(1);
 
-async function fetchJson(url: string) {
-  const response = await fetch(url, {
-    cf: { cacheEverything: true, cacheTtl: CACHE_SECONDS },
-  } as RequestInit);
+async function fetchHourly(url: string) {
+  const response = await fetch(
+    `${url}&forecast_hours=${FORECAST_HOURS}&timeformat=unixtime`,
+    {
+      cf: { cacheEverything: true, cacheTtl: CACHE_SECONDS },
+    } as RequestInit,
+  );
   if (!response.ok) throw new Error(`${response.status} from ${url}`);
-  return response.json();
+  return (await response.json()).hourly;
 }
 
 export async function onRequestGet({ request }: { request: Request }) {
@@ -23,19 +26,22 @@ export async function onRequestGet({ request }: { request: Request }) {
   const unit = country === "US" ? "fahrenheit" : "celsius";
   try {
     const [weather, air] = await Promise.all([
-      fetchJson(
-        `https://api.open-meteo.com/v1/forecast?${place}&current=temperature_2m,weather_code,is_day&temperature_unit=${unit}`,
+      fetchHourly(
+        `https://api.open-meteo.com/v1/forecast?${place}&hourly=temperature_2m,weather_code,is_day&temperature_unit=${unit}`,
       ),
-      fetchJson(
-        `https://air-quality-api.open-meteo.com/v1/air-quality?${place}&hourly=us_aqi&forecast_hours=${HOURS}`,
+      fetchHourly(
+        `https://air-quality-api.open-meteo.com/v1/air-quality?${place}&hourly=us_aqi`,
       ),
     ]);
     return Response.json(
       {
-        temperature: Math.round(weather.current.temperature_2m),
-        weatherCode: weather.current.weather_code,
-        isDay: weather.current.is_day === 1,
-        aqi: air.hourly.us_aqi,
+        weather: {
+          start: weather.time[0],
+          temperature: weather.temperature_2m,
+          code: weather.weather_code,
+          isDay: weather.is_day,
+        },
+        air: { start: air.time[0], aqi: air.us_aqi },
       },
       { headers: { "Cache-Control": `private, max-age=${CACHE_SECONDS}` } },
     );

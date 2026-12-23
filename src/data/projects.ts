@@ -1,6 +1,9 @@
-export type Rich = (string | { text: string; panel: "team" | "timeline" })[];
+export type Rich = (
+  string | { text: string; panel: "team" | "timeline" | "sources" }
+)[];
 export type Message = { from: "visitor" | "steve"; text: string };
 export type Row = { text: string; about: string; dim?: true };
+export type Source = { about: string; names: { text: string; href: string }[] };
 
 export const plainText = (rich: Rich) =>
   rich.map((part) => (typeof part === "string" ? part : part.text)).join("");
@@ -28,6 +31,7 @@ export type Project = {
   isDarkRoom?: boolean;
   team?: Row[];
   timeline?: Row[];
+  sources?: Source[];
   dockOnly?: true;
 };
 
@@ -133,9 +137,15 @@ export const projects: Project[] = [
     project: "Nest Hub AQI",
     alt: "Google Nest Hub showing a local air quality reading, front view",
     blurb: [
-      "Built with the Assistant team to show live local air quality on Nest Hub’s ambient photo frame. It shipped worldwide during the 2021 wildfire season, with status tiers and voice forecast cards.",
+      "Built with the Assistant team to show ",
+      { text: "live local air quality", panel: "sources" },
+      " on Nest Hub’s ambient photo frame. It shipped worldwide during the 2021 wildfire season, with status tiers and voice forecast cards.",
     ],
-    press: [],
+    press: [
+      "nest-hub-aqi-9to5google",
+      "nest-hub-aqi-android-police",
+      "nest-hub-aqi-gizmodo",
+    ],
     overview: {
       Timeline: "2021",
       Status: "Shipped",
@@ -145,6 +155,26 @@ export const projects: Project[] = [
       Role: "Scoped execution",
     },
     thread: [],
+    sources: [
+      {
+        about: "Air quality on Nest Hub",
+        names: [
+          { text: "AirNow", href: "https://www.airnow.gov/" },
+          { text: "PurpleAir", href: "https://www2.purpleair.com/" },
+        ],
+      },
+      {
+        about: "Air quality here",
+        names: [
+          { text: "CAMS", href: "https://atmosphere.copernicus.eu/" },
+          { text: "Open-Meteo", href: "https://open-meteo.com/" },
+        ],
+      },
+      {
+        about: "Weather here",
+        names: [{ text: "Open-Meteo", href: "https://open-meteo.com/" }],
+      },
+    ],
   },
   {
     path: "/google/look-and-talk",

@@ -1480,6 +1480,26 @@ try {
   });
   await view(392, 844);
   await load("/google/light-stage");
+  expect(
+    "the light and its bulb switch at once",
+    await run(`(() => {
+      const shown = () => [
+        getComputedStyle(document.documentElement).backgroundColor,
+        getComputedStyle(document.querySelector(".bulb")).backgroundPositionX,
+        document.getAnimations().filter(({ playState }) => playState === "running").length,
+      ];
+      const seen = [];
+      for (let i = 0; i < 2; i++) {
+        document.querySelector("[role=switch]").click();
+        seen.push(shown());
+      }
+      return seen;
+    })()`),
+    [
+      ["rgb(244, 244, 245)", "100%", 0],
+      ["rgb(0, 0, 0)", "50%", 0],
+    ],
+  );
   const rooms = [await run(room)];
   await click("[role=switch]");
   await sleep(900);
@@ -1510,8 +1530,7 @@ try {
   const hub = "/google/nest-hub-aqi";
   const hubState = `(() => {
     const { dataset, classList } = document.querySelector("nest-hub-aqi-screen");
-    const dimmed = [...document.querySelectorAll(".omitted")].every((e) => getComputedStyle(e).opacity < 0.5);
-    return [classList.contains("ready"), dataset.mode, dataset.view, dimmed];
+    return [classList.contains("ready"), dataset.mode, dataset.view];
   })()`;
   await view(1470, 800);
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
@@ -1527,14 +1546,12 @@ try {
     true,
     "idle",
     "ambient",
-    false,
   ]);
   await sleep(6800);
   expect("the live screen demos itself", await run(hubState), [
     true,
     "demo",
     "report",
-    false,
   ]);
   await click(".reading .back");
   await sleep(500);
@@ -1542,8 +1559,74 @@ try {
     true,
     "user",
     "ambient",
-    true,
   ]);
+  const dragMouse = async (from, to) => {
+    const mouse = (type, { x, y }) =>
+      send("Input.dispatchMouseEvent", {
+        type,
+        x,
+        y,
+        button: "left",
+        buttons: type === "mouseReleased" ? 0 : 1,
+        clickCount: 1,
+      });
+    await mouse("mousePressed", from);
+    for (let i = 1; i <= 5; i++)
+      await mouse("mouseMoved", {
+        x: from.x + ((to.x - from.x) * i) / 5,
+        y: from.y,
+      });
+    await mouse("mouseReleased", to);
+    await sleep(500);
+  };
+  const across = (selector, share) =>
+    run(`(() => {
+      const { x, y, width, height } = document.querySelector("${selector}").getBoundingClientRect();
+      return { x: x + width * ${share}, y: y + height / 2 };
+    })()`);
+  const range = ".aqi-slider input";
+  await dragMouse(await across(range, 0.5), await across(range, 0.05));
+  const reading = `[document.querySelector(".badge").textContent, document.querySelector(".alert strong").textContent]`;
+  const [lowBadge, lowTier] = await run(reading);
+  expect(
+    "the slider lowers the reading",
+    [parseInt(lowBadge) <= 50, lowTier],
+    [true, "Good"],
+  );
+  await dragMouse(await across(range, 0.05), await across(range, 0.95));
+  const [highBadge, highTier] = await run(reading);
+  expect(
+    "the slider raises the reading",
+    [parseInt(highBadge) > 300, highTier],
+    [true, "Hazardous"],
+  );
+  await click(".badge");
+  await sleep(500);
+  expect("the badge opens the report", await run(hubState), [
+    true,
+    "user",
+    "report",
+  ]);
+  expect(
+    "the report fills the display",
+    await run(`document.querySelector(".lcd").scrollLeft`),
+    0,
+  );
+  await dragMouse(await across(".report", 0.05), await across(".report", 0.6));
+  expect("a swipe from the left closes the report", await run(hubState), [
+    true,
+    "user",
+    "ambient",
+  ]);
+  await click('a[href="/google/nest-hub-aqi/sources"]');
+  await sleep(500);
+  expect(
+    "live local air quality opens the sources",
+    await run(
+      `[location.pathname, document.querySelector("#sources").checkVisibility({ opacityProperty: true })]`,
+    ),
+    ["/google/nest-hub-aqi/sources", true],
+  );
   expect("no script errors", errors, []);
 } catch (error) {
   failures.push(String(error));

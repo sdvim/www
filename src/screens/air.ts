@@ -22,6 +22,7 @@ export const renderedAir: Air = {
 };
 
 export const ALERT_ABOVE = 100;
+const HOURS = 8;
 const TIMEOUT_MS = 2_000;
 
 export const tiers: Tier[] = [
@@ -79,24 +80,59 @@ export const findTier = (aqi: number) =>
   tiers.find(({ max }) => aqi <= max) ?? tiers.at(-1)!;
 
 const SCALE_STOPS = [0, 50, 100, 150, 200, 300, 500];
-const SCALE_OFFSETS = [0, 1, 2, 3, 4, 6, 8];
+const SCALE_OFFSETS = [0, 1, 2, 3, 4, 6, 8].map((offset) => offset / 8);
 
-export function placeOnScale(aqi: number) {
-  const reading = Math.min(aqi, 500);
+function interpolate(value: number, from: number[], to: number[]) {
+  const reading = Math.min(value, from.at(-1)!);
   const end = Math.max(
     1,
-    SCALE_STOPS.findIndex((stop) => reading <= stop),
+    from.findIndex((stop) => reading <= stop),
   );
-  const [low, high] = [SCALE_STOPS[end - 1]!, SCALE_STOPS[end]!];
-  const [from, to] = [SCALE_OFFSETS[end - 1]!, SCALE_OFFSETS[end]!];
-  return (from + ((reading - low) / (high - low)) * (to - from)) / 8;
+  const share = (reading - from[end - 1]!) / (from[end]! - from[end - 1]!);
+  return to[end - 1]! + share * (to[end]! - to[end - 1]!);
 }
 
-export async function fetchAir(): Promise<Air | undefined> {
+export const placeOnScale = (aqi: number) =>
+  interpolate(aqi, SCALE_STOPS, SCALE_OFFSETS);
+export const readScale = (place: number) =>
+  Math.round(interpolate(place, SCALE_OFFSETS, SCALE_STOPS));
+
+const SMOKE_CURVE = [1, 1.06, 1.12, 1.08, 0.96, 0.85, 0.76, 0.7];
+
+export const simulateAir = (air: Air, aqi: number): Air => ({
+  ...air,
+  aqi: SMOKE_CURVE.map((share) => Math.min(500, Math.round(aqi * share))),
+});
+
+export type Forecast = {
+  weather: {
+    start: number;
+    temperature: number[];
+    code: number[];
+    isDay: number[];
+  };
+  air: { start: number; aqi: (number | null)[] };
+};
+
+const hoursSince = (start: number) =>
+  Math.floor((Date.now() / 1000 - start) / 3600);
+
+export function readForecast({ weather, air }: Forecast): Air | undefined {
+  const hour = hoursSince(weather.start);
+  const first = hoursSince(air.start);
+  const aqi = air.aqi.slice(first, first + HOURS);
+  if (aqi.length < HOURS || aqi.includes(null)) return;
+  return {
+    temperature: Math.round(weather.temperature[hour]!),
+    weatherCode: weather.code[hour]!,
+    isDay: weather.isDay[hour] === 1,
+    aqi: aqi as number[],
+  };
+}
+
+export async function fetchForecast(): Promise<Forecast | undefined> {
   const response = await fetch("/air", {
     signal: AbortSignal.timeout(TIMEOUT_MS),
   }).catch(() => undefined);
-  if (!response?.ok) return;
-  const air: Air = await response.json();
-  if (air.aqi.every((reading) => reading !== null)) return air;
+  if (response?.ok) return response.json();
 }

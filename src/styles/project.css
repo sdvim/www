@@ -84,9 +84,6 @@ pop-up {
   position: absolute;
   height: auto;
 }
-.credit:not(.live) {
-  visibility: hidden;
-}
 .hero > .diagram,
 .video {
   opacity: 0;
@@ -220,9 +217,17 @@ li:not(.visitor) + .visitor {
     transition-delay: calc(var(--time) * 1.25);
   }
 }
+.stage > * {
+  --spare: 0rem;
+}
+@container (height >= 16rem) {
+  .stage > :has(.screen) {
+    --spare: 3.5rem;
+  }
+}
 @media (width < 56.25em) {
   .stage > * {
-    width: min(100cqw, 100cqh * var(--ratio));
+    width: min(100cqw, (100cqh - var(--spare)) * var(--ratio));
   }
   p + .panels {
     margin-top: 2.8125rem;
@@ -233,7 +238,7 @@ li:not(.visitor) + .visitor {
     width: min(
       100%,
       calc(35rem * var(--ratio)),
-      calc((100dvh - 7rem) * var(--ratio))
+      calc((100dvh - 7rem - var(--spare)) * var(--ratio))
     );
   }
   .chat {

@@ -1,6 +1,7 @@
 export const sectionLabels = {
   team: "Team",
   timeline: "Timeline",
+  sources: "Sources",
   thoughts: "Thoughts",
 } as const;
 

@@ -30,6 +30,7 @@ export function getStaticPaths() {
     const sections: Section[] = [
       ...(project.team ? (["team"] as const) : []),
       ...(project.timeline ? (["timeline"] as const) : []),
+      ...(project.sources ? (["sources"] as const) : []),
       ...(project.thread.length ? (["thoughts"] as const) : []),
     ];
     return [undefined, ...sections].map((open) => ({
@@ -130,12 +131,6 @@ for (let i = 0; i < p.thread.length; i++) {
       <Rich parts={p.blurb} page={p.path} open={open} />
     </p>
     {p.press.length > 0 && <Press slugs={p.press} />}
-    {screen && (
-      <small class="credit">
-        Live weather and air: <a href="https://open-meteo.com/">Open-Meteo</a>,{" "}
-        <a href="https://atmosphere.copernicus.eu/">CAMS</a>
-      </small>
-    )}
     <div class="panels">
       <dl class="overview">
         {overviewLabels.map((label) => (
@@ -173,6 +168,28 @@ for (let i = 0; i < p.thread.length; i++) {
             <div>
               <dt>{row.about}</dt>
               <dd>{row.text}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {p.sources && (
+        <dl
+          id="sources"
+          class:list={["panel fade", { away: open !== "sources" }]}
+          aria-label={sectionLabels.sources}
+          hidden={open !== "sources"}
+        >
+          {p.sources.map(({ about, names }) => (
+            <div>
+              <dt>{about}</dt>
+              <dd>
+                {names.map(({ text, href }, i) => (
+                  <>
+                    {i > 0 && ", "}
+                    <a href={href}>{text}</a>
+                  </>
+                ))}
+              </dd>
             </div>
           ))}
         </dl>

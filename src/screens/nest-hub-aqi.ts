@@ -1,11 +1,15 @@
 import {
   ALERT_ABOVE,
-  fetchAir,
+  fetchForecast,
   findTier,
   placeOnScale,
+  readForecast,
+  readScale,
   renderedAir,
+  simulateAir,
   tiers,
   type Air,
+  type Forecast,
 } from "./air";
 import css from "./nest-hub-aqi.css?inline";
 import { weatherIcon } from "./weather-icon";
@@ -19,6 +23,7 @@ const AMBIENT_MS = 6_000;
 const READ_MS = 2_200;
 const TAP_MS = 450;
 const DRAG_STEP_MS = 420;
+const SWIPE_SHARE = 0.25;
 
 const scale = `<span class="scale">${tiers.map(({ color }) => `<i style="background:${color}"></i>`).join("")}</span>`;
 
@@ -29,7 +34,7 @@ const markup = `
       <div class="row">
         <time data-text="time"></time>
         <div>
-          <div class="weather omitted"><span data-icon></span><span data-text="temperature"></span></div>
+          <div class="weather"><span data-icon></span><span data-text="temperature"></span></div>
           <button class="badge" data-open="report"></button>
         </div>
       </div>
@@ -52,7 +57,18 @@ const markup = `
       <input type="range" min="0" max="7" value="0" aria-label="Hour" />
     </div>
   </section>
-  <i class="handle omitted"></i>`;
+  <i class="handle"></i>`;
+
+const tierGradient = `linear-gradient(90deg, ${tiers
+  .map(
+    ({ color, max }, i) =>
+      `${color} ${i ? placeOnScale(tiers[i - 1]!.max) * 100 : 0}% ${placeOnScale(max) * 100}%`,
+  )
+  .join()})`;
+
+const sliderMarkup = `
+  <button aria-pressed="true">Live</button>
+  <input type="range" min="0" max="1" step="0.005" aria-label="Air quality index" />`;
 
 const usesTwelveHours = new Intl.DateTimeFormat([], {
   hour: "numeric",
@@ -88,7 +104,9 @@ const systemScheme = () => (prefers("color-scheme: dark") ? "dark" : "light");
 
 class NestHubAqi extends HTMLElement {
   #air: Air = renderedAir;
+  #forecast: Forecast | undefined;
   #lcd = document.createElement("div");
+  #slider = document.createElement("div");
   #finger = document.createElement("i");
   #life = new AbortController();
   #demo = new AbortController();
@@ -110,6 +128,20 @@ class NestHubAqi extends HTMLElement {
         this.#open(button.dataset.open as View);
         this.#find(`.${this.dataset.view} [data-open]`).focus();
       },
+      { signal },
+    );
+    this.#slider.addEventListener("input", () => this.#simulate(), { signal });
+    this.#slider.querySelector("button")?.addEventListener(
+      "click",
+      () => {
+        this.#takeOver();
+        this.#showLive();
+      },
+      { signal },
+    );
+    this.#find(".report").addEventListener(
+      "pointerdown",
+      (event) => this.#swipe(event),
       { signal },
     );
     this.#hourInput.addEventListener("input", () => this.#showReading(), {
@@ -147,24 +179,54 @@ class NestHubAqi extends HTMLElement {
     this.#lcd.className = "lcd";
     this.#lcd.innerHTML = markup;
     this.#finger.className = "finger";
-    this.append(this.#lcd);
-    this.#showAir(renderedAir);
+    this.#slider.className = "aqi-slider";
+    this.#slider.innerHTML = sliderMarkup;
+    this.#slider.style.setProperty("--tiers", tierGradient);
+    this.append(this.#lcd, this.#slider);
+    this.#showLive();
     this.#open("ambient");
     const plate = this.querySelector("template")!;
     if (getComputedStyle(this).colorScheme !== systemScheme()) {
       flipMedia(plate.content);
     }
     plate.replaceWith(plate.content);
-    const [air] = await Promise.all([
-      fetchAir(),
+    const [forecast] = await Promise.all([
+      fetchForecast(),
       this.querySelector("img")!.decode(),
       document.fonts.load('1em "Google Sans"'),
     ]);
-    if (air) {
-      this.#showAir(air);
-      document.querySelector(".credit")?.classList.add("live");
-    }
+    this.#forecast = forecast;
+    this.#slider.querySelector("button")!.hidden = !forecast;
+    this.#showLive();
     this.classList.add("ready");
+  }
+
+  #showLive() {
+    const air = (this.#forecast && readForecast(this.#forecast)) ?? renderedAir;
+    this.#showAir(air);
+    this.#markLive(true);
+    this.#slider.querySelector("input")!.valueAsNumber = placeOnScale(
+      air.aqi[0]!,
+    );
+    this.#describeSlider();
+  }
+
+  #simulate() {
+    this.#takeOver();
+    const place = this.#slider.querySelector("input")!.valueAsNumber;
+    this.#showAir(simulateAir(this.#air, readScale(place)));
+    this.#markLive(false);
+    this.#describeSlider();
+  }
+
+  #markLive(isLive: boolean) {
+    this.#slider.querySelector("button")!.ariaPressed = String(isLive);
+  }
+
+  #describeSlider() {
+    const aqi = this.#air.aqi[0]!;
+    this.#slider.querySelector("input")!.ariaValueText =
+      `${aqi}, ${findTier(aqi).name}`;
   }
 
   #showAir(air: Air) {
@@ -223,7 +285,10 @@ class NestHubAqi extends HTMLElement {
     const now = new Date();
     this.#setText("date", formatDate(now));
     this.#setText("time", formatTime(now));
-    if (now.getMinutes() === 0) this.#showHours();
+    if (now.getMinutes() === 0) {
+      if (this.#slider.querySelector("[aria-pressed=true]")) this.#showLive();
+      else this.#showHours();
+    }
     setTimeout(() => this.#tick(), 60_000 - (now.getTime() % 60_000));
   }
 
@@ -236,6 +301,34 @@ class NestHubAqi extends HTMLElement {
       this.#open("ambient");
       void this.#play();
     }, HANDS_OFF_MS);
+  }
+
+  #swipe(start: PointerEvent) {
+    const report = this.#find(".report");
+    if ((start.target as Element).closest("input")) return;
+    const { width } = this.#lcd.getBoundingClientRect();
+    const share = ({ clientX }: PointerEvent) =>
+      Math.max(0, (clientX - start.clientX) / width);
+    const swipe = new AbortController();
+    const { signal } = swipe;
+    addEventListener(
+      "pointermove",
+      (event) => {
+        report.classList.add("dragged");
+        report.style.setProperty("--swiped", `${share(event)}`);
+      },
+      { signal },
+    );
+    const finish = (event: PointerEvent) => {
+      swipe.abort();
+      report.classList.remove("dragged");
+      report.style.removeProperty("--swiped");
+      if (event.type === "pointerup" && share(event) > SWIPE_SHARE) {
+        this.#open("ambient");
+      }
+    };
+    addEventListener("pointerup", finish, { signal });
+    addEventListener("pointercancel", finish, { signal });
   }
 
   async #play() {
@@ -251,17 +344,17 @@ class NestHubAqi extends HTMLElement {
           stop(signal.reason);
         });
       });
-    const tap = async (selector: string) => {
+    const press = async (selector: string) => {
       this.#find(selector).append(this.#finger);
       await wait(TAP_MS);
-      this.#finger.remove();
     };
     try {
       while (true) {
         this.dataset.mode = "idle";
         await wait(AMBIENT_MS);
         this.dataset.mode = "demo";
-        await tap(".badge");
+        await press(".badge");
+        this.#finger.remove();
         this.#open("report");
         await wait(READ_MS);
         for (let hour = 1; hour < this.#air.aqi.length; hour++) {
@@ -271,8 +364,10 @@ class NestHubAqi extends HTMLElement {
         }
         this.#finger.remove();
         await wait(READ_MS);
-        await tap(".back");
+        await press(".report");
         this.#open("ambient");
+        await wait(TAP_MS);
+        this.#finger.remove();
       }
     } catch (reason) {
       if (!signal.aborted) throw reason;
