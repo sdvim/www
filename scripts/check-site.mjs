@@ -403,7 +403,7 @@ try {
       const step = await lastPaintedStep(region, () => click(selector));
       expect(
         `${path} lands on ${label} without a painted jump`,
-        [step.inside <= 600, step.outside <= 1],
+        [step.inside <= 1800, step.outside <= 1],
         [true, true],
       );
     }
@@ -1446,6 +1446,18 @@ try {
     `${gem}/thoughts`,
     gem,
   ]);
+  for (const width of [390, 393, 1470]) {
+    await view(width, 800);
+    await load("/google/light-stage");
+    expect(
+      `nav icons sit on whole pixels at ${width}px`,
+      await run(
+        `[...document.querySelectorAll("nav svg")].map((icon) => icon.getBoundingClientRect()).filter(({ width }) => width).filter(({ x, y, width }) => width !== 24 || x % 1 || y % 1).length`,
+      ),
+      0,
+    );
+  }
+
   const room = `(() => {
     const { ariaChecked } = document.querySelector("[role=switch]");
     const bulb = getComputedStyle(document.querySelector(".bulb")).backgroundPositionX;

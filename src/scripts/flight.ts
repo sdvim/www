@@ -21,6 +21,12 @@ const cssAnimationEnds = (name: string) =>
     .filter((a) => (a as CSSAnimation).animationName === name)
     .map((a) => a.finished);
 
+// Browsers paint a resting image on whole device pixels, but not a transformed one.
+const snapEdges = (centre: number, size: number) =>
+  [centre - size / 2, centre + size / 2].map(
+    (edge) => Math.round(edge * devicePixelRatio) / devicePixelRatio,
+  ) as [number, number];
+
 function measureArtBox(owner: Element): Box {
   const img = owner.querySelector<HTMLImageElement>(".diagram img")!;
   const rect = img.getBoundingClientRect();
@@ -31,10 +37,18 @@ function measureArtBox(owner: Element): Box {
     rect.width / intrinsicWidth,
     rect.height / intrinsicHeight,
   );
+  const [left, right] = snapEdges(
+    rect.x + rect.width / 2,
+    intrinsicWidth * fit,
+  );
+  const [top, bottom] = snapEdges(
+    rect.y + rect.height / 2,
+    intrinsicHeight * fit,
+  );
   return {
-    x: rect.x + rect.width / 2,
-    y: rect.y + rect.height / 2,
-    width: intrinsicWidth * fit,
+    x: (left + right) / 2,
+    y: (top + bottom) / 2,
+    width: right - left,
   };
 }
 
@@ -46,17 +60,19 @@ function createLayer() {
 
 function liftStage(
   layer: HTMLElement,
-  stage: Element,
+  hero: HTMLElement,
   rect: DOMRect,
-  heroArt: Box,
   cellArt: Box,
 ) {
+  layer.style.cssText = `--left:${rect.x}px;--top:${rect.y}px;--width:${rect.width}px;--height:${rect.height}px`;
+  layer.append(...hero.parentElement!.children);
+  document.body.append(layer);
+  const heroArt = measureArtBox(hero);
   const scale = cellArt.width / heroArt.width;
   const x = cellArt.x - rect.x - scale * (heroArt.x - rect.x);
   const y = cellArt.y - rect.y - scale * (heroArt.y - rect.y);
-  layer.style.cssText = `--left:${rect.x}px;--top:${rect.y}px;--width:${rect.width}px;--height:${rect.height}px;--fly-scale:${scale};--from:translate(${x}px,${y}px) scale(${scale})`;
-  layer.append(...stage.children);
-  document.body.append(layer);
+  layer.style.setProperty("--fly-scale", `${scale}`);
+  layer.style.setProperty("--from", `translate(${x}px,${y}px) scale(${scale})`);
 }
 
 function pauseFlight(hero: HTMLElement) {
@@ -139,8 +155,7 @@ function planFlyIn(cell: Element, hero: HTMLElement, clip: string): Flight {
   return {
     oldArt: cell,
     takeOff() {
-      const rect = hero.getBoundingClientRect();
-      liftStage(layer, stage, rect, measureArtBox(hero), cellArt);
+      liftStage(layer, hero, hero.getBoundingClientRect(), cellArt);
       hero.dataset.fly = "in";
       if (clip) pauseFlight(hero);
     },
@@ -173,15 +188,16 @@ function planFlyBack(
   cell: HTMLElement,
   clip: string,
 ): Flight {
-  const heroArt = measureArtBox(hero);
   const rect = hero.getBoundingClientRect();
+  rect.x = Math.round(rect.x);
+  rect.y = Math.round(rect.y);
   const layer = createLayer();
   const diagram = hero.querySelector<HTMLImageElement>(".diagram img")!;
   cell.dataset.arriving = "";
   return {
     oldArt: hero,
     takeOff() {
-      liftStage(layer, hero.parentElement!, rect, heroArt, measureArtBox(cell));
+      liftStage(layer, hero, rect, measureArtBox(cell));
       hero.dataset.fly = "back";
       if (clip) pauseFlight(hero);
     },
