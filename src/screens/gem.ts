@@ -10,11 +10,17 @@ import { icon, type Icon } from "./gem/icons";
 import lockWallpaper from "./gem/lock.webp?url&no-inline";
 import waves from "./gem/waves.avif?url&no-inline";
 import { addStyle, LiveScreen, waitUntil, type Demo } from "./live-screen";
-import { player } from "./player";
 import { allowsMotion } from "../scripts/motion";
 
 type View =
-  "asleep" | "lock" | "home" | "spotify" | "messages" | "mail" | "calendar";
+  | "asleep"
+  | "lock"
+  | "home"
+  | "spotify"
+  | "messages"
+  | "camera"
+  | "mail"
+  | "calendar";
 
 const UI_WIDTH = 1080;
 const PULL_DISTANCE = 60;
@@ -70,7 +76,7 @@ const markup = `
       <span data-text="weekday"></span><span data-text="date"></span>
       <svg viewBox="0 0 57 18"><path d="M0 11h4v7H0zM7 8h4v10H7z"/><path opacity=".3" d="M14 4h4v14h-4zM21 0h4v18h-4z"/><rect x="33" y="3" width="21" height="13" rx="3"/><path d="M55 7h2v5h-2z"/><path fill="#4cd964" d="m45 5-6 5h4l-1 4 6-5h-4z"/></svg>
     </div>
-    <span class="shortcut">${icon("camera")}</span>
+    <button class="shortcut" data-open="camera" aria-label="Camera">${icon("camera")}</button>
     <button class="notification" data-open="messages" hidden>
       <span>${icon("messages")}Messages<small>now</small></span>
       <strong>Message from Visitor</strong>${conversation.question}
@@ -82,7 +88,7 @@ const markup = `
       <div class="tile clock"><i></i><i></i><i></i><b>LTE+</b><b><svg viewBox="0 0 12 20"><path d="M4 0h6L8 7h4L4 20l1-9H0z"/></svg></b><small>JIO</small></div>
       ${tile("Spotify", "spotify", `<img data-cover alt="" /><p><strong data-text="track"></strong><span data-text="artist"></span></p><div class="player">${controls}</div>`, true)}
       ${tile("Messages", "messages", `<div class="latest"><p>Visitor<span data-text="latest"></span></p></div>`, true)}
-      ${tile("Camera", "cameraApp")}
+      ${tile("Camera", "cameraApp", "", true)}
       ${tile("Mail", "mail", `<div class="latest"></div>`, true)}
       ${tile("Calendar", "calendar", "", true)}
       ${tile("Instagram", "instagram")}
@@ -113,6 +119,7 @@ const markup = `
       <div><button data-do="switch"></button>${keysOf(",")}<button data-key=" " aria-label="Space"></button>${keysOf(".")}${pressable("send", "Enter", "enter")}</div>
     </div>
   </section>
+  <section class="camera"></section>
   <section class="mail">
     <div>
       <div class="bar"><p>Essential<strong>Inbox</strong></p><span class="round">${icon("add")}</span></div>
@@ -151,6 +158,7 @@ class Gem extends LiveScreen {
   #isShifted = true;
   #layer: Layer = "letters";
   #answer = new AbortController();
+  #camera = new AbortController();
 
   protected async build() {
     this.lcd.innerHTML = markup;
@@ -197,6 +205,7 @@ class Gem extends LiveScreen {
     signal.addEventListener("abort", () => {
       clearInterval(seconds);
       clearInterval(wallpaper);
+      this.#camera.abort();
     });
   }
 
@@ -205,7 +214,7 @@ class Gem extends LiveScreen {
     this.#turnHands(now);
     this.setText(
       "digits",
-      `${twoDigits(now.getHours())} ${twoDigits(now.getMinutes())}`,
+      `${twoDigits(now.getHours() % 12 || 12)} ${twoDigits(now.getMinutes())}`,
     );
     this.setText("weekday", format(now, { weekday: "long" }));
     this.setText("date", format(now, { month: "long", day: "numeric" }));
@@ -251,15 +260,8 @@ class Gem extends LiveScreen {
     await wait(READ_MS / 2);
     await press("[data-open=spotify]");
     this.#open("spotify");
-    await wait(READ_MS / 2);
-    const isMuted = !player.isPlaying;
-    if (isMuted) {
-      await press(".spotify [data-play=toggle]");
-      player.toggle();
-    }
-    await wait(READ_MS * 2);
+    await wait(READ_MS * 2.5);
     this.#act("power");
-    if (isMuted) player.toggle();
     await wait(READ_MS);
     this.rest();
   }
@@ -298,6 +300,7 @@ class Gem extends LiveScreen {
   #open(view: View) {
     this.dataset.from = this.dataset.view;
     this.dataset.view = view;
+    this.#camera.abort();
     const shown = view === "asleep" ? "lock" : view;
     if (view === "lock") this.find(".notification").hidden = true;
     for (const section of this.lcd.querySelectorAll("section")) {
@@ -323,6 +326,7 @@ class Gem extends LiveScreen {
       if (this.dataset.view === open)
         this.find(".tiles").scrollTo({ left: 0, behavior: "smooth" });
       this.#open(open as View);
+      if (open === "camera") void this.#openCamera();
       keepFocus(".pull");
     }
     if (key) this.#type(key);
@@ -331,6 +335,19 @@ class Gem extends LiveScreen {
       this.#pick(pick, Number(index));
       keepFocus(`[data-pick="${pick}"][data-index="${index}"]`);
     }
+  }
+
+  async #openCamera() {
+    this.#camera = new AbortController();
+    const { signal } = this.#camera;
+    const { openCamera } = await import("./gem/camera");
+    if (signal.aborted) return;
+    openCamera(
+      this.find(".camera"),
+      signal,
+      () => this.takeOver(),
+      () => this.#open("home"),
+    );
   }
 
   #act(action: string) {
@@ -597,7 +614,7 @@ class Gem extends LiveScreen {
         pulled = Math.max(0, -x);
         handle.classList.toggle("pulled", pulled > DRAG_SLOP);
         handle.classList.toggle("armed", pulled >= PULL_DISTANCE);
-        handle.style.setProperty("--pull", `${pulled / 10}em`);
+        handle.style.setProperty("--drawn", `${pulled / 10}em`);
       },
       () => {
         handle.classList.remove("pulled", "armed");

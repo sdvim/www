@@ -53,7 +53,8 @@
       inset: -1.5em;
     }
   }
-  [data-view="spotify"] .home:is(.lcd *) {
+  :scope[data-view="spotify"] .home:is(.lcd *),
+  .home:has(~ .forecast:not([inert]) [data-open="home"]) {
     transform: none;
   }
   .photo {
@@ -152,7 +153,7 @@
     font-size: 2em;
 
     span {
-      color: var(--soft);
+      opacity: 0.08;
     }
     strong {
       border-bottom: 0.125em solid light-dark(#1a73e8, #8ab4f8);
@@ -408,11 +409,11 @@
     background: #ffffffad;
     box-shadow: 0 0.0625em 0.25em #00000040;
   }
-  :not([data-view="ambient"]) > .lcd .handle {
+  :scope:not([data-view="ambient"]) > .lcd .handle {
     background: light-dark(#3c404347, #ffffff57);
     box-shadow: none;
   }
-  [data-view="spotify"] > .lcd .handle {
+  :scope[data-view="spotify"] > .lcd .handle {
     background: #ffffff57;
   }
   @media (prefers-reduced-motion: no-preference) {

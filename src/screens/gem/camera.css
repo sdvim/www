@@ -1,0 +1,227 @@
+gem-screen {
+  &[data-view="camera"] .camera {
+    opacity: 1;
+  }
+  .camera {
+    background: #000;
+
+    > div,
+    > div > * {
+      position: absolute;
+    }
+    > div {
+      inset: 0;
+      background: url("./camera.avif") 65.4em 0 / 108em 60.48em no-repeat;
+    }
+    :disabled {
+      opacity: 0.1;
+    }
+    .settings {
+      width: 15.6em;
+      height: 100%;
+      padding: 2.1em 0 2.1em 7.2em;
+      background: url("./camera.avif") 0 0 / 50em 28em;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .settings button {
+      display: grid;
+      place-items: center;
+      height: 4em;
+    }
+    .settings svg,
+    .flip svg {
+      width: 4em;
+      height: 4em;
+    }
+    :is([data-value="on"], [data-value$="0s"], [data-value="2s"]) svg {
+      fill: #f0aa3a;
+    }
+    .preview {
+      left: 15.6em;
+      width: 49.8em;
+      height: 100%;
+      background: #000;
+      display: grid;
+      place-content: center;
+    }
+    .preview p {
+      display: grid;
+      justify-items: center;
+      gap: 0.4em;
+      color: #9595a6;
+      visibility: hidden;
+    }
+    .preview p svg {
+      width: 2em;
+      height: 2em;
+      fill: currentColor;
+    }
+    video {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    > :not([data-view="live"]) video {
+      visibility: hidden;
+    }
+    > [data-view="empty"] .preview p {
+      visibility: visible;
+    }
+    .preview b {
+      position: absolute;
+      right: 0.6em;
+      top: 0.6em;
+      width: 2.5em;
+      font-size: 2em;
+      line-height: 2.35;
+      text-align: center;
+      border-radius: 50%;
+      border: 0.075em solid #fff;
+      opacity: 0.1;
+    }
+    .modes {
+      left: 65.4em;
+      width: 9em;
+      height: 100%;
+      padding: 14em 0;
+      scroll-snap-type: y mandatory;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3.6em;
+    }
+    .modes button,
+    .duration {
+      writing-mode: vertical-rl;
+      rotate: 180deg;
+      font-size: 2em;
+      line-height: 1.4;
+      font-weight: 600;
+    }
+    .modes button {
+      flex: none;
+      text-transform: uppercase;
+      scroll-snap-align: center;
+    }
+    .modes [aria-pressed="false"] {
+      opacity: 0.5;
+    }
+    .duration {
+      left: 34.4em;
+      top: 0;
+      height: 100%;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    [data-status="idle"] :is(.duration, .stop, .snapshot),
+    [data-status="paused"] .snapshot,
+    > :not([data-status="idle"]) .modes,
+    > :not([data-status="recording"]) .shutter path {
+      visibility: hidden;
+    }
+    .flip {
+      left: 77.1em;
+      top: 10em;
+      width: 15em;
+      height: 8em;
+      border-radius: 1.5em;
+      background: #2a2a2d;
+    }
+    .flip:active {
+      background: #5b5b62;
+    }
+    .flip svg {
+      margin: 0 1.5em 0 auto;
+      rotate: 180deg;
+      transform-origin: 45% 48.75%;
+    }
+    .shutter {
+      left: 74.4em;
+      top: 9em;
+      width: 10em;
+      height: 10em;
+      border-radius: 50%;
+    }
+    .shutter svg {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    .shutter::before {
+      content: "";
+      position: absolute;
+      inset: 1em;
+      border-radius: 50%;
+      background: #ff6040;
+    }
+    .shutter path {
+      fill: #2a2a2d;
+    }
+    circle {
+      r: 48.5px;
+      fill: none;
+      stroke: #ff6040;
+      stroke-width: 3;
+      transform-origin: 50% 50%;
+    }
+    > :not([data-status="idle"]) circle {
+      transform: scale(0.9);
+    }
+    [data-mode="Slomo"] circle {
+      r: 46.5px;
+      stroke-width: 7;
+      stroke-dasharray: 0.4255;
+    }
+    [data-mode="Timelapse"] circle {
+      stroke-dasharray: 1;
+    }
+    :is([data-mode="Photo"], [data-mode="Pano"]) .shutter::before {
+      background: #fff;
+    }
+    :is([data-mode="Photo"], [data-mode="Pano"]) circle {
+      r: 45px;
+      stroke: #ffffff42;
+      stroke-width: 10;
+    }
+    .stop {
+      left: 77.2em;
+      top: 2.1em;
+      width: 4.4em;
+      height: 4.4em;
+      border-radius: 1.2em;
+      background: #ff6040;
+    }
+    .snapshot {
+      left: 76.6em;
+      top: 20.7em;
+      width: 5.6em;
+      height: 5.6em;
+      border-radius: 50%;
+      background: #fff;
+      border: 0.5em solid #dcdcdc;
+      box-shadow: 0 0 0.4em #0006;
+    }
+    canvas {
+      left: 96.6em;
+      top: 10.75em;
+      width: 6.5em;
+      height: 6.5em;
+      border-radius: 1.2em;
+      opacity: 1;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  gem-screen .camera {
+    circle {
+      transition: transform calc(var(--time) * 2) cubic-bezier(0.3, 0, 0, 1);
+    }
+    canvas {
+      animation: enter calc(var(--time) * 2) cubic-bezier(0.3, 0, 0, 1);
+      --away: scale(0.8);
+    }
+  }
+}

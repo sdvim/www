@@ -61,14 +61,15 @@
     width: 14em;
     height: 14em;
   }
-  :is([data-stage="away"], [data-stage="seen"]) .plate {
+  :scope:is([data-stage="away"], [data-stage="seen"]) .plate {
     transform: scale(0);
   }
-  :is([data-stage="away"], [data-stage="seen"], [data-stage^="answer"]) .dots,
-  :is([data-stage="away"], [data-stage="answered"]) .face {
+  :scope:is([data-stage="away"], [data-stage="seen"], [data-stage^="answer"])
+    .dots,
+  :scope:is([data-stage="away"], [data-stage="answered"]) .face {
     opacity: 0;
   }
-  :is(.heard, [data-stage="answered"]) .plate {
+  :scope:is(.heard, [data-stage="answered"]) .plate {
     width: 100%;
     height: 11.8em;
     border-radius: 0;
@@ -82,13 +83,13 @@
       opacity: 1;
     }
   }
-  [data-stage^="answer"] .plate svg {
+  :scope[data-stage^="answer"] .plate svg {
     opacity: 1;
   }
-  [data-stage="answered"] .plate {
+  :scope[data-stage="answered"] .plate {
     transform: translateY(-110%);
   }
-  .heard {
+  :scope.heard {
     section:not(.ambient) {
       translate: 0 11.8em;
     }
@@ -106,7 +107,7 @@
       border-radius: 1.9em;
     }
   }
-  [data-view="home"]:is([data-stage="ready"], [data-stage="listening"]) {
+  :scope[data-view="home"]:is([data-stage="ready"], [data-stage="listening"]) {
     .tabs {
       margin: 0 3.25em;
     }
@@ -136,13 +137,13 @@
         transform calc(var(--time) * 1.75) cubic-bezier(0.2, 0, 0, 1),
         translate var(--time) cubic-bezier(0.2, 0, 0, 1);
     }
-    [data-stage="away"] .plate {
+    :scope[data-stage="away"] .plate {
       transition: none;
     }
-    [data-stage="ready"] .dots {
+    :scope[data-stage="ready"] .dots {
       transition-delay: calc(var(--time) * 0.5);
     }
-    [data-stage="transcribing"] .plate p {
+    :scope[data-stage="transcribing"] .plate p {
       transition: opacity calc(var(--time) * 0.5) calc(var(--time) * 0.5);
     }
   }

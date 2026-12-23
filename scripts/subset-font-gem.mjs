@@ -40,6 +40,7 @@ const lines = [
   "Spotify Camera Mail Calendar Instagram Essential Inbox",
   "LTE+ JIO Yes No Maybe No events All clean!",
   "Messages Message from Visitor now Aa ABC",
+  "PANO PHOTO VIDEO SLOMO TIMELAPSE No camera 1x",
 ];
 
 const response = await fetch(release);

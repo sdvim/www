@@ -43,9 +43,9 @@ class Player extends EventTarget {
   #state = {
     index: 0,
     seconds: 0,
-    isPlaying: false,
     liked: [] as string[],
     ...JSON.parse(localStorage.player ?? "{}"),
+    isPlaying: false,
   };
 
   constructor() {
@@ -73,10 +73,6 @@ class Player extends EventTarget {
 
   toggle() {
     this.#change({ isPlaying: !this.isPlaying });
-  }
-
-  play(index: number) {
-    this.#change({ index, seconds: 0, isPlaying: true });
   }
 
   next() {

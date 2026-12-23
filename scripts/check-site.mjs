@@ -1579,6 +1579,15 @@ try {
   await dragMouse(await across(range, 0.05), await across(range, 0.95));
   const [highBadge, highTier] = await run(reading);
   expect(
+    "the pointer stays within the scale's rounded end",
+    await run(`(() => {
+      const pointer = document.querySelector(".pointer b").getBoundingClientRect();
+      const scale = document.querySelector(".alert .scale").getBoundingClientRect();
+      return pointer.top + pointer.height / 2 > scale.top + scale.width / 3;
+    })()`),
+    true,
+  );
+  expect(
     "the slider raises the reading",
     [parseInt(highBadge) > 300, highTier],
     [true, "Hazardous"],
@@ -1684,9 +1693,15 @@ try {
     ),
     ["Pause", "Somewhere in Between", true],
   );
+  const playLabel = `document.querySelector("gem-screen [data-play=toggle]").ariaLabel`;
   const homeLook = `JSON.stringify([...document.querySelectorAll("gem-screen .lcd *")].map((element) => { const { color, backgroundColor, fontSize, padding, position } = getComputedStyle(element); return [element.className.baseVal ?? element.className, color, backgroundColor, fontSize, padding, position]; }))`;
   const lookAfterHub = await run(homeLook);
   await load(gem);
+  expect(
+    "no song plays on its own after a reload",
+    await run(playLabel),
+    "Play",
+  );
   expect(
     "GEM looks the same after a hub page as on its own",
     lookAfterHub === (await run(homeLook)),
@@ -1712,8 +1727,16 @@ try {
       if (window.said.at(-1) !== line) window.said.push(line);
     }).observe(screen, { attributes: true, childList: true, subtree: true });
   }`);
+  const box = (selector) =>
+    `document.querySelector("look-and-talk-screen ${selector}").getBoundingClientRect()`;
   await click(".talk");
-  await sleep(5000);
+  await sleep(2800);
+  expect(
+    "the voice bar spans the display",
+    await run(`${box(".plate")}.width / ${box(".lcd")}.width > 0.95`),
+    true,
+  );
+  await sleep(2200);
   expect(
     "Look and Talk listens, writes the words as they come, thinks, answers",
     [await run("window.said"), await run(`${talk}[1]`)],
@@ -1730,6 +1753,40 @@ try {
       "forecast",
     ],
   );
+  await load(lookAndTalk);
+  await click(".ambient .cover");
+  await sleep(700);
+  expect(
+    "on home the dots and the avatar sit in the bar, beside the tabs and the time",
+    await run(`[
+      getComputedStyle(document.querySelector(".plate")).backgroundColor,
+      ${box(".dots")}.right < ${box(".tabs strong")}.left,
+      ${box(".face")}.left > ${box(".tabs time")}.right,
+    ]`),
+    ["rgba(0, 0, 0, 0)", true, true],
+  );
+  await click(".weather-card");
+  await sleep(500);
+  const fromCard = await run(`${talk}[1]`);
+  await click(".forecast .cover");
+  await sleep(500);
+  expect(
+    "the weather card opens the forecast and comes back home",
+    [fromCard, await run(`${talk}[1]`)],
+    ["forecast", "home"],
+  );
+  for (const path of [lookAndTalk, hub, gem]) {
+    await load(path);
+    expect(
+      `${path} loads its render for the other light in the background`,
+      await until(() =>
+        run(
+          `performance.getEntriesByType("resource").some(({ name }) => /-dark-\\d+\\.webp/.test(name))`,
+        ),
+      ),
+      true,
+    );
+  }
   await load(hub);
   await click('a[href="/google/nest-hub-aqi/sources"]');
   await sleep(500);
@@ -1746,7 +1803,24 @@ try {
     return [classList.contains("ready"), dataset.mode, dataset.view];
   })()`;
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
+  await load("/");
+  await run(`localStorage.removeItem("player")`);
+  const toOnePm = 13 - new Date().getUTCHours();
+  await send("Emulation.setTimezoneOverride", {
+    timezoneId: `Etc/GMT${toOnePm > 0 ? "-" : "+"}${Math.abs(toOnePm)}`,
+  });
   await load(gem);
+  await run(`(() => {
+    window.streams = [];
+    window.hasCamera = true;
+    navigator.mediaDevices.getUserMedia = async () => {
+      const canvas = document.createElement("canvas");
+      canvas.getContext("2d");
+      streams.push(canvas.captureStream());
+      if (!hasCamera) throw new Error("refused");
+      return streams.at(-1);
+    };
+  })()`);
   expect(
     "the GEM screen loads only after the page",
     await run(
@@ -1759,6 +1833,13 @@ try {
     "idle",
     "lock",
   ]);
+  expect(
+    "the GEM clock shows 12 hours",
+    await run(
+      `document.querySelector("gem-screen [data-text=digits]").textContent.slice(0, 2)`,
+    ),
+    "01",
+  );
   await sleep(6800);
   expect("the GEM screen demos itself", await run(gemState), [
     true,
@@ -1770,6 +1851,20 @@ try {
       setTimeout(fail, ${ms}, "the GEM never reached: ${condition}");
       setInterval(() => (${condition}) && done(), 50);
     })`);
+  await gemReaches(
+    `document.querySelector('gem-screen').dataset.view === 'spotify'`,
+    20000,
+  );
+  await gemReaches(
+    `document.querySelector('gem-screen').dataset.view === 'asleep'`,
+    9000,
+  );
+  const demoTouched = `[localStorage.player ?? "no music", streams.length]`;
+  expect(
+    "the GEM idle demo leaves music and camera alone",
+    await run(demoTouched),
+    ["no music", 0],
+  );
   const bubbles = `[...document.querySelectorAll("gem-screen .bubble")].map(({ textContent }) => textContent)`;
   await run(
     `document.querySelector("gem-screen").dispatchEvent(new Event("think"))`,
@@ -1795,6 +1890,11 @@ try {
   await gemReaches(
     `document.querySelector('gem-screen').dataset.view === 'lock'`,
     6000,
+  );
+  expect(
+    "the GEM talk demo leaves music and camera alone",
+    await run(demoTouched),
+    ["no music", 0],
   );
   await click(".power");
   await click(".lock .cover");
@@ -1869,6 +1969,39 @@ try {
     "the power button sleeps, a tap wakes, a tap unlocks",
     views.map(([, , view]) => view),
     ["asleep", "lock", "home"],
+  );
+  const camera = `[
+    document.querySelector("gem-screen").dataset.view,
+    document.querySelector(".camera .preview p")?.checkVisibility({ visibilityProperty: true }),
+    streams.map((stream) => stream.active),
+  ]`;
+  await click(".power");
+  await click(".lock .cover");
+  await sleep(500);
+  await click(".shortcut");
+  await sleep(800);
+  const opened = await run(camera);
+  await click(".pull");
+  await sleep(800);
+  expect(
+    "the GEM lock screen opens the camera, and closing it stops the stream",
+    [opened, await run(camera)],
+    [
+      ["camera", false, [true]],
+      ["home", null, [false]],
+    ],
+  );
+  await run(`(() => {
+    hasCamera = false;
+    const tiles = document.querySelector(".tiles");
+    tiles.scrollLeft = document.querySelector(".camera-tile").offsetLeft - 200;
+  })()`);
+  await click(".tile [data-open=camera]");
+  await sleep(800);
+  expect(
+    "the GEM camera tile opens an empty state without a camera",
+    (await run(camera)).slice(0, 2),
+    ["camera", true],
   );
   expect("no script errors", errors, []);
 } catch (error) {

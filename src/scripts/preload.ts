@@ -76,10 +76,12 @@ const decodeImages = (main: ParentNode) =>
   Promise.allSettled([...main.querySelectorAll("img")].map((i) => i.decode()));
 
 async function preloadOtherLight() {
-  if (isMetered() || !document.querySelector("[role=switch]")) return;
-  const main = document.querySelector("main")!.cloneNode(true) as Element;
-  flipMedia(main);
-  await decodeImages(main);
+  if (isMetered()) return;
+  const renders = document.createElement("div");
+  for (const render of document.querySelectorAll("main picture"))
+    renders.append(render.cloneNode(true));
+  flipMedia(renders);
+  await decodeImages(renders);
 }
 
 async function preloadImages(page: string) {

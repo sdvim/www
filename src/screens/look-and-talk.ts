@@ -8,7 +8,6 @@ import {
   dots,
 } from "./look-and-talk/dots";
 import dotsCss from "./look-and-talk/dots.css?inline";
-import { player } from "./player";
 import { allowsMotion } from "../scripts/motion";
 
 type Stage =
@@ -58,11 +57,8 @@ class LookAndTalk extends HubScreen {
       },
     },
     {
-      words: "Play Somewhere in Between",
-      respond: () => {
-        this.open("spotify");
-        player.play(0);
-      },
+      words: "Open Spotify",
+      respond: () => this.open("spotify"),
     },
     {
       words: "Turn on the lights",

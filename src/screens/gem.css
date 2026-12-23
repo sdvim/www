@@ -101,12 +101,14 @@ gem-screen {
     .lock::before {
       opacity: 0;
     }
-    .lock > :not(button) {
+    .lock > :not(.cover) {
       opacity: 0.5;
     }
   }
-  .lock > :not(button) {
+  .lock > :not(.cover) {
     position: absolute;
+  }
+  .lock > :not(button) {
     pointer-events: none;
   }
   time {
@@ -137,7 +139,7 @@ gem-screen {
       margin-top: 2em;
     }
   }
-  .shortcut {
+  .lcd .shortcut {
     right: 2em;
     top: 2em;
     bottom: 2em;
@@ -634,7 +636,6 @@ gem-screen {
       height: 22.4em;
       flex-direction: column;
       gap: 3.2em;
-      opacity: 0.3;
     }
     .words button {
       flex: 1;
@@ -762,9 +763,6 @@ gem-screen {
       min-width: 0;
       pointer-events: none;
     }
-    li strong {
-      line-height: 1.4;
-    }
     li p span {
       display: block;
       overflow: hidden;
@@ -788,7 +786,6 @@ gem-screen {
     li div svg {
       width: 1.5em;
       height: 1.5em;
-      display: block;
       fill: #f2f2f24d;
     }
     [aria-pressed="true"] svg {
@@ -799,9 +796,6 @@ gem-screen {
     .bar {
       gap: 3.6em;
       padding: 0 2.3em;
-    }
-    .bar svg {
-      display: block;
     }
     .bar > svg:first-child {
       margin-right: auto;
@@ -839,10 +833,6 @@ gem-screen {
       grid-column: 1/-1;
       gap: 1em;
       padding-left: 1em;
-    }
-    .bar .round svg {
-      width: 2.4em;
-      height: 2.4em;
     }
     .bar [data-do="today"] {
       width: 5em;
@@ -900,24 +890,16 @@ gem-screen {
     .bar .round:last-child {
       margin-right: 7.2em;
     }
-    li,
     li button {
       width: 100%;
       font-size: 2em;
       line-height: 1.4;
       text-align: left;
-    }
-    li:not(:has(button)) {
-      padding: 1.5em 0.75em;
-    }
-    li {
-      font-size: 1em;
-    }
-    li button {
       height: 4.9em;
       padding: 0 0.75em;
     }
     li:not(:has(button)) {
+      padding: 1.5em 0.75em;
       font-size: 2.2em;
     }
     li span {
@@ -1010,22 +992,26 @@ gem-screen {
   }
   .pull i {
     position: absolute;
-    right: calc(var(--pull, 0em) - 7em);
-    top: 0.5em;
+    right: 1em;
+    top: 1em;
     width: 6em;
     height: 6em;
     border-radius: 50%;
     background: #fff;
     display: grid;
     place-items: center;
+    translate: calc(var(--drawn, 0em) * -1);
     scale: 0;
   }
   .pull + .pull i {
-    top: 2.5em;
+    top: 2em;
   }
   .pull svg {
     fill: #000;
     opacity: 0.4;
+  }
+  .pull:focus-visible {
+    outline-offset: -0.3em;
   }
   .pulled i {
     scale: 1;
@@ -1036,6 +1022,16 @@ gem-screen {
   :is(.handle, .pull)[inert],
   &:is([data-view="lock"], [data-view="asleep"]) .handle {
     visibility: hidden;
+  }
+
+  .instagram-tile,
+  .handle,
+  .media,
+  .replies,
+  .scrubber i::after,
+  .bar > span,
+  :is(.spotify, .message) :is(.bar, .player) > svg {
+    opacity: 0.1;
   }
 
   .lens {

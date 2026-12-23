@@ -44,7 +44,7 @@ const markup = `
     <p class="caption"><span data-text="place"></span><span data-text="taken"></span></p>
   </section>
   <section class="home">
-    <div class="tabs"><strong data-text="day"></strong><span>Home control</span><span>Media</span><span>Communicate</span><time data-text="time"></time></div>
+    <div class="tabs"><strong data-text="day"></strong><span aria-hidden="true">Home control</span><span aria-hidden="true">Media</span><span aria-hidden="true">Communicate</span><time data-text="time"></time></div>
     <div class="cards">
       <div class="song-card">
         <button class="cover" data-open="spotify" aria-label="Spotify"></button>
@@ -54,7 +54,7 @@ const markup = `
         <div class="controls">${controls}</div>
       </div>
       <button class="light-card" role="switch" aria-label="Light">${icon("bulb")}<b></b><strong>Living room</strong></button>
-      <div class="weather-card"><span data-icon></span><b data-text="temperature"></b><strong data-text="date"></strong></div>
+      <button class="weather-card" data-open="forecast" aria-label="Weather"><span data-icon></span><b data-text="temperature"></b><strong data-text="date"></strong></button>
     </div>
   </section>
   <section class="spotify">
@@ -167,6 +167,9 @@ export abstract class HubScreen extends LiveScreen {
   }
 
   protected open(view: View) {
+    if (view === "forecast")
+      this.find(".forecast .cover").dataset.open =
+        this.dataset.view === "home" ? "home" : "ambient";
     this.dataset.view = view;
     for (const section of this.lcd.querySelectorAll("section"))
       section.inert = section.className !== view;
@@ -189,7 +192,10 @@ export abstract class HubScreen extends LiveScreen {
   }
 
   protected close(card: HTMLElement) {
-    this.open(card.matches(".spotify") ? "home" : "ambient");
+    this.open(
+      (card.querySelector<HTMLElement>(":scope > [data-open]")?.dataset.open ??
+        "ambient") as View,
+    );
   }
 
   async #showPhoto(by: number) {
