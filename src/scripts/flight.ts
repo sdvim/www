@@ -121,7 +121,7 @@ async function cruise(
 ): Promise<boolean> {
   const waits: Promise<unknown>[] = [];
   if (clip) {
-    const video = hero.querySelector("video")!;
+    const video = hero.querySelector<HTMLVideoElement>(".video")!;
     const startMs = await waitForFirstVideoFrame(video, clip);
     if (!layer.isConnected) return false;
     if (startMs >= 0) {

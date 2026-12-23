@@ -188,9 +188,9 @@ try {
     const t0 = performance.now();
     const frame = () => {
       const cells = [...document.querySelectorAll('.grid a[href="' + page + '"] .diagram')].filter(seen).length;
-      const layers = [...document.querySelectorAll(".hero")].flatMap((h) => [...h.querySelectorAll(":scope > .diagram, :scope > .render, video")]).filter((e) => seen(e) && (e.localName !== "video" || e.readyState >= 2)).map((e) => e.localName);
+      const layers = [...document.querySelectorAll(".hero")].flatMap((h) => [...h.querySelectorAll(":scope > .diagram, :scope > .render, .video")]).filter((e) => seen(e) && (e.localName !== "video" || e.readyState >= 2)).map((e) => e.localName);
       if (layers.includes("video")) window.videoFrames[window.videoFrames.length - 1]++;
-      const handoff = !!document.querySelector("[data-fly] video")?.getAnimations().length;
+      const handoff = !!document.querySelector("[data-fly] .video")?.getAnimations().length;
       if (!handoff && (cells + layers.length > 2 || (cells && layers.length) || (layers.includes("video") && layers.length > 1))) window.copies.push(Math.round(performance.now() - t0) + "ms " + cells + " cell + " + layers);
       if (performance.now() - t0 < 2000) requestAnimationFrame(frame);
     };
@@ -1483,6 +1483,24 @@ try {
       ["rgb(0, 0, 0)", "50%", 0],
     ],
   );
+  const loop = `(() => {
+    const lights = document.querySelector("stage-lights");
+    const video = lights.querySelector("video");
+    return [lights.checkVisibility({ opacityProperty: true }), Boolean(video && !video.paused)];
+  })()`;
+  const loops = [];
+  for (const _ of ["dark", "light", "dark"]) {
+    await sleep(900);
+    loops.push(await run(loop));
+    await click("[role=switch]");
+  }
+  await click("[role=switch]");
+  expect("the light sequence runs in the dark only", loops, [
+    [true, true],
+    [false, false],
+    [true, true],
+  ]);
+  await sleep(900);
   const rooms = [await run(room)];
   await click("[role=switch]");
   await sleep(900);
@@ -1736,6 +1754,22 @@ try {
     await run(`${box(".plate")}.width / ${box(".lcd")}.width > 0.95`),
     true,
   );
+  const plateColours = [];
+  for (const value of ["light", "dark"]) {
+    await send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-color-scheme", value }],
+    });
+    plateColours.push(
+      await run(
+        `getComputedStyle(document.querySelector(".plate")).backgroundColor`,
+      ),
+    );
+  }
+  await send("Emulation.setEmulatedMedia", { features: [] });
+  expect("the voice bar follows the theme", plateColours, [
+    "rgb(255, 255, 255)",
+    "rgb(48, 49, 52)",
+  ]);
   await sleep(2200);
   expect(
     "Look and Talk listens, writes the words as they come, thinks, answers",

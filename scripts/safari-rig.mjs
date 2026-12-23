@@ -76,7 +76,7 @@ function client() {
     shot: (label) => post("/__rig/shot", { name, label }),
     hero: () => {
       const hero = document.querySelector(".hero");
-      const video = hero?.querySelector("video");
+      const video = hero?.querySelector(".video");
       const props = [
         "position",
         "overflow",

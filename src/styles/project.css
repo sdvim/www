@@ -80,6 +80,29 @@ pop-up {
 [data-fly="back"] > .screen {
   opacity: 0;
 }
+.lights {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+}
+.lights.ready {
+  opacity: 1;
+}
+.lights :is(video, img) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+[data-fly]:not([data-fly="landed"]) > .lights {
+  display: none;
+}
+@media (prefers-color-scheme: light) {
+  .lights {
+    display: none;
+  }
+}
 .hero > .diagram,
 .video {
   opacity: 0;

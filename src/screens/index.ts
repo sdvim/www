@@ -6,6 +6,7 @@ const screens = {
     Promise.all([import("./hub/hub"), import("./nest-hub-aqi")]),
   "look-and-talk-screen": () =>
     Promise.all([import("./hub/hub"), import("./look-and-talk")]),
+  "stage-lights": () => import("./stage-lights"),
 };
 
 document.addEventListener("screens", () => {

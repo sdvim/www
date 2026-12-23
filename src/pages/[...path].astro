@@ -15,6 +15,8 @@ import {
   getDarkBackdrop,
   getDarkRenditions,
   getDiagram,
+  getLights,
+  getMonitor,
   getRenditions,
   getScreen,
   getTurn,
@@ -52,6 +54,7 @@ const renditions = getRenditions(p.slug);
 const [small, large] = renditions;
 const diagram = getDiagram(p.slug);
 const turn = getTurn(p.slug);
+const monitor = getMonitor(p.slug);
 const ratio = Number((small.width / small.height).toFixed(3));
 const scaledWidth = (height: number) =>
   `${Number((height * ratio).toFixed(3))}em`;
@@ -204,6 +207,22 @@ const Screen = `${p.slug}-screen` as "div";
         />
         {screen && (
           <Screen class="screen" style={{ "--quad": placeScreen(screen) }} />
+        )}
+        {monitor && (
+          <stage-lights class="lights">
+            <template>
+              <video
+                data-lights={getLights(p.slug)}
+                loop
+                muted
+                playsinline
+                preload="none"
+                disablepictureinpicture
+                aria-hidden="true"
+              />
+              <Render class="monitor" light={monitor} sizes={sizes} alt="" />
+            </template>
+          </stage-lights>
         )}
         {turn && (
           <video

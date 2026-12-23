@@ -5,16 +5,14 @@ import { allowsMotion } from "./motion";
 import { fetchOk, fetchText, once } from "./once";
 import { preloadPress } from "./press";
 import { loadScreen } from "./screens";
+import { getVideoUrl } from "./video-url";
 
 const shouldPreloadClips = () => allowsMotion() && !isMetered();
 
 function getClipUrl(holder: HTMLElement): string {
-  const tier = matchMedia("(width < 56.25em)").matches ? "-sm" : "";
   const theme = isDark() ? "-dark" : "";
   const direction = holder.matches(".hero") ? "-rev" : "";
-  const format = navigator.vendor === "Apple Computer, Inc." ? "mp4" : "webm";
-  const [path, version] = holder.dataset.clip!.split("?");
-  return `${path}${tier}${theme}${direction}.${format}?${version}`;
+  return getVideoUrl(holder.dataset.clip!, theme + direction);
 }
 
 const clips = new Map<string, Promise<string>>();
@@ -57,7 +55,7 @@ async function preloadClips() {
   for (const holder of document.querySelectorAll<HTMLElement>(selector)) {
     if (!holder.isConnected || !shouldPreloadClips()) return;
     const src = await fetchClip(getClipUrl(holder), "low").catch(() => "");
-    const exitVideo = holder.querySelector("video");
+    const exitVideo = holder.querySelector<HTMLVideoElement>(".video");
     if (src && exitVideo && holder.dataset.fly !== "back") exitVideo.src = src;
   }
 }

@@ -43,5 +43,8 @@ export const getTurn = (slug: string): Turn | undefined =>
   renders[`${slug}-transition`];
 export const getScreen = (slug: string): Screen | undefined =>
   renders[`${slug}-screen`];
+export const getMonitor = (slug: string): Renditions | undefined =>
+  renders[`${slug}-monitor-dark`];
+export const getLights = (slug: string) => versioned(`/renders/${slug}-lights`);
 export const getClip = (slug: string) =>
   getTurn(slug) && versioned(`/renders/${slug}-transition`);

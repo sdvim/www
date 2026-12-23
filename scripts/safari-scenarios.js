@@ -17,7 +17,7 @@ const flight = (t, selector, page, release) =>
         if (shown(cell)) seen.push("cell");
       for (const hero of document.querySelectorAll(".hero")) {
         const img = hero.querySelector(":scope > img");
-        const video = hero.querySelector("video");
+        const video = hero.querySelector(".video");
         if (shown(hero.querySelector(":scope > .diagram"))) seen.push("svg");
         if (img.naturalWidth && shown(img)) seen.push("img");
         if (video?.readyState >= 2 && shown(video)) seen.push("video");
@@ -37,7 +37,7 @@ const flight = (t, selector, page, release) =>
         Math.round(now - start),
         now - previous,
         layers(),
-        !!document.querySelector(".hero video")?.getAnimations().length,
+        !!document.querySelector(".hero .video")?.getAnimations().length,
       ]);
       previous = now;
       if (now - start < 1300) requestAnimationFrame(step);
