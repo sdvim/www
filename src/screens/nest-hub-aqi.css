@@ -3,39 +3,17 @@
   font-weight: 400 600;
   src: url("./google-sans.woff2") format("woff2");
 }
-.lcd {
+:where(nest-hub-aqi-screen) .lcd {
   --em: 16px;
-  position: absolute;
   width: 96em;
   height: 56.25em;
-  transform-origin: 0 0;
-  transform: scale(tan(atan2(100cqw, 1600px))) var(--quad);
   font:
     500 var(--em) / 1.2 "Google Sans",
     sans-serif;
-  color: #fff;
-  overflow: clip;
-  user-select: none;
-  -webkit-user-select: none;
-  pointer-events: auto;
   filter: blur(0.04em) brightness(var(--backlight)) saturate(1.15);
 
-  * {
-    box-sizing: border-box;
-  }
-  section,
   .handle {
     position: absolute;
-  }
-  section {
-    inset: 0;
-  }
-  button {
-    font: inherit;
-    color: inherit;
-    border: 0;
-    position: relative;
-    -webkit-tap-highlight-color: transparent;
   }
   button::after {
     content: "";
@@ -365,17 +343,6 @@
   left: 12%;
   top: 62%;
 }
-.lcd .finger {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: calc(var(--em) * 4.5);
-  height: calc(var(--em) * 4.5);
-  margin: calc(var(--em) * -2.25);
-  border-radius: 50%;
-  background: #8c8c8c80;
-  border: calc(var(--em) / 8) solid #ffffffb3;
-}
 @media (prefers-reduced-motion: no-preference) {
   .lcd :is(.report:not(.dragged), .alert) {
     transition: calc(var(--time) * 1.75) cubic-bezier(0.2, 0, 0, 1);
@@ -389,10 +356,6 @@
   .spot {
     transition: var(--time) ease-out;
     transition-property: bottom, left;
-  }
-  .finger {
-    animation: enter var(--time) ease-out;
-    --away: scale(1.6);
   }
 }
 .aqi-slider {

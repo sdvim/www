@@ -1,0 +1,42 @@
+.lcd {
+  position: absolute;
+  transform-origin: 0 0;
+  transform: scale(tan(atan2(100cqw, 1600px))) var(--quad);
+  color: #fff;
+  overflow: clip;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: auto;
+
+  * {
+    box-sizing: border-box;
+  }
+  section {
+    position: absolute;
+    inset: 0;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    position: relative;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+.lcd .finger {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--em) * 4.5);
+  height: calc(var(--em) * 4.5);
+  margin: calc(var(--em) * -2.25);
+  border-radius: 50%;
+  background: #8c8c8c80;
+  border: calc(var(--em) / 8) solid #ffffffb3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .finger {
+    animation: enter var(--time) ease-out;
+    --away: scale(1.6);
+  }
+}

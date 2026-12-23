@@ -76,16 +76,15 @@ function computeTurnGeometry({ frame, first, last, hero }: Turn) {
 
 const turnGeometry = turn ? computeTurnGeometry(turn) : undefined;
 
-const LCD = [1536, 900] as const;
 const HERO_WIDTH = 1600;
 
-function computeScreenGeometry({ frame, quad, plate }: DeviceScreen) {
-  const [left, top, width] = plate.box;
+function computeScreenGeometry({ frame, quad, lcd, plate }: DeviceScreen) {
+  const [left, top, width] = plate?.box ?? [0, 0, 0];
   const scale = HERO_WIDTH / frame[0];
   const percent = (value: number) => `${Number((100 * value).toFixed(3))}%`;
   return {
     quad: quadMatrix(
-      ...LCD,
+      ...lcd,
       quad.map(([x, y]) => [x * scale, y * scale]) as Quad,
     ),
     plate: {
@@ -243,15 +242,17 @@ for (let i = 0; i < p.thread.length; i++) {
         />
         {screen && (
           <Screen class="screen" style={{ "--quad": screenGeometry!.quad }}>
-            <template>
-              <picture style={screenGeometry!.plate}>
-                <source
-                  media="(prefers-color-scheme:dark)"
-                  srcset={screen.plate.dark}
-                />
-                <img src={screen.plate.light} alt="" decoding="async" />
-              </picture>
-            </template>
+            {screen.plate && (
+              <template>
+                <picture style={screenGeometry!.plate}>
+                  <source
+                    media="(prefers-color-scheme:dark)"
+                    srcset={screen.plate.dark}
+                  />
+                  <img src={screen.plate.light} alt="" decoding="async" />
+                </picture>
+              </template>
+            )}
           </Screen>
         )}
         {turn && (

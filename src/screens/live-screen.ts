@@ -1,0 +1,120 @@
+import css from "./live-screen.css?inline";
+import { allowsMotion } from "../scripts/motion";
+
+const HANDS_OFF_MS = 10_000;
+const TAP_MS = 450;
+
+export type Demo = {
+  wait: (ms: number) => Promise<void>;
+  press: (selector: string) => Promise<void>;
+};
+
+export function addStyle(text: string) {
+  const style = document.createElement("style");
+  style.textContent = text;
+  document.head.append(style);
+}
+
+export abstract class LiveScreen extends HTMLElement {
+  protected readonly lcd = document.createElement("div");
+  readonly #finger = document.createElement("i");
+  #life = new AbortController();
+  #demo = new AbortController();
+  #handsOff = 0;
+  #ready: Promise<void> | undefined;
+
+  protected abstract build(): Promise<unknown>;
+  protected abstract listen(signal: AbortSignal): void;
+  protected abstract showTime(now: Date): void;
+  protected abstract rest(): void;
+  protected abstract perform(demo: Demo): Promise<void>;
+
+  connectedCallback() {
+    this.#ready ??= this.#prepare();
+    this.#life = new AbortController();
+    const { signal } = this.#life;
+    for (const type of ["pointermove", "pointerdown", "keydown", "focusin"]) {
+      this.lcd.addEventListener(type, () => this.takeOver(), { signal });
+    }
+    this.listen(signal);
+    this.#tick();
+    this.#ready.then(
+      () => {
+        if (!signal.aborted) void this.#play();
+      },
+      () => {},
+    );
+  }
+
+  disconnectedCallback() {
+    this.#life.abort();
+    this.#demo.abort();
+    clearTimeout(this.#handsOff);
+  }
+
+  protected find = <E extends HTMLElement>(selector: string) =>
+    this.querySelector<E>(selector)!;
+
+  protected setText(name: string, text: string) {
+    for (const element of this.querySelectorAll(`[data-text="${name}"]`)) {
+      element.textContent = text;
+    }
+  }
+
+  protected takeOver() {
+    this.#demo.abort();
+    this.#finger.remove();
+    this.dataset.mode = "user";
+    clearTimeout(this.#handsOff);
+    this.#handsOff = window.setTimeout(() => {
+      this.rest();
+      void this.#play();
+    }, HANDS_OFF_MS);
+  }
+
+  async #prepare() {
+    this.lcd.className = "lcd";
+    this.#finger.className = "finger";
+    this.append(this.lcd);
+    await this.build();
+    this.classList.add("ready");
+  }
+
+  #tick() {
+    if (this.#life.signal.aborted) return;
+    const now = new Date();
+    this.showTime(now);
+    setTimeout(() => this.#tick(), 60_000 - (now.getTime() % 60_000));
+  }
+
+  async #play() {
+    this.dataset.mode = "idle";
+    if (!allowsMotion()) return;
+    this.#demo = new AbortController();
+    const { signal } = this.#demo;
+    const wait = (ms: number) =>
+      new Promise<void>((done, stop) => {
+        const timer = setTimeout(done, ms);
+        signal.addEventListener("abort", () => {
+          clearTimeout(timer);
+          stop(signal.reason);
+        });
+      });
+    const press = async (selector: string) => {
+      this.dataset.mode = "demo";
+      this.find(selector).append(this.#finger);
+      await wait(TAP_MS);
+      this.#finger.remove();
+    };
+    try {
+      while (true) {
+        this.dataset.mode = "idle";
+        await this.perform({ wait, press });
+      }
+    } catch (reason) {
+      if (!signal.aborted) throw reason;
+    }
+  }
+}
+
+addStyle(css);

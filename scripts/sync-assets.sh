@@ -47,9 +47,6 @@ for slug src in $heroes; do
   done
 done
 
-screen=$hr/google-nest-hub/renders/final/headon_aqi_cutout.json
-vips extract_band $hr/google-nest-hub/out/final/headon_aqi.png $tmp/alpha.v 3
-box=($(vips find_trim $tmp/alpha.v --background 0 --threshold 0))
 plate=(433 983 818 189)
 vips black $tmp/black.v $((plate[3] - 24)) $((plate[4] - 24))
 vips invert $tmp/black.v $tmp/white.v
@@ -61,24 +58,33 @@ for name image in nest-hub-aqi-plate headon_blank nest-hub-aqi-plate-dark headon
   vips bandjoin "$tmp/rgb.v $tmp/feather.v" $tmp/feathered.v
   vips webpsave $tmp/feathered.v $www/public/renders/$name.webp --Q 80 --alpha-q 80 --smart-subsample --effort 6 --strip
 done
-node -e '
-  const fs = require("fs");
-  const [file, sidecar, ...numbers] = process.argv.slice(1);
-  const [left, top, width, height, ...plate] = numbers.map(Number);
-  const out = JSON.parse(fs.readFileSync(file, "utf8"));
-  const { quad } = JSON.parse(fs.readFileSync(sidecar, "utf8")).screen;
-  const place = ([x, y]) => [+(x - left).toFixed(2), +(y - top).toFixed(2)];
-  out["nest-hub-aqi-screen"] = {
-    frame: [width, height],
-    quad: quad.map(place),
-    plate: {
-      light: "/renders/nest-hub-aqi-plate.webp",
-      dark: "/renders/nest-hub-aqi-plate-dark.webp",
-      box: [...place(plate), ...plate.slice(2)],
-    },
-  };
-  fs.writeFileSync(file, JSON.stringify(out, null, 2) + "\n");
-' $www/src/data/renders.json $screen $((box[1] - 8)) $((box[2] - 8)) $((box[3] + 16)) $((box[4] + 16)) $plate
+place_screen() {
+  vips extract_band $2 $tmp/alpha.v 3
+  box=($(vips find_trim $tmp/alpha.v --background 0 --threshold 0))
+  node -e '
+    const fs = require("fs");
+    const [file, name, sidecar, ...numbers] = process.argv.slice(1);
+    const [left, top, width, height, lcdWidth, lcdHeight, ...plate] = numbers.map(Number);
+    const out = JSON.parse(fs.readFileSync(file, "utf8"));
+    const { quad } = JSON.parse(fs.readFileSync(sidecar, "utf8")).screen;
+    const place = ([x, y]) => [+(x - left).toFixed(2), +(y - top).toFixed(2)];
+    out[`${name}-screen`] = {
+      frame: [width, height],
+      quad: quad.map(place),
+      lcd: [lcdWidth, lcdHeight],
+      ...(plate.length && {
+        plate: {
+          light: `/renders/${name}-plate.webp`,
+          dark: `/renders/${name}-plate-dark.webp`,
+          box: [...place(plate), ...plate.slice(2)],
+        },
+      }),
+    };
+    fs.writeFileSync(file, JSON.stringify(out, null, 2) + "\n");
+  ' $www/src/data/renders.json $1 $3 $((box[1] - 8)) $((box[2] - 8)) $((box[3] + 16)) $((box[4] + 16)) ${@:4}
+}
+place_screen nest-hub-aqi $hr/google-nest-hub/{out/final/headon_aqi.png,renders/final/headon_aqi_cutout.json} 1536 900 $plate
+place_screen gem $hr/essential-gem/{out/final/headon_black.png,renders/final/headon_black_cutout.json} 1080 280
 
 for folder name aq in transition light-stage-backdrop 70 transition_dark light-stage-backdrop-dark 75; do
   vips crop $hr/google-relightables-light-stage/out/$folder/backdrop.png $tmp/backdrop.v 498 249 2557 1867

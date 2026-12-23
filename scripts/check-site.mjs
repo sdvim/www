@@ -1036,7 +1036,7 @@ try {
     [true, "Wired"],
   );
 
-  const pressCode = `performance.getEntriesByType("resource").filter(({ name }) => name.includes("/_astro/"))`;
+  const pressCode = `performance.getEntriesByType("resource").filter(({ name }) => name.includes("/press-window-"))`;
   await load(gem);
   expect(
     "press code stays out of the document and loads after it",
@@ -1635,6 +1635,85 @@ try {
       `[location.pathname, document.querySelector("#sources").checkVisibility({ opacityProperty: true })]`,
     ),
     ["/google/nest-hub-aqi/sources", true],
+  );
+
+  const gemState = `(() => {
+    const { dataset, classList } = document.querySelector("gem-screen");
+    return [classList.contains("ready"), dataset.mode, dataset.view];
+  })()`;
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
+  await load(gem);
+  expect(
+    "the GEM screen loads only after the page",
+    await run(
+      `performance.getEntriesByType("resource").filter(({ name }) => /gem-[^/]+js$/.test(name)).map(({ startTime }) => startTime >= performance.getEntriesByType("navigation")[0].loadEventEnd)`,
+    ),
+    [true],
+  );
+  expect("the GEM screen idles first", await run(gemState), [
+    true,
+    "idle",
+    "home",
+  ]);
+  await sleep(6800);
+  expect("the GEM screen demos itself", await run(gemState), [
+    true,
+    "demo",
+    "mail",
+  ]);
+  const pull = async () => {
+    const from = await across(".pull", 0.5);
+    await dragMouse(from, { x: from.x - 90, y: from.y });
+  };
+  await pull();
+  expect("a pull from the edge goes home", await run(gemState), [
+    true,
+    "user",
+    "home",
+  ]);
+  await dragMouse(await across(".tiles", 0.8), await across(".tiles", 0.1));
+  expect(
+    "dragging the tiles scrolls and opens nothing",
+    [
+      (await run(`document.querySelector(".tiles").scrollLeft`)) > 300,
+      ...(await run(gemState)),
+    ],
+    [true, true, "user", "home"],
+  );
+  await click(".tile [data-open=calendar]");
+  await sleep(300);
+  await click(".days button:nth-child(2)");
+  await sleep(300);
+  expect(
+    "the calendar opens tomorrow",
+    await run(
+      `[document.querySelector("gem-screen").dataset.view, document.querySelector(".days [aria-current] strong").textContent === String(new Date(Date.now() + 864e5).getDate())]`,
+    ),
+    ["calendar", true],
+  );
+  await click(".pull");
+  await sleep(300);
+  await run(`document.querySelector(".tiles").scrollLeft = 0`);
+  await click(".spotify-tile [data-do=play]");
+  await sleep(1300);
+  expect(
+    "the Spotify tile plays without opening",
+    await run(
+      `[document.querySelector("gem-screen").dataset.view, document.querySelector(".spotify-tile [data-do=play]").ariaLabel, document.querySelector("[data-text=elapsed]").textContent !== "00:00"]`,
+    ),
+    ["home", "Pause", true],
+  );
+  await click(".power");
+  const views = [await run(gemState)];
+  for (let i = 0; i < 2; i++) {
+    await sleep(500);
+    await click(".lock .cover");
+    views.push(await run(gemState));
+  }
+  expect(
+    "the power button sleeps, a tap wakes, a tap unlocks",
+    views.map(([, , view]) => view),
+    ["asleep", "lock", "home"],
   );
   expect("no script errors", errors, []);
 } catch (error) {
