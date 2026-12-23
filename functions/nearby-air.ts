@@ -27,8 +27,10 @@ async function fetchHourly(url: string) {
   return (await response.json()).hourly;
 }
 
+const ABBREVIATION = /^[A-Z]{1,3}$/;
+
 const tidyName = (name: string) =>
-  name === name.toUpperCase()
+  name === name.toUpperCase() && !ABBREVIATION.test(name)
     ? name.toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
     : name;
 

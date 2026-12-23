@@ -1538,7 +1538,7 @@ try {
   expect(
     "the live screen loads only after the page",
     await run(
-      `performance.getEntriesByType("resource").filter(({ name }) => /nest-hub-aqi-[^/]+js|plate|\\/nearby-air$/.test(name)).map(({ startTime }) => startTime >= performance.getEntriesByType("navigation")[0].loadEventEnd)`,
+      `performance.getEntriesByType("resource").filter(({ name }) => /hub-[^/]+js|\\/nearby-air$/.test(name)).map(({ startTime }) => startTime >= performance.getEntriesByType("navigation")[0].loadEventEnd)`,
     ),
     [true, true, true],
   );
@@ -1627,6 +1627,64 @@ try {
     "user",
     "ambient",
   ]);
+  await click(".ambient .cover");
+  await sleep(500);
+  const roomLight = `[document.querySelector("nest-hub-aqi-screen [role=switch]").ariaChecked, getComputedStyle(document.documentElement).colorScheme]`;
+  const litRoom = await run(roomLight);
+  await click(".light-card");
+  await sleep(200);
+  const unlitRoom = await run(roomLight);
+  await load(hub);
+  const reloadedRoom = await run(roomLight);
+  await click(".ambient .cover");
+  await sleep(500);
+  await click(".light-card");
+  await sleep(200);
+  expect(
+    "the hub's light switch works the room and survives a reload",
+    [litRoom, unlitRoom, reloadedRoom, await run(roomLight)],
+    [
+      ["true", "light"],
+      ["false", "dark"],
+      ["false", "dark"],
+      ["true", "light"],
+    ],
+  );
+  await click(".song-card [data-play=toggle]");
+  await sleep(1300);
+  await click(`nav a[href="${gem}"]`);
+  await sleep(2600);
+  expect(
+    "the hub's song plays on in GEM",
+    await run(
+      `[document.querySelector("gem-screen [data-play=toggle]").ariaLabel, document.querySelector("gem-screen [data-text=track]").textContent, document.querySelector("gem-screen [data-text=elapsed]").textContent !== "0:00"]`,
+    ),
+    ["Pause", "Somewhere in Between", true],
+  );
+  await run("localStorage.clear()");
+  await load(lookAndTalk);
+  const talk = `(() => {
+    const { stage, view } = document.querySelector("look-and-talk-screen").dataset;
+    return [stage, view, document.querySelector("[data-text=words]").textContent];
+  })()`;
+  expect("Look and Talk waits, ready", await run(talk), [
+    "ready",
+    "ambient",
+    "",
+  ]);
+  await click(".talk");
+  await sleep(500);
+  const listening = await run(talk);
+  await sleep(5000);
+  expect(
+    "Look and Talk listens in its corner, then answers on its plate",
+    [listening, await run(talk)],
+    [
+      ["listening", "ambient", ""],
+      ["answering", "forecast", "What’s the weather"],
+    ],
+  );
+  await load(hub);
   await click('a[href="/google/nest-hub-aqi/sources"]');
   await sleep(500);
   expect(
@@ -1694,12 +1752,12 @@ try {
   await click(".pull");
   await sleep(300);
   await run(`document.querySelector(".tiles").scrollLeft = 0`);
-  await click(".spotify-tile [data-do=play]");
+  await click(".spotify-tile [data-play=toggle]");
   await sleep(1300);
   expect(
     "the Spotify tile plays without opening",
     await run(
-      `[document.querySelector("gem-screen").dataset.view, document.querySelector(".spotify-tile [data-do=play]").ariaLabel, document.querySelector("[data-text=elapsed]").textContent !== "00:00"]`,
+      `[document.querySelector("gem-screen").dataset.view, document.querySelector(".spotify-tile [data-play=toggle]").ariaLabel, document.querySelector("[data-text=elapsed]").textContent !== "0:00"]`,
     ),
     ["home", "Pause", true],
   );

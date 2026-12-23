@@ -1,37 +1,32 @@
+import { flipMedia } from "./flip-media";
 import { prefers } from "./motion";
 
-let isFlipped = false;
+const systemLight = () => (prefers("color-scheme: dark") ? "dark" : "light");
+const chosenLight = (): string => localStorage.light ?? systemLight();
 
-export const isDark = () => prefers("color-scheme: dark") !== isFlipped;
+let isFlipped = chosenLight() !== systemLight();
 
-const swapSchemes = (media: string) =>
-  media.replace(/dark|light/, (scheme) =>
-    scheme === "dark" ? "light" : "dark",
-  );
+export const isDark = () => chosenLight() === "dark";
 
-export function flipMedia(root: ParentNode) {
-  root
-    .querySelectorAll<HTMLSourceElement | HTMLMetaElement>("[media]")
-    .forEach((element) => (element.media = swapSchemes(element.media)));
+export function matchLight(root: Document | HTMLElement) {
+  if (isFlipped) flipMedia(root);
+  for (const lightSwitch of root.querySelectorAll("[role=switch]"))
+    lightSwitch.ariaChecked = String(!isDark());
 }
 
-export function matchLight(doc: Document) {
-  if (isFlipped) flipMedia(doc);
-  const lightSwitch = doc.querySelector("[role=switch]");
-  if (lightSwitch) lightSwitch.ariaChecked = String(!isDark());
+export function followSystemLight() {
+  if (isFlipped !== (chosenLight() !== systemLight())) {
+    isFlipped = !isFlipped;
+    flipMedia(document, document.styleSheets);
+  }
+  for (const lightSwitch of document.querySelectorAll("[role=switch]"))
+    lightSwitch.ariaChecked = String(!isDark());
 }
 
 export function flipLight() {
-  isFlipped = !isFlipped;
-  flipMedia(document);
-  for (const { cssRules } of document.styleSheets) {
-    for (const rule of cssRules) {
-      if (rule instanceof CSSMediaRule)
-        rule.media.mediaText = swapSchemes(rule.media.mediaText);
-    }
-  }
-  const lightSwitch = document.querySelector("[role=switch]")!;
-  lightSwitch.ariaChecked = String(!isDark());
+  localStorage.light = isDark() ? "light" : "dark";
+  if (chosenLight() === systemLight()) localStorage.removeItem("light");
+  followSystemLight();
   for (const animation of document.getAnimations())
     if (animation instanceof CSSTransition) animation.finish();
 }

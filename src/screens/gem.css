@@ -1,10 +1,16 @@
+@font-face {
+  font-family: "Google Sans Flex";
+  src: url("./gem/google-sans-flex.woff2?no-inline") format("woff2");
+  font-weight: 400 800;
+}
 gem-screen {
   .lcd {
     --em: 10px;
     width: 108em;
     height: 28em;
     font:
-      var(--em) / 1.4 Helvetica,
+      var(--em) / 1.4 "Google Sans Flex",
+      Helvetica,
       Arial,
       sans-serif;
     background: #000;
@@ -343,12 +349,12 @@ gem-screen {
       width: 3em;
       height: 3em;
     }
-    [data-do="play"] svg {
+    [data-play="toggle"] svg {
       grid-area: 1/1;
     }
   }
-  .lcd:not(.sounding) [data-do="play"] svg:last-child,
-  .sounding [data-do="play"] svg:first-child {
+  .lcd:not(.sounding) [data-play="toggle"] svg:last-child,
+  .sounding [data-play="toggle"] svg:first-child {
     visibility: hidden;
   }
 
@@ -438,7 +444,7 @@ gem-screen {
     .player [aria-label="Previous"] {
       margin-left: auto;
     }
-    .player [data-do="play"] {
+    .player [data-play="toggle"] {
       width: 6.4em;
       height: 6.4em;
       border: 0.1em solid #f2f2f2;

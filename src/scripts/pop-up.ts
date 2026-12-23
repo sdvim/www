@@ -1,5 +1,5 @@
 import { opensInline } from "./hover";
-import { fadeOut } from "./motion";
+import { fadeOut, finishAnimations } from "./motion";
 import { onPull, resetPull } from "./pull";
 import { tintBars } from "./scrim";
 
@@ -108,7 +108,7 @@ export class PopUp extends HTMLElement {
       tintBars();
     });
     if (this.#isModal) tintBars();
-    if (instantly) document.getAnimations().forEach((a) => a.finish());
+    if (instantly) finishAnimations();
   }
 
   #aim(source: HTMLElement) {

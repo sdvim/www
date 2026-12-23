@@ -23,3 +23,11 @@ function drawWeather(code: number, isDay: boolean) {
 
 export const weatherIcon = (code: number, isDay: boolean) =>
   `<svg viewBox="0 0 36 36">${drawWeather(code, isDay)}</svg>`;
+
+export function nameSky(code: number, isDay: boolean) {
+  if (code <= 1) return isDay ? "Sunny" : "Clear";
+  if (code === 2) return "Partly cloudy";
+  if (code === 3) return "Cloudy";
+  if (code <= 48) return "Foggy";
+  return drawWeather(code, isDay).includes(SNOW) ? "Snowy" : "Rainy";
+}

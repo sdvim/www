@@ -1,81 +1,6 @@
-@font-face {
-  font-family: "Google Sans";
-  font-weight: 400 600;
-  src: url("./google-sans.woff2") format("woff2");
-}
-:where(nest-hub-aqi-screen) .lcd {
-  --em: 16px;
+nest-hub-aqi-screen .lcd {
   width: 96em;
   height: 56.25em;
-  font:
-    500 var(--em) / 1.2 "Google Sans",
-    sans-serif;
-  filter: blur(0.04em) brightness(var(--backlight)) saturate(1.15);
-
-  .handle {
-    position: absolute;
-  }
-  button::after {
-    content: "";
-    position: absolute;
-    inset: -4em;
-  }
-  svg {
-    width: 1em;
-    height: 1em;
-  }
-  strong {
-    font-weight: 500;
-  }
-}
-.corner {
-  position: absolute;
-  left: 2.75em;
-  bottom: 2.5em;
-
-  > :first-child {
-    font-size: 1.6875em;
-    line-height: normal;
-    letter-spacing: 0.01em;
-    padding-left: 0.15em;
-    margin-bottom: 0.148em;
-    text-shadow: 0 0.074em 0.37em #00000061;
-  }
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 1.5em;
-  }
-  .row > div {
-    display: grid;
-    gap: 0.5em;
-    padding-top: 0.25em;
-    justify-items: start;
-  }
-  time {
-    font-size: 7em;
-    font-weight: 400;
-    line-height: 0.92;
-    letter-spacing: -0.025em;
-    font-variant-numeric: tabular-nums;
-    text-shadow: 0 0.027em 0.143em #0000005c;
-  }
-}
-.weather {
-  display: flex;
-  align-items: center;
-  gap: 0.5em;
-
-  > :last-child {
-    font-size: 2.5em;
-    font-weight: 400;
-    line-height: 1;
-    letter-spacing: -0.01em;
-    text-shadow: 0 0.05em 0.3em #0000005c;
-  }
-  svg {
-    font-size: 2.125em;
-  }
 }
 .lcd .badge {
   font-size: 1.375em;
@@ -165,9 +90,6 @@
   grid-template-columns: 1fr 40em;
   background: light-dark(#fff, #131314);
   color: light-dark(#1f2329, #e8eaed);
-  --swiped: 0;
-  touch-action: none;
-  transform: translateX(101%);
 }
 .reading {
   --soft: light-dark(#5f6368, #9aa0a6);
@@ -316,25 +238,6 @@
     background: #ffffffc7;
   }
 }
-.handle {
-  left: 50%;
-  bottom: 0.875em;
-  translate: -50%;
-  width: 3.625em;
-  height: 0.3125em;
-  border-radius: 1em;
-  background: #ffffffad;
-  box-shadow: 0 0.0625em 0.25em #00000040;
-}
-[data-view="report"] {
-  .report {
-    transform: translateX(calc(var(--swiped) * 100%));
-  }
-  .handle {
-    background: light-dark(#3c404347, #ffffff57);
-    box-shadow: none;
-  }
-}
 .lcd .badge:is(:active, :has(.finger)) {
   background: color-mix(in srgb, var(--color), #000 18%);
   scale: 0.95;
@@ -344,7 +247,7 @@
   top: 62%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .lcd :is(.report:not(.dragged), .alert) {
+  .lcd .alert {
     transition: calc(var(--time) * 1.75) cubic-bezier(0.2, 0, 0, 1);
     transition-property: opacity, transform;
   }

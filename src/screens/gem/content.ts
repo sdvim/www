@@ -1,7 +1,3 @@
-import algorithm from "./algorithm.webp?inline";
-import anotherThing from "./another-thing.webp?inline";
-import thankUNext from "./thank-u-next.webp?inline";
-
 export type Mail = {
   from: string;
   subject: string;
@@ -12,22 +8,6 @@ export type Mail = {
   isStarred?: boolean;
   isRead?: boolean;
 };
-
-export const tracks = [
-  {
-    name: "thank u, next",
-    artist: "Ariana Grande",
-    cover: thankUNext,
-    tint: "#97878c",
-  },
-  { name: "Algorithm", artist: "Muse", cover: algorithm, tint: "#5b3b6b" },
-  {
-    name: "Another Thing",
-    artist: "HOMESHAKE",
-    cover: anotherThing,
-    tint: "#8a8a8a",
-  },
-];
 
 export const receiveMails = (): Mail[] => [
   {

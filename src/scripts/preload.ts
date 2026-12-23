@@ -1,4 +1,5 @@
-import { flipMedia, isDark, matchLight } from "./light";
+import { flipMedia } from "./flip-media";
+import { isDark, matchLight } from "./light";
 import { isMetered } from "./link-intent";
 import { allowsMotion } from "./motion";
 import { fetchOk, fetchText, once } from "./once";

@@ -1,4 +1,5 @@
 import css from "./live-screen.css?inline";
+import { formatSeconds, player } from "./player";
 import { allowsMotion } from "../scripts/motion";
 
 const HANDS_OFF_MS = 10_000;
@@ -8,6 +9,15 @@ export type Demo = {
   wait: (ms: number) => Promise<void>;
   press: (selector: string) => Promise<void>;
 };
+
+export const waitUntil = (signal: AbortSignal) => (ms: number) =>
+  new Promise<void>((done, stop) => {
+    const timer = setTimeout(done, ms);
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      stop(signal.reason);
+    });
+  });
 
 export function addStyle(text: string) {
   const style = document.createElement("style");
@@ -36,6 +46,11 @@ export abstract class LiveScreen extends HTMLElement {
     for (const type of ["pointermove", "pointerdown", "keydown", "focusin"]) {
       this.lcd.addEventListener(type, () => this.takeOver(), { signal });
     }
+    this.lcd.addEventListener("click", (event) => this.#operatePlayer(event), {
+      signal,
+    });
+    player.addEventListener("change", () => this.showPlayer(), { signal });
+    this.showPlayer();
     this.listen(signal);
     this.#tick();
     this.#ready.then(
@@ -80,6 +95,31 @@ export abstract class LiveScreen extends HTMLElement {
     this.classList.add("ready");
   }
 
+  #operatePlayer({ target }: Event) {
+    const { play } =
+      (target as Element).closest<HTMLElement>("[data-play]")?.dataset ?? {};
+    if (play) player[play as "previous" | "toggle" | "next" | "like"]();
+  }
+
+  protected showPlayer() {
+    const { track, seconds, isPlaying, isLiked } = player;
+    this.setText("track", track.name);
+    this.setText("artist", track.artist);
+    this.setText("elapsed", formatSeconds(seconds));
+    this.setText("length", formatSeconds(track.seconds));
+    this.lcd.style.setProperty("--cover", track.tint);
+    this.lcd.style.setProperty("--played", `${seconds / track.seconds}`);
+    this.lcd.classList.toggle("sounding", isPlaying);
+    for (const image of this.lcd.querySelectorAll<HTMLImageElement>(
+      "[data-cover]",
+    ))
+      if (!image.src.endsWith(track.cover)) image.src = track.cover;
+    for (const button of this.lcd.querySelectorAll("[data-play=toggle]"))
+      button.ariaLabel = isPlaying ? "Pause" : "Play";
+    for (const button of this.lcd.querySelectorAll("[data-play=like]"))
+      button.ariaPressed = String(isLiked);
+  }
+
   #tick() {
     if (this.#life.signal.aborted) return;
     const now = new Date();
@@ -92,14 +132,7 @@ export abstract class LiveScreen extends HTMLElement {
     if (!allowsMotion()) return;
     this.#demo = new AbortController();
     const { signal } = this.#demo;
-    const wait = (ms: number) =>
-      new Promise<void>((done, stop) => {
-        const timer = setTimeout(done, ms);
-        signal.addEventListener("abort", () => {
-          clearTimeout(timer);
-          stop(signal.reason);
-        });
-      });
+    const wait = waitUntil(signal);
     const press = async (selector: string) => {
       this.dataset.mode = "demo";
       this.find(selector).append(this.#finger);

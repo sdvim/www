@@ -13,6 +13,7 @@ export default defineConfig({
   trailingSlash: "never",
   build: { format: "file", inlineStylesheets: "always" },
   vite: {
+    worker: { format: "es" },
     build: { assetsInlineLimit: () => true },
     define: { RENDERS_VERSION: JSON.stringify(hash.digest("hex").slice(0, 8)) },
   },

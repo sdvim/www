@@ -1,9 +1,10 @@
 import css from "./gem.css?inline";
-import { readAgenda, receiveMails, tracks, type Mail } from "./gem/content";
+import { readAgenda, receiveMails, type Mail } from "./gem/content";
 import { icon, type Icon } from "./gem/icons";
-import lockWallpaper from "./gem/lock.webp?inline";
-import waves from "./gem/waves.avif?inline";
+import lockWallpaper from "./gem/lock.webp?url&no-inline";
+import waves from "./gem/waves.avif?url&no-inline";
 import { addStyle, LiveScreen, type Demo } from "./live-screen";
+import { player } from "./player";
 import { allowsMotion } from "../scripts/motion";
 
 type View = "asleep" | "lock" | "home" | "spotify" | "mail" | "calendar";
@@ -13,7 +14,6 @@ const PULL_DISTANCE = 60;
 const DRAG_SLOP = 5;
 const HOME_MS = 6_000;
 const READ_MS = 2_200;
-const TRACK_SECONDS = 30;
 const DAYS_SHOWN = 14;
 const WAVE_FRAMES = 52;
 const WAVE_FRAME_MS = 1_000;
@@ -28,10 +28,13 @@ const tile = (app: string, image: Icon, content = "", opens = false) => `
 const pressable = (action: string, label: string, image: Icon) =>
   `<button data-do="${action}" aria-label="${label}">${icon(image)}</button>`;
 
-const player = `
-  ${pressable("previous", "Previous", "skipBack")}
-  <button data-do="play" aria-label="Play">${icon("play")}${icon("pause")}</button>
-  ${pressable("next", "Next", "skipForward")}`;
+const playback = (action: string, label: string, image: Icon) =>
+  `<button data-play="${action}" aria-label="${label}">${icon(image)}</button>`;
+
+const controls = `
+  ${playback("previous", "Previous", "skipBack")}
+  <button data-play="toggle">${icon("play")}${icon("pause")}</button>
+  ${playback("next", "Next", "skipForward")}`;
 
 const markup = `
   <section class="lock">
@@ -47,7 +50,7 @@ const markup = `
   <section class="home">
     <div class="tiles" data-drag>
       <div class="tile clock"><i></i><i></i><i></i><b>LTE+</b><b><svg viewBox="0 0 12 20"><path d="M4 0h6L8 7h4L4 20l1-9H0z"/></svg></b><small>JIO</small></div>
-      ${tile("Spotify", "spotify", `<img data-cover alt="" /><p><strong data-text="track"></strong><span data-text="artist"></span></p><div class="player">${player}</div>`, true)}
+      ${tile("Spotify", "spotify", `<img data-cover alt="" /><p><strong data-text="track"></strong><span data-text="artist"></span></p><div class="player">${controls}</div>`, true)}
       ${tile("Camera", "cameraApp")}
       ${tile("Mail", "mail", `<div class="latest"></div>`, true)}
       ${tile("Calendar", "calendar", "", true)}
@@ -57,10 +60,10 @@ const markup = `
   <section class="spotify">
     <img data-cover alt="" />
     <div class="song">
-      <div class="bar"><p><strong data-text="track"></strong><span data-text="artist"></span></p>${pressable("like", "Like", "like")}${icon("more")}</div>
+      <div class="bar"><p><strong data-text="track"></strong><span data-text="artist"></span></p>${playback("like", "Like", "like")}${icon("more")}</div>
       <div class="scrubber"><i></i></div>
-      <p class="times"><span data-text="elapsed"></span><span>00:30</span></p>
-      <div class="player">${icon("shuffle")}${icon("repeat")}${icon("queue")}${icon("devices")}${player}</div>
+      <p class="times"><span data-text="elapsed"></span><span data-text="length"></span></p>
+      <div class="player">${icon("shuffle")}${icon("repeat")}${icon("queue")}${icon("devices")}${controls}</div>
     </div>
   </section>
   <section class="mail">
@@ -96,10 +99,6 @@ class Gem extends LiveScreen {
   #day = 0;
   #event = 0;
   #answers = new Map<string, string>();
-  #track = 0;
-  #seconds = 0;
-  #isPlaying = false;
-  #liked = new Set<number>();
   #waves = new Image();
 
   protected async build() {
@@ -111,12 +110,14 @@ class Gem extends LiveScreen {
     power.dataset.do = "power";
     this.append(power);
     this.rest();
+    this.showPlayer();
     this.#waves.src = waves;
-    await Promise.all(
-      [this.#waves, ...this.lcd.querySelectorAll("img")].map((image) =>
+    await Promise.all([
+      document.fonts.load('1em "Google Sans Flex"'),
+      ...[this.#waves, ...this.lcd.querySelectorAll("img")].map((image) =>
         image.decode(),
       ),
-    );
+    ]);
     this.#paintWaves(0);
   }
 
@@ -136,10 +137,7 @@ class Gem extends LiveScreen {
       },
       { signal },
     );
-    const seconds = setInterval(() => {
-      this.#turnHands(new Date());
-      if (this.#isPlaying) this.#playOn();
-    }, 1_000);
+    const seconds = setInterval(() => this.#turnHands(new Date()), 1_000);
     const start = performance.now();
     const wallpaper = setInterval(() => {
       if (this.dataset.view === "home" && allowsMotion())
@@ -173,8 +171,6 @@ class Gem extends LiveScreen {
     this.find(".tiles").scrollLeft = 0;
     this.#mails = receiveMails();
     this.#showMail(0);
-    this.#isPlaying = false;
-    this.#showTrack(0);
   }
 
   protected async perform({ wait, press }: Demo) {
@@ -191,8 +187,11 @@ class Gem extends LiveScreen {
     await press("[data-open=spotify]");
     this.#open("spotify");
     await wait(READ_MS / 2);
-    await press(".spotify [data-do=play]");
-    this.#act("play");
+    const isMuted = !player.isPlaying;
+    if (isMuted) {
+      await press(".spotify [data-play=toggle]");
+      player.toggle();
+    }
     await wait(READ_MS * 2);
     this.#act("power");
     await wait(READ_MS);
@@ -200,6 +199,7 @@ class Gem extends LiveScreen {
     this.#act("unlock");
     await wait(READ_MS);
     await press(".lock");
+    if (isMuted) player.toggle();
     this.rest();
   }
 
@@ -243,16 +243,6 @@ class Gem extends LiveScreen {
     const isAwake = this.dataset.view !== "asleep";
     if (action === "power") this.#open(isAwake ? "asleep" : "lock");
     if (action === "unlock") this.#open(isAwake ? "home" : "lock");
-    if (action === "previous") this.#skip(this.#seconds > 3 ? 0 : -1);
-    if (action === "next") this.#skip(1);
-    if (action === "play") {
-      this.#isPlaying = !this.#isPlaying;
-      this.#showPlayback();
-    }
-    if (action === "like") {
-      if (!this.#liked.delete(this.#track)) this.#liked.add(this.#track);
-      this.#showPlayback();
-    }
     if (action === "delete") {
       this.#mails.splice(this.#mail, 1);
       this.#showMail(Math.min(this.#mail, this.#mails.length - 1));
@@ -275,42 +265,6 @@ class Gem extends LiveScreen {
       this.#answers.set(day + event.title, answer);
       this.#showEvent(this.#event);
     }
-  }
-
-  #skip(by: number) {
-    this.#showTrack((this.#track + by + tracks.length) % tracks.length);
-  }
-
-  #playOn() {
-    this.#seconds++;
-    if (this.#seconds > TRACK_SECONDS) this.#skip(1);
-    else this.#showPlayback();
-  }
-
-  #showTrack(index: number) {
-    const { name, artist, cover, tint } = tracks[index]!;
-    this.#track = index;
-    this.#seconds = 0;
-    this.setText("track", name);
-    this.setText("artist", artist);
-    this.lcd.style.setProperty("--cover", tint);
-    for (const image of this.lcd.querySelectorAll<HTMLImageElement>(
-      "[data-cover]",
-    ))
-      image.src = cover;
-    this.#showPlayback();
-  }
-
-  #showPlayback() {
-    this.lcd.classList.toggle("sounding", this.#isPlaying);
-    for (const button of this.lcd.querySelectorAll("[data-do=play]")) {
-      button.ariaLabel = this.#isPlaying ? "Pause" : "Play";
-    }
-    this.find("[data-do=like]").ariaPressed = String(
-      this.#liked.has(this.#track),
-    );
-    this.setText("elapsed", `00:${twoDigits(this.#seconds)}`);
-    this.lcd.style.setProperty("--played", `${this.#seconds / TRACK_SECONDS}`);
   }
 
   #showMail(index: number) {

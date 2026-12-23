@@ -24,7 +24,6 @@ export type Screen = {
   frame: [number, number];
   quad: Quad;
   lcd: [number, number];
-  plate?: { light: string; dark: string; box: Box };
 };
 
 const versioned = (url: string) => `${url}?v=${RENDERS_VERSION}`;

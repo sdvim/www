@@ -1,6 +1,6 @@
 import type { Section } from "../data/sections";
 import { onHover, opensInline } from "./hover";
-import { matchLight } from "./light";
+import { followSystemLight, matchLight } from "./light";
 import { findInternalLink, onLinkIntent } from "./link-intent";
 import { enableNav, revealHero, switchLight } from "./page";
 import { preloadPage, schedulePreload } from "./preload";
@@ -8,7 +8,7 @@ import { openPress } from "./press";
 import { currentPlace, navigate, parseRoute, renderPath } from "./router";
 import { showSection } from "./sections";
 
-matchLight(document);
+matchLight(document.body);
 revealHero(document);
 addEventListener("load", schedulePreload);
 if (document.querySelector("nav div a")) enableNav();
@@ -28,7 +28,7 @@ document.addEventListener("click", (event) => {
     event.preventDefault();
     void openPress(pressLink, event.isTrusted);
   }
-  if (link?.role === "switch" && !isModified) {
+  if ((event.target as Element).closest("[role=switch]") && !isModified) {
     event.preventDefault();
     switchLight();
   }
@@ -42,7 +42,7 @@ addEventListener("popstate", () => void renderPath(location.pathname));
 
 addEventListener("keydown", (event) => {
   const focused = event.target as HTMLElement;
-  if (event.key === " " && focused.role === "switch") {
+  if (event.key === " " && focused.matches("a[role=switch]")) {
     event.preventDefault();
     focused.click();
   }
@@ -52,8 +52,9 @@ addEventListener("keydown", (event) => {
   else showSection();
 });
 
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () =>
-  matchLight(document),
+matchMedia("(prefers-color-scheme: dark)").addEventListener(
+  "change",
+  followSystemLight,
 );
 
 onLinkIntent((path) => {

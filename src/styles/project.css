@@ -80,10 +80,6 @@ pop-up {
 [data-fly="back"] > .screen {
   opacity: 0;
 }
-.screen > picture {
-  position: absolute;
-  height: auto;
-}
 .hero > .diagram,
 .video {
   opacity: 0;
