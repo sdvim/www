@@ -1,3 +1,4 @@
+import type { Quad } from "../lib/homography";
 import json from "./renders.json?raw";
 
 declare const RENDERS_VERSION: string;
@@ -19,6 +20,12 @@ export type Turn = {
   backdrop?: Renditions;
 };
 
+export type Screen = {
+  frame: [number, number];
+  quad: Quad;
+  plate: { light: string; dark: string; box: Box };
+};
+
 const versioned = (url: string) => `${url}?v=${RENDERS_VERSION}`;
 
 const renders = JSON.parse(json, (_, value) =>
@@ -34,5 +41,7 @@ export const getDiagram = (slug: string): Diagram | undefined =>
   renders[`${slug}-diagram`];
 export const getTurn = (slug: string): Turn | undefined =>
   renders[`${slug}-transition`];
+export const getScreen = (slug: string): Screen | undefined =>
+  renders[`${slug}-screen`];
 export const getClip = (slug: string) =>
   getTurn(slug) && versioned(`/renders/${slug}-transition`);

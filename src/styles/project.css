@@ -61,6 +61,32 @@ pop-up {
 .ready > .render {
   opacity: 1;
 }
+.screen {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  container-type: inline-size;
+  transition: opacity calc(var(--time) * 1.5);
+}
+@starting-style {
+  .screen {
+    opacity: 0;
+  }
+}
+.screen:not(.ready) {
+  display: none;
+}
+[data-fly="in"] > .screen,
+[data-fly="back"] > .screen {
+  opacity: 0;
+}
+.screen > picture {
+  position: absolute;
+  height: auto;
+}
+.credit:not(.live) {
+  visibility: hidden;
+}
 .hero > .diagram,
 .video {
   opacity: 0;

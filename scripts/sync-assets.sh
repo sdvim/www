@@ -47,6 +47,39 @@ for slug src in $heroes; do
   done
 done
 
+screen=$hr/google-nest-hub/renders/final/headon_aqi_cutout.json
+vips extract_band $hr/google-nest-hub/out/final/headon_aqi.png $tmp/alpha.v 3
+box=($(vips find_trim $tmp/alpha.v --background 0 --threshold 0))
+plate=(433 983 818 189)
+vips black $tmp/black.v $((plate[3] - 24)) $((plate[4] - 24))
+vips invert $tmp/black.v $tmp/white.v
+vips embed $tmp/white.v $tmp/inset.v 12 12 $plate[3] $plate[4]
+vips gaussblur $tmp/inset.v $tmp/feather.v 4
+for name image in nest-hub-aqi-plate headon_blank nest-hub-aqi-plate-dark headon_blank_dark; do
+  vips crop $hr/google-nest-hub/out/final/$image.png $tmp/plate.v $plate
+  vips extract_band $tmp/plate.v $tmp/rgb.v 0 --n 3
+  vips bandjoin "$tmp/rgb.v $tmp/feather.v" $tmp/feathered.v
+  vips webpsave $tmp/feathered.v $www/public/renders/$name.webp --Q 80 --alpha-q 80 --smart-subsample --effort 6 --strip
+done
+node -e '
+  const fs = require("fs");
+  const [file, sidecar, ...numbers] = process.argv.slice(1);
+  const [left, top, width, height, ...plate] = numbers.map(Number);
+  const out = JSON.parse(fs.readFileSync(file, "utf8"));
+  const { quad } = JSON.parse(fs.readFileSync(sidecar, "utf8")).screen;
+  const place = ([x, y]) => [+(x - left).toFixed(2), +(y - top).toFixed(2)];
+  out["nest-hub-aqi-screen"] = {
+    frame: [width, height],
+    quad: quad.map(place),
+    plate: {
+      light: "/renders/nest-hub-aqi-plate.webp",
+      dark: "/renders/nest-hub-aqi-plate-dark.webp",
+      box: [...place(plate), ...plate.slice(2)],
+    },
+  };
+  fs.writeFileSync(file, JSON.stringify(out, null, 2) + "\n");
+' $www/src/data/renders.json $screen $((box[1] - 8)) $((box[2] - 8)) $((box[3] + 16)) $((box[4] + 16)) $plate
+
 for folder name aq in transition light-stage-backdrop 70 transition_dark light-stage-backdrop-dark 75; do
   vips crop $hr/google-relightables-light-stage/out/$folder/backdrop.png $tmp/backdrop.v 498 249 2557 1867
   for size in 800 1600; do

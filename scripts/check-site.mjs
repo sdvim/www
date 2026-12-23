@@ -1506,6 +1506,44 @@ try {
   await click('.grid a[href="/google/light-stage"]');
   await sleep(2600);
   expect("the light stays on on the way back", await run(room), lightsOn);
+
+  const hub = "/google/nest-hub-aqi";
+  const hubState = `(() => {
+    const { dataset, classList } = document.querySelector("nest-hub-aqi-screen");
+    const dimmed = [...document.querySelectorAll(".omitted")].every((e) => getComputedStyle(e).opacity < 0.5);
+    return [classList.contains("ready"), dataset.mode, dataset.view, dimmed];
+  })()`;
+  await view(1470, 800);
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
+  await load(hub);
+  expect(
+    "the live screen loads only after the page",
+    await run(
+      `performance.getEntriesByType("resource").filter(({ name }) => /nest-hub-aqi-[^/]+js|plate|\\/air$/.test(name)).map(({ startTime }) => startTime >= performance.getEntriesByType("navigation")[0].loadEventEnd)`,
+    ),
+    [true, true, true],
+  );
+  expect("the live screen idles first", await run(hubState), [
+    true,
+    "idle",
+    "ambient",
+    false,
+  ]);
+  await sleep(6800);
+  expect("the live screen demos itself", await run(hubState), [
+    true,
+    "demo",
+    "report",
+    false,
+  ]);
+  await click(".reading .back");
+  await sleep(500);
+  expect("a visitor takes over the live screen", await run(hubState), [
+    true,
+    "user",
+    "ambient",
+    true,
+  ]);
   expect("no script errors", errors, []);
 } catch (error) {
   failures.push(String(error));

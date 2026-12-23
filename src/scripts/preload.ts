@@ -3,6 +3,7 @@ import { isMetered } from "./link-intent";
 import { allowsMotion } from "./motion";
 import { fetchOk, fetchText, once } from "./once";
 import { preloadPress } from "./press";
+import { loadScreen } from "./screens";
 
 const shouldPreloadClips = () => allowsMotion() && !isMetered();
 
@@ -64,6 +65,7 @@ export function schedulePreload() {
   const schedule = window.requestIdleCallback ?? setTimeout;
   schedule(() => {
     preloadPress();
+    loadScreen();
     void preloadOtherLight();
     void preloadClips();
   });

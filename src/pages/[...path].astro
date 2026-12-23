@@ -16,10 +16,13 @@ import {
   getDarkRenditions,
   getDiagram,
   getRenditions,
+  getScreen,
   getTurn,
   type Box,
+  type Screen as DeviceScreen,
   type Turn,
 } from "../data/renders";
+import { quadMatrix, type Quad } from "../lib/homography";
 import { sectionLabels, sectionTitle, type Section } from "../data/sections";
 
 export function getStaticPaths() {
@@ -72,6 +75,30 @@ function computeTurnGeometry({ frame, first, last, hero }: Turn) {
 
 const turnGeometry = turn ? computeTurnGeometry(turn) : undefined;
 
+const LCD = [1536, 900] as const;
+const HERO_WIDTH = 1600;
+
+function computeScreenGeometry({ frame, quad, plate }: DeviceScreen) {
+  const [left, top, width] = plate.box;
+  const scale = HERO_WIDTH / frame[0];
+  const percent = (value: number) => `${Number((100 * value).toFixed(3))}%`;
+  return {
+    quad: quadMatrix(
+      ...LCD,
+      quad.map(([x, y]) => [x * scale, y * scale]) as Quad,
+    ),
+    plate: {
+      left: percent(left / frame[0]),
+      top: percent(top / frame[1]),
+      width: percent(width / frame[0]),
+    },
+  };
+}
+
+const screen = getScreen(p.slug);
+const screenGeometry = screen && computeScreenGeometry(screen);
+const Screen = `${p.slug}-screen` as "div";
+
 const bubbleDelays: number[] = [];
 for (let i = 0; i < p.thread.length; i++) {
   if (i === 0) {
@@ -103,6 +130,12 @@ for (let i = 0; i < p.thread.length; i++) {
       <Rich parts={p.blurb} page={p.path} open={open} />
     </p>
     {p.press.length > 0 && <Press slugs={p.press} />}
+    {screen && (
+      <small class="credit">
+        Live weather and air: <a href="https://open-meteo.com/">Open-Meteo</a>,{" "}
+        <a href="https://atmosphere.copernicus.eu/">CAMS</a>
+      </small>
+    )}
     <div class="panels">
       <dl class="overview">
         {overviewLabels.map((label) => (
@@ -191,6 +224,19 @@ for (let i = 0; i < p.thread.length; i++) {
           sizes={sizes}
           alt={p.alt}
         />
+        {screen && (
+          <Screen class="screen" style={{ "--quad": screenGeometry!.quad }}>
+            <template>
+              <picture style={screenGeometry!.plate}>
+                <source
+                  media="(prefers-color-scheme:dark)"
+                  srcset={screen.plate.dark}
+                />
+                <img src={screen.plate.light} alt="" decoding="async" />
+              </picture>
+            </template>
+          </Screen>
+        )}
         {turn && (
           <video
             class="video"
