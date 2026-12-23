@@ -670,11 +670,13 @@ try {
   const techCrunch = ["TechCrunch", "techcrunch.com", "gem-techcrunch"];
 
   await view(1470, 800);
+  await send("Network.setCacheDisabled", { cacheDisabled: true });
   await load(gem);
   const idle = await run("history.length");
   const inWindow = ([name, host]) => [true, name, host, null, idle];
   const icons = `[performance.getEntriesByType("resource").filter(({ name }) => name.endsWith("/icon.webp")).length, [...document.querySelectorAll("[role=tab] img")].filter((icon) => icon.complete && icon.naturalWidth).length]`;
   expect("tab icons wait for the window", await run(icons), [0, 0]);
+  await send("Network.setCacheDisabled", { cacheDisabled: false });
   await run(`{
     const dialog = document.querySelector(".popup");
     new MutationObserver((_, observer) => {

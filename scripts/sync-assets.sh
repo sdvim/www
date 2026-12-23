@@ -48,7 +48,7 @@ for slug src in $heroes; do
 done
 
 for folder name aq in transition light-stage-backdrop 70 transition_dark light-stage-backdrop-dark 75; do
-  vips crop $hr/google-relightables-light-stage/out/$folder/backdrop.png $tmp/backdrop.v 499 249 2556 1866
+  vips crop $hr/google-relightables-light-stage/out/$folder/backdrop.png $tmp/backdrop.v 498 249 2557 1867
   for size in 800 1600; do
     vips thumbnail $tmp/backdrop.v $tmp/backdrop-$size.v $size --height $size --size down
     vips webpsave $tmp/backdrop-$size.v $www/public/renders/$name-$size.webp --Q 70 --alpha-q $aq --smart-subsample --effort 6 --strip

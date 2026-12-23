@@ -164,8 +164,8 @@
   "light-stage-diagram": {
     "light": "/renders/light-stage-diagram.webp",
     "dark": "/renders/light-stage-diagram-dark.webp",
-    "width": 542,
-    "height": 910
+    "width": 601,
+    "height": 908
   },
   "nest-hub-aqi-diagram": {
     "light": "/renders/nest-hub-aqi-diagram.webp",
@@ -211,9 +211,9 @@
   },
   "light-stage-transition": {
     "frame": [448, 480],
-    "first": [88.5, 11.0, 271.0, 455.0],
-    "last": [22.19, 19.2, 403.63, 441.6],
-    "hero": [6.03, 423.0, 675.55, 739.06],
+    "first": [73.5, 13.0, 300.5, 454.0],
+    "last": [17.92, 45.33, 412.16, 389.34],
+    "hero": [5.67, 388.25, 819.72, 774.17],
     "backdrop": [
       {
         "src": "/renders/light-stage-backdrop-800.webp",
