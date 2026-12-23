@@ -40,6 +40,12 @@
   background: var(--strip);
   font-size: 0.8125rem;
   line-height: 1.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wide {
+  display: none;
 }
 [role="tablist"] {
   grid-area: tabs;
@@ -240,6 +246,9 @@ figcaption {
   [data-browser="chrome"] .address {
     z-index: 1;
     margin: 0.375rem 0.5rem 0.375rem -0.375rem;
+  }
+  [data-browser="chrome"] .wide {
+    display: inline;
   }
   [data-browser="chrome"] [role="tablist"] {
     width: min(100%, var(--tabs) * 11rem);

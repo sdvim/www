@@ -93,7 +93,11 @@ export class PressBrowser extends HTMLElement {
     const address = this.querySelector<HTMLAnchorElement>(".address")!;
     const expand = this.querySelector<HTMLAnchorElement>(".expand")!;
     address.href = expand.href = link.href;
-    address.textContent = link.hostname.replace(/^www\./, "");
+    const [, www, site, path] = address.children;
+    const { hostname, pathname, search } = link;
+    site!.textContent = hostname.replace(/^www\./, "");
+    www!.textContent = hostname.startsWith("www.") ? "www." : "";
+    path!.textContent = pathname + search;
   }
 
   #onClick(event: MouseEvent) {

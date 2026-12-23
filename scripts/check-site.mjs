@@ -627,7 +627,7 @@ try {
   const browser = `(() => {
     const dialog = document.querySelector(".popup");
     const tab = dialog.querySelector("[aria-selected=true]");
-    return [dialog.open && !dialog.matches(".away"), tab?.textContent.trim(), dialog.querySelector("header a").textContent, history.state?.popup ?? null, history.length];
+    return [dialog.open && !dialog.matches(".away"), tab?.textContent.trim(), dialog.querySelector(".site").textContent, history.state?.popup ?? null, history.length];
   })()`;
   const barColours = `[getComputedStyle(document.documentElement).backgroundColor, [...document.querySelectorAll("meta[name=theme-color]")].find((meta) => matchMedia(meta.media).matches).content].map((colour) => {
     const context = new OffscreenCanvas(1, 1).getContext("2d");
@@ -696,6 +696,12 @@ try {
     return [dialog.x + x - link.x - link.width / 2, dialog.y + y - link.y - link.height / 2].map(Math.round).map(Math.abs);
   })()`);
   expect("window grows from its link", origin, [0, 0]);
+  const address = `document.querySelector(".address").innerText`;
+  expect(
+    "a wide address bar shows the full address",
+    await run(address),
+    "reader:" + (await run(`document.querySelector("#gem-the-verge").href`)),
+  );
   expect(
     "tab icons are decoded before the window shows",
     await run("window.iconsAtOpen"),
@@ -816,6 +822,11 @@ try {
   await click("#gem-the-verge");
   await sleep(900);
   expect("tap adds one history entry", await run(browser), inPopup(verge));
+  expect(
+    "a narrow address bar shows the site",
+    await run(address),
+    "theverge.com",
+  );
   await click("[role=tab]:nth-child(3)");
   await sleep(900);
   expect("a tab adds none", await run(browser), inPopup(techCrunch));
