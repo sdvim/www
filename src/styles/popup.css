@@ -15,9 +15,6 @@
 :root:has(.popup:modal:not(.away)) {
   --scrim: max(0, 0.4 - var(--pull));
 }
-pop-up {
-  display: contents;
-}
 .popup {
   --pulled: translateY(calc(var(--pull) * 100dvh));
   --away: scale(0.7) var(--pulled);
@@ -44,6 +41,10 @@ pop-up {
 }
 .popup.away {
   pointer-events: none;
+}
+/* Safari 26+ tints its bars with any fixed element that reaches them. */
+.popup:modal {
+  position: absolute;
 }
 /* Safari 26+ samples a ::backdrop once and tints its bars with it, so the body dims itself. */
 .popup::backdrop {

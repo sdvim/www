@@ -1,3 +1,7 @@
+press-browser,
+pop-up {
+  display: contents;
+}
 #team > :nth-child(n + 3) {
   grid-column: 1/-1;
 }

@@ -367,20 +367,6 @@ try {
   );
 
   for (const width of [1470, 392]) {
-    const watchText = `window.arrival = (async () => {
-    while (!document.querySelector("[data-fly=in]")) await new Promise(requestAnimationFrame);
-    const title = document.querySelector("h1").getBoundingClientRect().top;
-    const early = [];
-    let covered = 0, opacity = 0;
-    for (let hero; (hero = document.querySelector("[data-fly=in]")); await new Promise(requestAnimationFrame)) {
-      opacity = +getComputedStyle(document.documentElement, "::view-transition-new(root)").opacity;
-      const leaving = document.getAnimations().some((a) => a.animationName === "leave" && a.playState === "running");
-      if (!leaving && hero.getBoundingClientRect().bottom <= title) continue;
-      covered++;
-      if (opacity > 0) early.push(opacity);
-    }
-    return [covered > 5, early, opacity];
-  })(); 0`;
     await view(width, 844);
     await load("/");
     const turns = await run(
@@ -392,15 +378,8 @@ try {
       await run(sampler);
       for (const selector of [`.grid a[href="${path}"]`, ".home-link"]) {
         await run(`sample(${JSON.stringify(path)})`);
-        if (width < 900 && selector !== ".home-link") await run(watchText);
         await click(selector);
         await sleep(2200);
-        if (width < 900 && selector !== ".home-link")
-          expect(
-            `${path} text waits for the devices to leave at ${width}px`,
-            await run("window.arrival"),
-            [true, [], 1],
-          );
       }
       const tiers = await run(
         `[...new Set(performance.getEntriesByType("resource").filter((e) => e.name.includes("-transition")).map((e) => e.name.includes("-transition-sm")))]`,
@@ -971,6 +950,123 @@ try {
     [await run("location.pathname"), (await run(browser)).slice(0, 2)],
     [gem, [true, "The Verge"]],
   );
+
+  const bottomEdge = async () => {
+    const { result } = await send("Page.captureScreenshot", {
+      clip: { x: 0, y: 804, width: 40, height: 40, scale: 1 },
+    });
+    return run(`(async () => {
+      const context = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+      const read = () => [...context.getImageData(0, 0, 1, 1).data];
+      const bitmap = await createImageBitmap(await (await fetch("data:image/png;base64,${result.data}")).blob());
+      context.drawImage(bitmap, -4, 1 - bitmap.height);
+      const page = read();
+      context.fillStyle = getComputedStyle(document.documentElement).backgroundColor;
+      context.fillRect(0, 0, 1, 1);
+      const isPinned = (e) => getComputedStyle(e).position === "fixed" && e.getBoundingClientRect().bottom >= innerHeight;
+      return [read().every((value, i) => Math.abs(value - page[i]) <= 1), [...document.querySelectorAll("body *")].filter(isPinned).length];
+    })()`);
+  };
+  for (const scheme of ["light", "dark"]) {
+    await send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-color-scheme", value: scheme }],
+    });
+    await load(gem);
+    const edges = [];
+    for (const y of [140, 300, 500, 800]) {
+      await click("#gem-the-verge");
+      await sleep(900);
+      edges.push(await bottomEdge());
+      edges.push(await drag([200, 30], [200, y], bottomEdge));
+      await sleep(600);
+      edges.push(await bottomEdge());
+      if ((await run(browser))[0]) await click(".popup form button");
+      await sleep(600);
+    }
+    expect(
+      `the bottom edge matches the root at every pull in ${scheme}`,
+      edges,
+      edges.map(() => [true, 0]),
+    );
+  }
+
+  const scaleAfterPinch = async () => {
+    await send("Input.synthesizePinchGesture", {
+      x: 200,
+      y: 300,
+      scaleFactor: 2,
+      gestureSourceType: "touch",
+    });
+    return run("visualViewport.scale");
+  };
+  await load(gem);
+  const scales = [await scaleAfterPinch()];
+  await click("#gem-the-verge");
+  await sleep(900);
+  scales.push(await scaleAfterPinch());
+  expect("a pinch zooms neither the page nor the popup", scales, [1, 1]);
+
+  const pressCode = `performance.getEntriesByType("resource").filter(({ name }) => name.includes("/_astro/"))`;
+  await load(gem);
+  expect(
+    "press code stays out of the document and loads after it",
+    await run(`(async () => {
+      const html = await (await fetch(location.pathname)).text();
+      const [{ loadEventStart }] = performance.getEntriesByType("navigation");
+      return [html.includes("customElements"), html.includes("--scrim"), ${pressCode}.map(({ startTime }) => startTime >= loadEventStart)];
+    })()`),
+    [false, false, [true]],
+  );
+  const fetches = [];
+  for (const path of ["/", "/courtyard/slab"]) {
+    await load(path);
+    fetches.push(await run(`${pressCode}.length`));
+  }
+  await click(`nav a[href="${gem}"]`);
+  await sleep(2600);
+  fetches.push(await run(`${pressCode}.length`));
+  expect("only pages with press fetch its code", fetches, [0, 0, 1]);
+
+  await send("Network.setCacheDisabled", { cacheDisabled: true });
+  let paused = [];
+  socket.addEventListener("message", ({ data }) => {
+    const { method, params } = JSON.parse(data);
+    if (method === "Fetch.requestPaused") paused.push(params);
+  });
+  await send("Fetch.enable", {
+    patterns: [{ urlPattern: "*/_astro/*" }, { urlPattern: "*theverge.com/*" }],
+  });
+  await load(gem);
+  await click("#gem-the-verge");
+  await sleep(500);
+  const early = [(await run(browser))[0], await run("location.pathname")];
+  await send("Fetch.continueRequest", { requestId: paused[0].requestId });
+  await sleep(1200);
+  expect(
+    "a tap before the press code arrives opens the popup once it does",
+    [early, (await run(browser)).slice(0, 2)],
+    [
+      [false, gem],
+      [true, "The Verge"],
+    ],
+  );
+  paused = [];
+  await load(gem);
+  const target = await run(`document.querySelector("#gem-the-verge").href`);
+  await click("#gem-the-verge");
+  for (let i = 0; i < paused.length; i++) {
+    const { requestId, request } = paused[i];
+    const responseCode = request.url === target ? 204 : 404;
+    await send("Fetch.fulfillRequest", { requestId, responseCode });
+    await sleep(500);
+  }
+  expect(
+    "a tap follows its link when the press code is gone",
+    paused.at(-1).request.url,
+    target,
+  );
+  await send("Fetch.disable");
+  await send("Network.setCacheDisabled", { cacheDisabled: false });
   await send("Emulation.setTouchEmulationEnabled", { enabled: false });
   await send("Emulation.setEmulatedMedia", { features: [] });
 

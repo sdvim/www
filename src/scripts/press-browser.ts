@@ -29,7 +29,7 @@ export class PressBrowser extends HTMLElement {
     onHover(
       ".press a",
       "dialog",
-      (link) => this.#open(link).catch(() => {}),
+      (link) => this.open(link).catch(() => {}),
       () => this.#popup.close(),
       this.#life.signal,
     );
@@ -45,7 +45,7 @@ export class PressBrowser extends HTMLElement {
     this.#life.abort();
   }
 
-  async #open(link: HTMLAnchorElement) {
+  async open(link: HTMLAnchorElement) {
     const index = this.#links.indexOf(link);
     const slides = this.#popup.isOpen;
     const prepare = async () => {
@@ -97,19 +97,6 @@ export class PressBrowser extends HTMLElement {
     const target = event.target as Element;
     const tab = this.#tabs.indexOf(target.closest<HTMLElement>("[role=tab]")!);
     if (tab >= 0) this.#goTo(tab, "instant");
-    const link = target.closest<HTMLAnchorElement>(".press a");
-    if (
-      !link ||
-      opensInline.matches ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey
-    )
-      return;
-    event.preventDefault();
-    this.#open(link).catch(() => {
-      if (event.isTrusted) location.assign(link.href);
-    });
   }
 
   #onKey(event: KeyboardEvent) {

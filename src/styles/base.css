@@ -19,6 +19,8 @@
   initial-value: none;
 }
 * {
+  /* Safari ignores the root's touch-action inside nested scrollers. */
+  touch-action: pan-x pan-y;
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -33,6 +35,7 @@
   --time: 0.2s;
   --clip: 0.8s;
   color: #000;
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
 }

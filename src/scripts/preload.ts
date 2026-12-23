@@ -1,6 +1,7 @@
 import { isMetered } from "./link-intent";
 import { allowsMotion, prefers } from "./motion";
 import { fetchOk, fetchText, once } from "./once";
+import { preloadPress } from "./press";
 
 const shouldPreloadClips = () => allowsMotion() && !isMetered();
 
@@ -60,7 +61,10 @@ async function preloadClips() {
 
 export function schedulePreload() {
   const schedule = window.requestIdleCallback ?? setTimeout;
-  schedule(() => void preloadClips());
+  schedule(() => {
+    preloadPress();
+    void preloadClips();
+  });
 }
 
 async function preloadImages(page: string) {

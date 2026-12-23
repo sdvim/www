@@ -1,10 +1,9 @@
 import type { Section } from "../data/sections";
-import { onHover } from "./hover";
+import { onHover, opensInline } from "./hover";
 import { findInternalLink, onLinkIntent } from "./link-intent";
 import { enableNav, revealHero } from "./page";
 import { preloadPage, schedulePreload } from "./preload";
-import { PopUp } from "./pop-up";
-import { PressBrowser } from "./press-browser";
+import { openPress } from "./press";
 import { currentPlace, navigate, parseRoute, renderPath } from "./router";
 import { showSection } from "./sections";
 
@@ -20,6 +19,13 @@ document.addEventListener("click", (event) => {
     event.ctrlKey ||
     event.shiftKey ||
     event.altKey;
+  const pressLink = (event.target as Element).closest<HTMLAnchorElement>(
+    ".press a",
+  );
+  if (pressLink && !isModified && !opensInline.matches) {
+    event.preventDefault();
+    void openPress(pressLink, event.isTrusted);
+  }
   if (!link || isModified || link.target || link.download) return;
   if (link.hash && link.pathname === location.pathname) return;
   event.preventDefault();
@@ -39,8 +45,6 @@ onLinkIntent((path) => {
   const { page } = parseRoute(path);
   if (page !== currentPlace().page) preloadPage(page);
 });
-customElements.define("pop-up", PopUp);
-customElements.define("press-browser", PressBrowser);
 onHover(
   "p [aria-controls]",
   ".panels",

@@ -78,14 +78,6 @@ main .art-out {
     animation: hold 1.5s linear both;
   }
 }
-@media (prefers-reduced-motion: no-preference) and (width < 56.25em) {
-  :root:has([data-fly="in"])::view-transition {
-    background: var(--bg);
-  }
-  :root:has([data-fly="in"])::view-transition-new(root) {
-    animation-delay: calc(var(--time) * 2);
-  }
-}
 @keyframes leave {
   to {
     opacity: 0;
