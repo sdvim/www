@@ -29,8 +29,11 @@ main .art-out {
   :root:has(.grid) {
     --pause: var(--time);
   }
+  :root:active-view-transition {
+    transition: background-color calc(var(--time) * 1.6) ease-in-out !important;
+  }
   ::view-transition-old(root) {
-    animation: hide calc(var(--time) * 1.6) ease-in-out both;
+    animation: none;
   }
   ::view-transition-new(root) {
     animation: show calc(var(--time) * 1.6) ease-in-out both;

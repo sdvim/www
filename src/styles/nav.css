@@ -58,6 +58,11 @@ nav svg {
 .home-link svg:not(:first-child) {
   display: none;
 }
+@property --grown {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
 .cloud,
 .bulb {
   position: absolute;
@@ -80,19 +85,27 @@ nav svg {
   right: -0.625rem;
   top: -0.4375rem;
   background-image: url(/bulb.webp?v=2);
+  background-position-x: calc(var(--grown) * 100%);
 }
 @media (prefers-color-scheme: dark) {
   .bulb {
-    background-position-x: 50%;
+    background-position-x: calc(var(--grown) * 50%);
   }
 }
-.head-link:not([aria-controls]) > .cloud,
-.head-link:not([role]) > .bulb {
+.head-link:not([aria-controls]) > .cloud {
   background-position-x: 0%;
+}
+.head-link:not([role]) > .bulb {
+  --grown: 0;
 }
 @keyframes form {
   from {
     background-position-x: 0%;
+  }
+}
+@keyframes grow {
+  from {
+    --grown: 0;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -109,6 +122,10 @@ nav svg {
     transition: background-position-x calc(var(--time) * 1.6) steps(4, end);
     animation: form calc(var(--time) * 1.6) steps(4, end) calc(var(--time) * 2)
       backwards;
+  }
+  .bulb {
+    transition-property: --grown;
+    animation-name: grow;
   }
 }
 @media (width >= 37.5em) {

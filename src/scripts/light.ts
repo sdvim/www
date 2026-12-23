@@ -32,4 +32,6 @@ export function flipLight() {
   }
   const lightSwitch = document.querySelector("[role=switch]")!;
   lightSwitch.ariaChecked = String(!isDark());
+  for (const animation of document.getAnimations())
+    if (animation instanceof CSSTransition) animation.finish();
 }

@@ -71,7 +71,7 @@ export function schedulePreload() {
   });
 }
 
-export const decodeImages = (main: ParentNode) =>
+const decodeImages = (main: ParentNode) =>
   Promise.allSettled([...main.querySelectorAll("img")].map((i) => i.decode()));
 
 async function preloadOtherLight() {

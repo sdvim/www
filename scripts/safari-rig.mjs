@@ -18,6 +18,7 @@ const began = Date.now();
 const since = () => `+${Date.now() - began}ms`;
 const types = {
   ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript",
   ".webp": "image/webp",
   ".png": "image/png",
   ".ico": "image/x-icon",

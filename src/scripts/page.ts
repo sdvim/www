@@ -1,11 +1,10 @@
 import { planFlight, type Flight } from "./flight";
 import { flipLight, matchLight } from "./light";
-import { allowsMotion, sleep } from "./motion";
-import { decodeImages, preloadClip, schedulePreload } from "./preload";
+import { allowsMotion } from "./motion";
+import { preloadClip, schedulePreload } from "./preload";
 
 const PAGE_TAGS =
   'link[rel="canonical"], meta[name="description"], meta[property], meta[media]';
-const DECODE_TIMEOUT_MS = 500;
 
 export let cutTransition: () => void = () => {};
 
@@ -134,28 +133,8 @@ export async function changePage(
   finish();
 }
 
-export async function switchLight() {
+export function switchLight() {
   cutTransition();
-  if (!allowsMotion() || !document.startViewTransition) {
-    flipLight();
-    schedulePreload();
-    return;
-  }
-
-  let isOver = false;
-  document.documentElement.dataset.dock = "keep";
-  const transition = document.startViewTransition(async () => {
-    flipLight();
-    await Promise.race([decodeImages(document), sleep(DECODE_TIMEOUT_MS)]);
-  });
-  const finish = () => {
-    if (isOver) return;
-    isOver = true;
-    delete document.documentElement.dataset.dock;
-    transition.skipTransition();
-    schedulePreload();
-  };
-  cutTransition = finish;
-  await transition.finished.catch(() => {});
-  finish();
+  flipLight();
+  schedulePreload();
 }

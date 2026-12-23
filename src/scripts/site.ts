@@ -30,7 +30,7 @@ document.addEventListener("click", (event) => {
   }
   if (link?.role === "switch" && !isModified) {
     event.preventDefault();
-    void switchLight();
+    switchLight();
   }
   if (!link || isModified || link.target || link.download) return;
   if (link.hash && link.pathname === location.pathname) return;
