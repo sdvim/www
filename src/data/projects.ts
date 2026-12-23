@@ -25,6 +25,7 @@ export type Project = {
   press: string[];
   overview: Record<(typeof overviewLabels)[number], string>;
   thread: Message[];
+  isDarkRoom?: boolean;
   team?: Row[];
   timeline?: Row[];
   dockOnly?: true;
@@ -122,6 +123,7 @@ export const projects: Project[] = [
       Role: "Collaborative build",
     },
     thread: [],
+    isDarkRoom: true,
   },
   {
     path: "/google/nest-hub-aqi",

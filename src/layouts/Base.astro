@@ -8,10 +8,11 @@ import "../styles/transitions.css";
 interface Props {
   title: string;
   description: string;
+  isDarkRoom?: boolean;
   preview?: { path: string; image: string; alt: string };
 }
 
-const { title, description, preview } = Astro.props;
+const { title, description, isDarkRoom, preview } = Astro.props;
 const absolute = (path: string) => new URL(path, Astro.site).href;
 ---
 
@@ -28,7 +29,7 @@ const absolute = (path: string) => new URL(path, Astro.site).href;
     />
     <meta
       name="theme-color"
-      content="#161618"
+      content={isDarkRoom ? "#000" : "#161618"}
       media="(prefers-color-scheme:dark)"
     />
     <title>{title}</title>

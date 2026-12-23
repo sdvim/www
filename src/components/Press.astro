@@ -26,8 +26,6 @@ const links = Astro.props.slugs.map((slug) => ({
   <pop-up>
     <dialog class="popup fade away" aria-label="Press">
       <header>
-        <i class="lights"></i>
-        <a></a>
         <form method="dialog">
           <button aria-label="Close">
             <svg
@@ -41,7 +39,22 @@ const links = Astro.props.slugs.map((slug) => ({
             </svg>
           </button>
         </form>
-        <div role="tablist" style={`--tabs:${links.length}`}>
+        <a class="address"></a>
+        <a class="expand" target="_blank" aria-label="Open original">
+          <svg viewBox="0 0 12 12">
+            <path
+              class="arrow"
+              d="M4 2h6v6M10 2l-8 8"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path class="zoom" d="M4.5 2H10v5.5zM2 4.5V10h5.5z" />
+          </svg>
+        </a>
+        <div role="tablist" style={`--tabs:${links.length};--at:0`}>
           {links.map(({ slug, site }) => (
             <button role="tab" aria-controls={`page-${slug}`}>
               <img src={`/press/${slug}/icon.webp`} alt="" loading="lazy" />

@@ -1,9 +1,11 @@
 import { planFlight, type Flight } from "./flight";
-import { allowsMotion } from "./motion";
-import { preloadClip, schedulePreload } from "./preload";
+import { flipLight, matchLight } from "./light";
+import { allowsMotion, sleep } from "./motion";
+import { decodeImages, preloadClip, schedulePreload } from "./preload";
 
-const PREVIEW_TAGS =
-  'link[rel="canonical"], meta[name="description"], meta[property]';
+const PAGE_TAGS =
+  'link[rel="canonical"], meta[name="description"], meta[property], meta[media]';
+const DECODE_TIMEOUT_MS = 500;
 
 export let cutTransition: () => void = () => {};
 
@@ -51,8 +53,8 @@ function syncNav(incoming: Element) {
 
 function syncHead(doc: Document) {
   document.title = doc.title;
-  document.querySelectorAll(PREVIEW_TAGS).forEach((tag) => tag.remove());
-  document.head.append(...doc.querySelectorAll(PREVIEW_TAGS));
+  document.querySelectorAll(PAGE_TAGS).forEach((tag) => tag.remove());
+  document.head.append(...doc.querySelectorAll(PAGE_TAGS));
 }
 
 function focusHeading() {
@@ -85,6 +87,7 @@ export async function changePage(
   fromPage: string,
   toPage: string,
 ) {
+  matchLight(doc);
   const oldMain = document.querySelector("main")!;
   // WebKit never paints a <video> created by DOMParser unless imported into the active document.
   const newMain = document.importNode(doc.querySelector("main")!, true);
@@ -128,5 +131,31 @@ export async function changePage(
   await transition.ready.catch(() => {});
   if (isOver) return;
   await (airborne ? airborne.fly() : transition.finished.catch(() => {}));
+  finish();
+}
+
+export async function switchLight() {
+  cutTransition();
+  if (!allowsMotion() || !document.startViewTransition) {
+    flipLight();
+    schedulePreload();
+    return;
+  }
+
+  let isOver = false;
+  document.documentElement.dataset.dock = "keep";
+  const transition = document.startViewTransition(async () => {
+    flipLight();
+    await Promise.race([decodeImages(document), sleep(DECODE_TIMEOUT_MS)]);
+  });
+  const finish = () => {
+    if (isOver) return;
+    isOver = true;
+    delete document.documentElement.dataset.dock;
+    transition.skipTransition();
+    schedulePreload();
+  };
+  cutTransition = finish;
+  await transition.finished.catch(() => {});
   finish();
 }

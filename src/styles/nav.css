@@ -46,21 +46,39 @@ nav svg {
 .home-link svg:not(:first-child) {
   display: none;
 }
-.cloud {
+.cloud,
+.bulb {
   position: absolute;
+  background: 100% 0 / 900% 100% no-repeat;
+}
+.cloud {
   width: 0.91rem;
   aspect-ratio: 96/67;
   right: -0.455rem;
   top: -0.309375rem;
-  background: url(/thought.webp) 50% 0 / 900% 100% no-repeat;
+  background-image: url(/thought.webp);
+  background-position-x: 50%;
 }
 [aria-expanded="true"] > .cloud {
   background-position-x: 100%;
 }
-a:not([href]) > .cloud {
+.bulb {
+  width: 1.625rem;
+  aspect-ratio: 1;
+  right: -0.875rem;
+  top: -0.75rem;
+  background-image: url(/bulb.webp);
+}
+@media (prefers-color-scheme: dark) {
+  .bulb {
+    background-position-x: 50%;
+  }
+}
+.head-link:not([aria-controls]) > .cloud,
+.head-link:not([role]) > .bulb {
   background-position-x: 0%;
 }
-@keyframes cloud-in {
+@keyframes form {
   from {
     background-position-x: 0%;
   }
@@ -74,10 +92,11 @@ a:not([href]) > .cloud {
   nav a {
     transition: --highlight calc(var(--time) * 1.5) linear;
   }
-  .cloud {
+  .cloud,
+  .bulb {
     transition: background-position-x calc(var(--time) * 1.6) steps(4, end);
-    animation: cloud-in calc(var(--time) * 1.6) steps(4, end)
-      calc(var(--time) * 2) backwards;
+    animation: form calc(var(--time) * 1.6) steps(4, end) calc(var(--time) * 2)
+      backwards;
   }
 }
 @media (width >= 37.5em) {

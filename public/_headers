@@ -24,3 +24,6 @@
 
 /apple-touch-icon.png
   Cache-Control: public, max-age=86400, must-revalidate
+
+/bulb.webp
+  Cache-Control: public, max-age=86400, must-revalidate

@@ -16,6 +16,12 @@ const thoughtsToggle = p &&
     "aria-expanded": open === "thoughts",
     "aria-controls": "thoughts",
   };
+const lightSwitch = p?.isDarkRoom && {
+  href: "#light",
+  role: "switch" as const,
+  "aria-label": "Light",
+  "aria-checked": true,
+};
 const waveOrder = projects
   .map(
     (_, i) =>
@@ -46,9 +52,10 @@ const waveOrder = projects
         />
       ))}
   </div>
-  <a class="head-link" {...thoughtsToggle}>
+  <a class="head-link" {...thoughtsToggle} {...lightSwitch}>
     <img src="/head.webp" alt="" width="26" height="26" />
     <span class="cloud" />
+    <span class="bulb" />
   </a>
 </nav>
 <style is:inline set:html={waveOrder} />

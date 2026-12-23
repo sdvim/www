@@ -732,9 +732,9 @@ try {
       document.querySelector("[role=tab]:nth-child(2) img").click();
       await new Promise(requestAnimationFrame);
       const track = document.querySelector(".track");
-      return [track.scrollLeft - document.querySelector("#page-gem-wired").offsetLeft, document.querySelector("[role=tablist]").style.backgroundPositionX, document.querySelector("[aria-selected=true]").textContent.trim()];
+      return [track.scrollLeft - document.querySelector("#page-gem-wired").offsetLeft, document.querySelector("[role=tablist]").style.getPropertyValue("--at"), document.querySelector("[aria-selected=true]").textContent.trim()];
     })()`),
-    [0, "50%", "Wired"],
+    [0, "0.5", "Wired"],
   );
   await click("[role=tab]:nth-child(3)");
   await sleep(900);
@@ -832,7 +832,7 @@ try {
   const slid = await drag([300, 500], [200, 500], () =>
     run(`(() => {
       const { scrollLeft, scrollWidth, clientWidth } = document.querySelector(".track");
-      const at = parseFloat(getComputedStyle(document.querySelector("[role=tablist]")).backgroundPositionX) / 100;
+      const at = Number(getComputedStyle(document.querySelector("[role=tablist]")).getPropertyValue("--at"));
       return [at > 0.55 && at < 0.95, Math.abs(at - scrollLeft / (scrollWidth - clientWidth)) < 0.01];
     })()`),
   );
@@ -1007,6 +1007,23 @@ try {
   await sleep(900);
   scales.push(await scaleAfterPinch());
   expect("a pinch zooms neither the page nor the popup", scales, [1, 1]);
+  const zoom = `(() => {
+    const text = [...document.querySelectorAll("#page-gem-the-verge p")].at(-1).getBoundingClientRect();
+    const track = document.querySelector(".track");
+    return [Number(track.style.getPropertyValue("--zoom")) > 1.5, text.right <= innerWidth, track.scrollLeft];
+  })()`;
+  expect("a pinch enlarges the article and reflows it", await run(zoom), [
+    true,
+    true,
+    0,
+  ]);
+  await drag([300, 500], [80, 500]);
+  await sleep(900);
+  expect(
+    "a swipe still changes tabs in an enlarged article",
+    (await run(browser)).slice(0, 2),
+    [true, "Wired"],
+  );
 
   const pressCode = `performance.getEntriesByType("resource").filter(({ name }) => name.includes("/_astro/"))`;
   await load(gem);
@@ -1418,6 +1435,54 @@ try {
     `${gem}/thoughts`,
     gem,
   ]);
+  const room = `(() => {
+    const { ariaChecked } = document.querySelector("[role=switch]");
+    const bulb = getComputedStyle(document.querySelector(".bulb")).backgroundPositionX;
+    const image = document.querySelector(".render img").currentSrc.includes("-dark");
+    const { backgroundColor, colorScheme } = getComputedStyle(document.documentElement);
+    const { content } = [...document.querySelectorAll("meta[name=theme-color]")].find(({ media }) => matchMedia(media).matches);
+    return [ariaChecked, bulb, image, backgroundColor, colorScheme, content];
+  })()`;
+  const lightsOff = ["false", "50%", true, "rgb(0, 0, 0)", "dark", "#000"];
+  const lightsOn = [
+    "true",
+    "100%",
+    false,
+    "rgb(244, 244, 245)",
+    "light",
+    "#F4F4F5",
+  ];
+  await send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-color-scheme", value: "dark" }],
+  });
+  await view(392, 844);
+  await load("/google/light-stage");
+  const rooms = [await run(room)];
+  await click("[role=switch]");
+  await sleep(900);
+  rooms.push(await run(room));
+  await press(" ", "Space", 32);
+  await sleep(900);
+  rooms.push(await run(room));
+  await click("[role=switch]");
+  await sleep(900);
+  expect("the bulb switches the room light", rooms, [
+    lightsOff,
+    lightsOn,
+    lightsOff,
+  ]);
+  await click(".home-link");
+  await sleep(2600);
+  expect(
+    "the light stays on when home opens",
+    await run(
+      `[getComputedStyle(document.documentElement).backgroundColor, [...document.querySelectorAll(".grid img")].some(({ currentSrc }) => currentSrc.includes("-dark")), document.querySelector("[role=switch]")]`,
+    ),
+    ["rgb(244, 244, 245)", false, null],
+  );
+  await click('.grid a[href="/google/light-stage"]');
+  await sleep(2600);
+  expect("the light stays on on the way back", await run(room), lightsOn);
   expect("no script errors", errors, []);
 } catch (error) {
   failures.push(String(error));

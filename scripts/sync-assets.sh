@@ -73,7 +73,7 @@ vips jpegsave $tmp/og-card.v $www/public/og/home.jpg --Q 85 --background 255 --s
 
 vips thumbnail $hr/mockups/head/head.png $tmp/head.v 112
 vips webpsave $tmp/head.v $www/public/head.webp --Q 80 --smart-subsample --effort 6 --strip
-cp $hr/icons/thought.webp $www/public/thought.webp
+cp $hr/icons/{thought,bulb}.webp $www/public/
 
 node -e '
   const fs = require("fs");

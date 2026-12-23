@@ -1,5 +1,6 @@
+import { flipMedia, isDark, matchLight } from "./light";
 import { isMetered } from "./link-intent";
-import { allowsMotion, prefers } from "./motion";
+import { allowsMotion } from "./motion";
 import { fetchOk, fetchText, once } from "./once";
 import { preloadPress } from "./press";
 
@@ -7,7 +8,7 @@ const shouldPreloadClips = () => allowsMotion() && !isMetered();
 
 function getClipUrl(holder: HTMLElement): string {
   const tier = matchMedia("(width < 56.25em)").matches ? "-sm" : "";
-  const theme = prefers("color-scheme: dark") ? "-dark" : "";
+  const theme = isDark() ? "-dark" : "";
   const direction = holder.matches(".hero") ? "-rev" : "";
   const format = navigator.vendor === "Apple Computer, Inc." ? "mp4" : "webm";
   const [path, version] = holder.dataset.clip!.split("?");
@@ -63,15 +64,27 @@ export function schedulePreload() {
   const schedule = window.requestIdleCallback ?? setTimeout;
   schedule(() => {
     preloadPress();
+    void preloadOtherLight();
     void preloadClips();
   });
+}
+
+export const decodeImages = (main: ParentNode) =>
+  Promise.allSettled([...main.querySelectorAll("img")].map((i) => i.decode()));
+
+async function preloadOtherLight() {
+  if (isMetered() || !document.querySelector("[role=switch]")) return;
+  const main = document.querySelector("main")!.cloneNode(true) as Element;
+  flipMedia(main);
+  await decodeImages(main);
 }
 
 async function preloadImages(page: string) {
   const html = await fetchText(page);
   const doc = new DOMParser().parseFromString(html, "text/html");
+  matchLight(doc);
   const main = document.importNode(doc.querySelector("main")!, true);
-  await Promise.all([...main.querySelectorAll("img")].map((i) => i.decode()));
+  await decodeImages(main);
 }
 
 const images = new Map<string, Promise<void>>();
@@ -79,5 +92,7 @@ const images = new Map<string, Promise<void>>();
 export function preloadPage(page: string) {
   const holder = findClipHolder(document.querySelector("main")!, page);
   if (holder) preloadClip(holder, "auto");
-  once(images, page, () => preloadImages(page)).catch(() => {});
+  once(images, `${page} ${isDark()}`, () => preloadImages(page)).catch(
+    () => {},
+  );
 }

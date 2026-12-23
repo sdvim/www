@@ -2,6 +2,7 @@ import { decodeVisible, loadArticle } from "./article";
 import { onHover, opensInline } from "./hover";
 import { animationsEnd } from "./motion";
 import { once } from "./once";
+import { onPinch } from "./pinch";
 import type { PopUp } from "./pop-up";
 
 const SWIPE_GAP_MS = 150;
@@ -38,6 +39,7 @@ export class PressBrowser extends HTMLElement {
     this.addEventListener("wheel", (event) => this.#onWheel(event), {
       passive: false,
     });
+    onPinch(this.#track);
     this.#track.addEventListener("scroll", () => this.#followScroll());
   }
 
@@ -75,7 +77,7 @@ export class PressBrowser extends HTMLElement {
   #followScroll() {
     const { scrollLeft, scrollWidth, clientWidth } = this.#track;
     const progress = scrollLeft / (scrollWidth - clientWidth);
-    this.#strip.style.backgroundPositionX = `${progress * 100}%`;
+    this.#strip.style.setProperty("--at", `${progress}`);
     const index = Math.round((scrollLeft / scrollWidth) * this.#pages.length);
     const link = this.#links[index]!;
     if (index !== this.#active) {
@@ -88,8 +90,9 @@ export class PressBrowser extends HTMLElement {
       tab.tabIndex = i === index ? 0 : -1;
       this.#pages[i]!.inert = i !== index;
     });
-    const address = this.querySelector<HTMLAnchorElement>("header a")!;
-    address.href = link.href;
+    const address = this.querySelector<HTMLAnchorElement>(".address")!;
+    const expand = this.querySelector<HTMLAnchorElement>(".expand")!;
+    address.href = expand.href = link.href;
     address.textContent = link.hostname.replace(/^www\./, "");
   }
 
