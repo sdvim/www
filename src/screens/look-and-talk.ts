@@ -13,16 +13,19 @@ type Stage =
   | "seen"
   | "ready"
   | "listening"
+  | "transcribing"
   | "processing"
   | "answering"
   | "answered";
+const plateStages: Stage[] = ["transcribing", "processing", "answering"];
 type Command = { words: string; respond: () => void };
 
 const AWAY_MS = 3_000;
 const SEEN_MS = 1_100;
 const READY_MS = 4_500;
-const LETTER_MS = 90;
-const PROCESSING_MS = 2_600;
+const LISTENING_MS = 1_000;
+const WORD_MS = 300;
+const PROCESSING_MS = 2_000;
 const PLATE_MS = 2_600;
 const ANSWER_MS = 3_500;
 
@@ -35,12 +38,12 @@ const markup = `
   </section>`;
 
 const assistant = `
-  <img class="face" src="/head.webp?v=2" alt="" />
   <div class="plate">
     <span class="dots">${dots}</span>
     <svg viewBox="0 0 111 100"><circle cx="30" cy="30" r="30" fill="#4285f4"/><circle cx="80" cy="45" r="15" fill="#ea4335"/><circle cx="80" cy="82" r="17.5" fill="#fbbc05"/><circle cx="103" cy="27" r="7.5" fill="#34a853"/></svg>
-    <p data-text="words" aria-live="polite"></p>
+    <p aria-live="polite"><span data-text="words"></span><i data-text="newest"></i></p>
   </div>
+  <img class="face" src="/head.webp?v=2" alt="" />
   <button class="talk" aria-label="Talk"></button>`;
 
 class LookAndTalk extends HubScreen {
@@ -134,11 +137,19 @@ class LookAndTalk extends HubScreen {
 
   async #ask({ words, respond }: Command, wait: Demo["wait"]) {
     this.#enter("listening");
-    await wait(words.length * LETTER_MS);
+    await wait(LISTENING_MS);
+    this.#enter("transcribing");
+    const spoken = words.split(" ");
+    for (const [i, word] of spoken.entries()) {
+      this.setText("words", spoken.slice(0, i).join(" ").concat(" "));
+      this.setText("newest", word);
+      await wait(WORD_MS);
+    }
+    this.setText("words", words);
+    this.setText("newest", "");
     this.#enter("processing");
     await wait(PROCESSING_MS);
     if (this.dataset.mode === "user") this.takeOver();
-    this.setText("words", words);
     this.#enter("answering");
     respond();
     await wait(PLATE_MS);
@@ -149,13 +160,18 @@ class LookAndTalk extends HubScreen {
   }
 
   #enter(stage: Stage) {
-    const animate = { listening: animateSpeech, processing: animateThinking };
+    const animate = {
+      listening: animateSpeech,
+      transcribing: animateSpeech,
+      processing: animateThinking,
+    };
     this.#motion.forEach((animation) => animation.cancel());
     this.#motion =
       stage in animate && allowsMotion()
         ? animate[stage as keyof typeof animate](this.find(".dots"))
         : [];
     this.dataset.stage = stage;
+    this.classList.toggle("heard", plateStages.includes(stage));
   }
 }
 

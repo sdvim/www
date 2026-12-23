@@ -1,10 +1,10 @@
 const DOT_HEIGHT = 9.5;
-const SPEECH_MS = 3_060;
-const BEAT_MS = 1_740;
-const LEAD_IN_MS = 100;
-const KICK_AFTER_MS = 740;
-const KICK_MS = 750;
-const KICK_STAGGER_MS = 60;
+const SPEECH_MS = 3_400;
+const BEAT_MS = 1_933;
+const LEAD_IN_MS = 111;
+const KICK_AFTER_MS = 822;
+const KICK_MS = 833;
+const KICK_STAGGER_MS = 67;
 
 const speech = [
   [

@@ -1672,16 +1672,31 @@ try {
     "ambient",
     "",
   ]);
+  await run(`{
+    const screen = document.querySelector("look-and-talk-screen");
+    const plate = screen.querySelector(".plate p");
+    window.said = [];
+    new MutationObserver(() => {
+      const line = screen.dataset.stage + ": " + plate.textContent.trim();
+      if (window.said.at(-1) !== line) window.said.push(line);
+    }).observe(screen, { attributes: true, childList: true, subtree: true });
+  }`);
   await click(".talk");
-  await sleep(500);
-  const listening = await run(talk);
   await sleep(5000);
   expect(
-    "Look and Talk listens in its corner, then answers on its plate",
-    [listening, await run(talk)],
+    "Look and Talk listens, writes the words as they come, thinks, answers",
+    [await run("window.said"), await run(`${talk}[1]`)],
     [
-      ["listening", "ambient", ""],
-      ["answering", "forecast", "What’s the weather"],
+      [
+        "ready: ",
+        "listening: ",
+        "transcribing: What’s",
+        "transcribing: What’s the",
+        "transcribing: What’s the weather",
+        "processing: What’s the weather",
+        "answering: What’s the weather",
+      ],
+      "forecast",
     ],
   );
   await load(hub);
