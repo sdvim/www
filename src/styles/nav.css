@@ -128,7 +128,7 @@ nav svg {
     animation-name: grow;
   }
 }
-@media (width >= 37.5em) {
+@media (width >= 56.25em) {
   .home-link svg:first-child {
     display: none;
   }
