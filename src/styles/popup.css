@@ -1,0 +1,84 @@
+@property --pull {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --scrim {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+:root {
+  --weight: 1.5;
+  background: color-mix(in srgb, #000 calc(var(--scrim) * 100%), var(--bg));
+}
+:root:has(.popup:modal:not(.away)) {
+  --scrim: max(0, 0.4 - var(--pull));
+}
+pop-up {
+  display: contents;
+}
+.popup {
+  --away: scale(0.7);
+  --weight: 1.5;
+  position: fixed;
+  inset: 0.375rem;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  flex-direction: column;
+  border: 0;
+  background: var(--bg);
+  color: inherit;
+  border-radius: 1rem;
+  overflow: hidden;
+  translate: 0 calc(var(--pull) * 100dvh);
+  box-shadow:
+    0 0 0 0.0625rem rgb(var(--ink) / 0.12),
+    0 1.125rem 3.125rem rgb(0 0 0 / 0.22);
+}
+.popup:is([open], .staged) {
+  display: flex;
+}
+.popup.staged:not([open]) {
+  visibility: hidden;
+}
+.popup.away {
+  pointer-events: none;
+}
+/* Safari 26+ samples a ::backdrop once and tints its bars with it, so the body dims itself. */
+.popup::backdrop {
+  display: none;
+}
+body:has(.popup:modal)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: rgb(0 0 0 / var(--scrim));
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(:has(.pulling)) {
+    transition: --scrim calc(var(--time) * var(--weight)) ease-out;
+  }
+  .popup {
+    transition-property: opacity, transform, translate;
+  }
+  .popup.pulling {
+    transition: none;
+  }
+}
+@media (hover: hover) and (width >= 56.25em) {
+  .popup {
+    position: absolute;
+    grid-area: 1/2/-1;
+    inset: 0;
+    width: 100%;
+    max-width: 57.5rem;
+    height: 100%;
+    margin: auto;
+    border-radius: 0.75rem;
+    z-index: 3;
+  }
+}

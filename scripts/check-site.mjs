@@ -504,20 +504,21 @@ try {
   );
 
   const reader = `(() => {
-    const r = document.querySelector(".reader");
+    const r = document.querySelector(".popup");
     const box = r.getBoundingClientRect();
-    return { open: r.open, modal: r.matches(":modal"), article: r.dataset.article, top: Math.round(r.querySelector(".page").scrollTop), box: [box.left, box.top, innerWidth - box.right, innerHeight - box.bottom].map(Math.round) };
+    const page = document.getElementById(r.querySelector("[aria-selected=true]")?.getAttribute("aria-controls"));
+    return { open: r.open && !r.matches(".away"), modal: r.matches(":modal"), article: page?.id.slice(5), top: Math.round(page?.scrollTop), box: [box.left, box.top, innerWidth - box.right, innerHeight - box.bottom].map(Math.round) };
   })()`;
   for (const path of [lookAndTalk, gem]) {
     await view(1470, 800);
     await load(path);
     const slugs = await run(
-      `[...document.querySelectorAll("[data-reader]")].map((a) => a.dataset.reader)`,
+      `[...document.querySelectorAll(".press a")].map((a) => a.id)`,
     );
     for (const slug of slugs) {
-      const link = `[data-reader="${slug}"]`;
+      const link = `#${slug}`;
       await hover(link);
-      await sleep(500);
+      await sleep(900);
       const opened = await run(reader);
       await run(
         `addEventListener("wheel", (e) => { window.wheeled = e.deltaY; }, { once: true })`,
@@ -541,20 +542,20 @@ try {
           opened.box[0] >= 590,
           (await run(`window.wheeled`)) > 0,
           (await run(reader)).top === (await run(`window.wheeled`)),
-          await run(`document.activeElement.closest(".reader") === null`),
+          await run(`document.activeElement.closest(".popup") === null`),
         ],
         [true, false, slug, 0, true, true, true, true],
       );
       const broken = await run(`(async () => {
-        const images = [...document.querySelectorAll(".page img")];
+        const images = [...document.querySelectorAll("#page-${slug} img")];
         images.forEach((image) => (image.loading = "eager"));
         await Promise.all(images.map((image) => image.decode().catch(() => {})));
-        const clips = await Promise.all([...document.querySelectorAll(".page video")].map(async (v) => [v.src, (await fetch(v.src)).headers.get("content-type")]));
+        const clips = await Promise.all([...document.querySelectorAll("#page-${slug} video")].map(async (v) => [v.src, (await fetch(v.src)).headers.get("content-type")]));
         return [...images.filter((i) => !i.naturalWidth).map((i) => i.src), ...clips.filter(([, type]) => type !== "video/mp4").map(([src]) => src)];
       })()`);
       expect(`${slug} media loads`, broken, []);
     }
-    await hover(".page");
+    await hover(".track");
     await sleep(500);
     expect(
       `${path} reader stays open under the pointer`,
@@ -569,7 +570,7 @@ try {
       [false, path],
     );
     await hover("h1");
-    await hover("[data-reader]");
+    await hover(".press a");
     await sleep(500);
     await hover("h1");
     await sleep(700);
@@ -581,7 +582,7 @@ try {
       maxTouchPoints: 5,
     });
     await load(path);
-    await click("[data-reader]");
+    await click(".press a");
     await sleep(500);
     const popup = await run(reader);
     expect(
@@ -589,7 +590,7 @@ try {
       [popup.open, popup.modal, popup.box, await run("location.pathname")],
       [true, true, [6, 6, 6, 6], path],
     );
-    await click(".reader button");
+    await click(".popup form button");
     await sleep(400);
     expect(
       `${path} reader closes on its button`,
@@ -598,6 +599,262 @@ try {
     );
     await send("Emulation.setTouchEmulationEnabled", { enabled: false });
   }
+
+  const browser = `(() => {
+    const dialog = document.querySelector(".popup");
+    const tab = dialog.querySelector("[aria-selected=true]");
+    return [dialog.open && !dialog.matches(".away"), tab?.textContent.trim(), dialog.querySelector("header a").textContent, history.state?.popup ?? null, history.length];
+  })()`;
+  const barColours = `[getComputedStyle(document.documentElement).backgroundColor, [...document.querySelectorAll("meta[name=theme-color]")].find((meta) => matchMedia(meta.media).matches).content].map((colour) => {
+    const context = new OffscreenCanvas(1, 1).getContext("2d");
+    context.fillStyle = colour;
+    context.fillRect(0, 0, 1, 1);
+    return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3).join();
+  })`;
+  const touch = (type, x, y) =>
+    send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+    });
+  const drag = async (from, to, atEnd) => {
+    await touch("touchStart", ...from);
+    for (let i = 1; i <= 20; i++) {
+      const at = (axis) => from[axis] + ((to[axis] - from[axis]) * i) / 20;
+      await touch("touchMove", at(0), at(1));
+      await sleep(16);
+    }
+    const held = await atEnd?.();
+    await touch("touchEnd");
+    return held;
+  };
+  const notches = async (point, deltas, deltaY = 0) => {
+    for (const deltaX of deltas) {
+      await send("Input.dispatchMouseEvent", {
+        type: "mouseWheel",
+        x: point[0],
+        y: point[1],
+        deltaX,
+        deltaY,
+        modifiers: 8,
+      });
+      await sleep(16);
+    }
+    await sleep(900);
+  };
+  const verge = ["The Verge", "theverge.com", "gem-the-verge"];
+  const wired = ["Wired", "wired.com", "gem-wired"];
+  const techCrunch = ["TechCrunch", "techcrunch.com", "gem-techcrunch"];
+
+  await view(1470, 800);
+  await load(gem);
+  const idle = await run("history.length");
+  const inWindow = ([name, host]) => [true, name, host, null, idle];
+  await hover("#gem-the-verge");
+  await sleep(900);
+  expect("hover opens the link's tab", await run(browser), inWindow(verge));
+  const origin = await run(`(async () => {
+    await Promise.all(document.querySelector(".popup").getAnimations().map(({ finished }) => finished));
+    const dialog = document.querySelector(".popup").getBoundingClientRect();
+    const link = document.querySelector("#gem-the-verge").getBoundingClientRect();
+    const [x, y] = getComputedStyle(document.querySelector(".popup")).transformOrigin.split(" ").map(parseFloat);
+    return [dialog.x + x - link.x - link.width / 2, dialog.y + y - link.y - link.height / 2].map(Math.round).map(Math.abs);
+  })()`);
+  expect("window grows from its link", origin, [0, 0]);
+  const momentum = Array.from({ length: 50 }, (_, i) =>
+    Math.ceil(90 * 0.92 ** i),
+  );
+  const onLink = await centre("#gem-the-verge");
+  await notches(onLink, momentum);
+  expect(
+    "shift+scroll on the link swipes one tab despite momentum",
+    await run(browser),
+    inWindow(wired),
+  );
+  const onPage = await centre(".track");
+  await send("Input.dispatchMouseEvent", {
+    type: "mouseMoved",
+    x: onPage[0],
+    y: onPage[1],
+  });
+  await notches(onPage, [120]);
+  expect(
+    "one shifted wheel notch swipes one tab",
+    await run(browser),
+    inWindow(techCrunch),
+  );
+  await notches(onPage, [-120]);
+  await notches(onPage, [1], -60);
+  expect("shift+scroll swipes back", await run(browser), inWindow(verge));
+  await click("[role=tab]:nth-child(3)");
+  await sleep(900);
+  const tabbed = [await run(browser)];
+  for (const [key, code] of [
+    ["ArrowLeft", 37],
+    ["Home", 36],
+    ["ArrowLeft", 37],
+    ["ArrowRight", 39],
+  ]) {
+    await press(key, key, code);
+    await sleep(900);
+    tabbed.push(await run(browser));
+  }
+  expect(
+    "tabs follow clicks and arrow keys",
+    tabbed,
+    [techCrunch, wired, verge, techCrunch, verge].map(inWindow),
+  );
+  expect(
+    "one tab and its page are in the tab order",
+    await run(
+      `[...document.querySelectorAll("[role=tab]")].map((tab) => [tab.tabIndex, tab === document.activeElement, document.getElementById(tab.getAttribute("aria-controls")).inert])`,
+    ),
+    [
+      [0, true, false],
+      [-1, false, true],
+      [-1, false, true],
+    ],
+  );
+  await hover("h1");
+  await sleep(900);
+
+  for (const [scheme, open, closed] of [
+    ["light", "153,153,153", "255,255,255"],
+    ["dark", "8,8,10", "14,14,16"],
+  ]) {
+    await send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-color-scheme", value: scheme }],
+    });
+    await view(392, 844);
+    await send("Emulation.setTouchEmulationEnabled", {
+      enabled: true,
+      maxTouchPoints: 5,
+    });
+    await load(gem);
+    const tints = [await run(barColours)];
+    await click("#gem-wired");
+    await sleep(900);
+    tints.push(await run(barColours));
+    await click(".popup form button");
+    await sleep(700);
+    tints.push(await run(barColours));
+    tints.push(
+      await run(`document.querySelectorAll("meta[name=theme-color]").length`),
+    );
+    expect(`browser bars match the dimmed page in ${scheme}`, tints, [
+      [closed, closed],
+      [open, open],
+      [closed, closed],
+      2,
+    ]);
+  }
+  await send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-color-scheme", value: "light" }],
+  });
+
+  await load("/");
+  await send("Page.resetNavigationHistory");
+  await click(`.grid a[href="${gem}"]`);
+  await sleep(2600);
+  const start = await run("history.length");
+  const inPopup = ([name, host, id]) => [true, name, host, id, start + 1];
+  const shut = async () => {
+    const [open, , , state, length] = await run(browser);
+    return [open, state, length, await run("location.pathname")];
+  };
+  const isShut = [false, null, start + 1, gem];
+  await click("#gem-the-verge");
+  await sleep(900);
+  expect("tap adds one history entry", await run(browser), inPopup(verge));
+  await click("[role=tab]:nth-child(3)");
+  await sleep(900);
+  expect("a tab adds none", await run(browser), inPopup(techCrunch));
+  await send("Input.synthesizeScrollGesture", {
+    x: 100,
+    y: 500,
+    xDistance: 220,
+    yDistance: 0,
+    gestureSourceType: "touch",
+  });
+  await sleep(900);
+  expect("touch swipes one tab", await run(browser), inPopup(wired));
+
+  const pulled = `[getComputedStyle(document.querySelector(".popup")).translate !== "0px", getComputedStyle(document.documentElement).backgroundColor !== "color(srgb 0.6 0.6 0.6)"]`;
+  const short = await drag([200, 300], [200, 360], () => run(pulled));
+  await sleep(600);
+  expect(
+    "a short pull follows the finger and springs back",
+    [short, await run(pulled), await run(browser)],
+    [[true, true], [false, false], inPopup(wired)],
+  );
+  await run(`document.querySelector("#page-gem-wired").scrollTop = 400`);
+  const scrolled = await drag([200, 300], [200, 500], () => run(pulled));
+  await sleep(600);
+  expect(
+    "dragging a scrolled article down only scrolls it",
+    [scrolled, (await run(reader)).open, (await run(reader)).top < 400],
+    [[false, false], true, true],
+  );
+  await drag([150, 30], [150, 300]);
+  await sleep(600);
+  expect("pulling the header down closes", await shut(), isShut);
+  await run("history.forward()");
+  await sleep(900);
+  expect("forward reopens on its tab", await run(browser), inPopup(wired));
+  await run("history.back()");
+  await sleep(600);
+  expect("back closes", await shut(), isShut);
+  await run("history.forward()");
+  await sleep(900);
+  await run("location.reload()");
+  await sleep(2500);
+  expect("reload reopens on its tab", await run(browser), inPopup(wired));
+  await run("history.back()");
+  await sleep(600);
+  await click("#gem-the-verge");
+  await sleep(900);
+  await press("Escape", "Escape", 27);
+  await sleep(700);
+  expect("Escape closes", await shut(), isShut);
+  await click("#gem-the-verge");
+  await sleep(900);
+  await click(".popup form button");
+  await sleep(700);
+  expect("the button closes", await shut(), isShut);
+  await run("history.back()");
+  await sleep(2500);
+  expect("closing leaves no dead entry", await run("location.pathname"), "/");
+  await load(gem);
+  await click("#gem-the-verge");
+  await sleep(900);
+  expect(
+    "a back swipe the browser animated closes at once",
+    await run(`(async () => {
+      history.replaceState(null, "");
+      dispatchEvent(new PopStateEvent("popstate", { hasUAVisualTransition: true }));
+      await new Promise(requestAnimationFrame);
+      return [document.querySelector(".popup").open, getComputedStyle(document.documentElement).backgroundColor];
+    })()`),
+    [false, "color(srgb 1 1 1)"],
+  );
+  await load(gem);
+  await run(`{
+    const { fetch } = window;
+    window.fetch = async (url, init) => {
+      if (!String(url).endsWith("gem-wired")) return fetch(url, init);
+      await new Promise((done) => setTimeout(done, 900));
+      return new Response("", { status: 500 });
+    };
+  }`);
+  await click("#gem-wired");
+  await click("#gem-the-verge");
+  await sleep(2000);
+  expect(
+    "an article that fails after a newer tap changes nothing",
+    [await run("location.pathname"), (await run(browser)).slice(0, 2)],
+    [gem, [true, "The Verge"]],
+  );
+  await send("Emulation.setTouchEmulationEnabled", { enabled: false });
+  await send("Emulation.setEmulatedMedia", { features: [] });
 
   await view(1470, 800);
   await load(gem);
@@ -635,7 +892,7 @@ try {
   );
 
   await load(gem);
-  await hover('[data-reader="/press/gem-the-verge"]');
+  await hover("#gem-the-verge");
   await sleep(600);
   const playing = `!document.querySelector(".page video").paused`;
   const clip = [await run(playing)];
@@ -644,33 +901,55 @@ try {
   );
   await sleep(700);
   clip.push(await run(playing));
-  await run(`document.querySelector(".page").scrollTop = 0`);
+  await run(`document.querySelector("#page-gem-the-verge").scrollTop = 0`);
   await sleep(300);
   clip.push(await run(playing));
   expect("reader video plays only in view", clip, [false, true, false]);
+  const controls = `document.querySelector(".page video").controls`;
+  const bare = [await run(controls)];
+  await send("Emulation.setEmulatedMedia", {
+    features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+  });
+  await load(gem);
+  await hover("#gem-the-verge");
+  await sleep(600);
+  await run(
+    `document.querySelector(".page video").scrollIntoView({ block: "center" })`,
+  );
+  await sleep(500);
+  bare.push(await run(controls), await run(playing));
+  expect("only a clip that does not autoplay has controls", bare, [
+    false,
+    true,
+    false,
+  ]);
+  await send("Emulation.setEmulatedMedia", { features: [] });
+  await load(gem);
+  await hover("#gem-the-verge");
+  await sleep(600);
   await hover("h1");
   const fade = await run(`(async () => {
-    const reader = document.querySelector(".reader");
+    const reader = document.querySelector(".popup");
     while (!reader.matches(".away")) await new Promise(requestAnimationFrame);
     await new Promise((done) => setTimeout(done, 60));
     const { opacity, display } = getComputedStyle(reader);
-    await new Promise((done) => setTimeout(done, 300));
+    await new Promise((done) => setTimeout(done, 400));
     return [opacity > 0 && opacity < 1, display, getComputedStyle(reader).display];
   })()`);
   expect("reader fades out", fade, [true, "flex", "none"]);
-  await hover("[data-reader]");
+  await hover(".press a");
   await sleep(500);
   await hover("h1");
   await run(`(async () => {
-    const reader = document.querySelector(".reader");
+    const reader = document.querySelector(".popup");
     while (!reader.matches(".away")) await new Promise(requestAnimationFrame);
-    document.querySelector("[data-reader]").dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
+    document.querySelector(".press a").dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" }));
     await new Promise((done) => setTimeout(done, 700));
   })()`);
   expect(
     "returning to the link mid-fade keeps the reader open",
     await run(
-      `[document.querySelector(".reader").open, getComputedStyle(document.querySelector(".reader")).opacity]`,
+      `[document.querySelector(".popup").open, getComputedStyle(document.querySelector(".popup")).opacity]`,
     ),
     [true, "1"],
   );
@@ -692,23 +971,23 @@ try {
     });
     for (const slug of ["gem-wired", "gem-techcrunch"]) {
       await run(`window.entry = (async () => {
-        const reader = document.querySelector(".reader");
-        while (!(reader.open && reader.dataset.article === "/press/${slug}")) await new Promise(requestAnimationFrame);
+        const reader = document.querySelector(".popup");
+        while (!(reader.open)) await new Promise(requestAnimationFrame);
         const { bottom } = reader.getBoundingClientRect();
-        const images = [...reader.querySelectorAll(".page img")].filter((img) => img.getBoundingClientRect().top < bottom);
+        const images = [...reader.querySelectorAll("#page-${slug} img")].filter((img) => img.getBoundingClientRect().top < bottom);
         const loaded = images.map((img) => img.complete && img.naturalWidth > 0);
         const opacity = +getComputedStyle(reader).opacity;
         await new Promise((done) => setTimeout(done, 400));
         return [loaded.length > 0 && loaded.every(Boolean), opacity < 1, getComputedStyle(reader).opacity];
       })(); 0`);
-      const link = `[data-reader="/press/${slug}"]`;
+      const link = `#${slug}`;
       await (width < 900 ? click(link) : hover(link));
       expect(
         `${slug} fades in with its images loaded at ${width}px`,
         await run("window.entry"),
         [true, true, "1"],
       );
-      if (width < 900) await click(".reader button");
+      if (width < 900) await click(".popup form button");
       else await hover("h1");
       await sleep(700);
     }

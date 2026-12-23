@@ -6,7 +6,7 @@ Steve Della Valentina's portfolio: a home page and one page per project, built w
 
 Every page is complete in one response. The HTML document carries all of its CSS, SVG and JS inline and must be at most 14,000 bytes after gzip. Only images and clips (`/renders/*`, `/head.webp`, `/thought.webp`), press media and icons load afterwards.
 
-`pnpm build` runs `astro check`, `astro build`, then `scripts/check-budget.mjs`. The check gzips every `dist/**/*.html` at level 9, prints raw, gzip and brotli sizes, and exits 1 if a page is over budget or links an external stylesheet or script. A breach fails the Cloudflare deploy.
+`pnpm build` runs `astro check`, `astro build`, then `scripts/check-budget.mjs`. The check gzips every `dist/**/*.html` at level 9, prints raw and gzip sizes, and exits 1 if a page is over budget or links an external stylesheet or script. A breach fails the Cloudflare deploy.
 
 ## Commands
 
@@ -17,7 +17,7 @@ Every page is complete in one response. The HTML document carries all of its CSS
 | `pnpm build`   | Type-check, build to `dist/`, check budgets |
 | `pnpm preview` | Serve `dist/`                               |
 
-`pnpm check:site` serves `dist/` on port 4391 and drives headless Chrome over the DevTools protocol. It checks routing and history, section URLs, one artwork per frame during every turn, that the GEM turns play their clip, that painted frames (screencast) do not jump at either landing, that reduced motion fetches no clips, and overview spacing, and exits 1 on any failure (set `CHROME` to point at another Chrome binary).
+`pnpm check:site` serves `dist/` on port 4391 and drives headless Chrome over the DevTools protocol. It checks routing and history, the press window (tabs, wheel, touch, history, browser bar colours), section URLs, one artwork per frame during every turn, that the GEM turns play their clip, that painted frames (screencast) do not jump at either landing, that reduced motion fetches no clips, and overview spacing, and exits 1 on any failure (set `CHROME` to point at another Chrome binary).
 
 `node scripts/safari-rig.mjs <path> <scenario>…` serves `dist/` on port 4391, opens the path in iOS Simulator Safari (`RIG_DEVICE=<udid>`, default `booted`) and runs each scenario from `scripts/safari-scenarios.js` (`turn`, `trip`, `links`, `nav`), injected only into the rig's responses and never into `dist/`.
 Scenarios tap real elements, measure (boxes, hit tests, frame times) and print results; `t.shot(label)` saves a `simctl` screenshot to `RIG_SHOTS` (default `.`); `RIG_ROOT` serves another build. `RIG_MEDIA_DELAY=<ms>` and `RIG_MEDIA_KBPS=<kbit/s>` slow video responses; `RIG_MEDIA_HOLD=1` holds them until a scenario POSTs `/__rig/release`.
@@ -25,7 +25,9 @@ Scenarios tap real elements, measure (boxes, hit tests, frame times) and print r
 ## Content and assets
 
 - Copy and overview data: `src/data/projects.ts`. Pages are generated from it: `/<company>/<project>`, plus `/team`, `/timeline` and `/thoughts` where a project has them. `dockOnly: true` keeps a project off home.
-- Press: `src/press/<slug>.md` holds a local copy of each article and `public/press/<slug>/` its media, in Git LFS. Pages list slugs under `press`; `src/scripts/reader.ts` fetches `/press/<slug>` on demand and shows it over the media area on hover, or full screen on tap. `public/_headers` keeps `/press/*` out of search.
+- Press: `src/press/<slug>.md` holds a local copy of each article and `public/press/<slug>/` its media, in Git LFS. Pages list slugs under `press`; `<press-browser>` (`press-browser.ts`) fetches `/press/<slug>` on demand and shows a project's articles as tabs of one window. The pages sit in a scroll-snap track, so a swipe is a native scroll and the tab, address and history follow the scroll position. `public/_headers` keeps `/press/*` out of search.
+- Popup: `<pop-up>` (`src/scripts/pop-up.ts`, `src/styles/popup.css`) wraps any `<dialog class="popup fade away">`. `show(source, prepare)` lays the dialog out hidden, awaits `prepare()` and opens it from `source`; with a mouse on a wide screen it covers the media area, elsewhere it is modal with one history entry holding `source.id`. Set `source` to move that entry and the point it closes to; `close()`, Escape, back, a pull down (`pull.ts`) or a `<form method="dialog">` close it.
+- Scrim: `--scrim` on the root dims the page and mixes the root background with it. Safari 26+ tints its bars from that background; `scrim.ts` copies it to `theme-color` for other browsers.
 - Client behaviour: `src/scripts/site.ts` wires the events; `router.ts` picks what changes, `page.ts` swaps the page, `flight.ts` flies the device between a home cell and its project. Astro bundles them into one script, inlined into every page. Scripts set state and measured numbers; `src/styles/` decides how each state looks and moves.
 - Turn clips: `/renders/<slug>-transition{-sm}{-dark}{-rev}.{webm|mp4}`. Pages carry the base path and version in `data-clip`; `src/scripts/preload.ts` adds the rest, with `-sm` below 900px. Phones preload every clip on home; with a mouse, `src/scripts/link-intent.ts` reports a link after an 80 ms hover, focus or press, and `preload.ts` preloads that page, its images and its clip. An optional `backdrop` in `renders.json` fades in place behind the flying hero.
 - `src/data/renders.ts` types `renders.json` and appends `?v=<hash>` to every `/renders/*` URL. `astro.config.mjs` hashes `public/renders` at build time, so `public/_headers` can cache renders for a year; other media gets a day.

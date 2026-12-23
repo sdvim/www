@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
-import { brotliCompressSync, constants, gzipSync } from "node:zlib";
+import { gzipSync } from "node:zlib";
 
 const root = "dist";
 const limit = 14000;
@@ -31,9 +31,6 @@ let failed = pages.length === 0;
 const rows = pages.map((file) => {
   const html = readFileSync(join(root, file));
   const gzip = gzipSync(html, { level: 9 }).length;
-  const brotli = brotliCompressSync(html, {
-    params: { [constants.BROTLI_PARAM_QUALITY]: 11 },
-  }).length;
   const problems = [
     gzip > limit && `over ${limit} B gzip`,
     external.test(html.toString()) && "external resource",
@@ -48,7 +45,6 @@ const rows = pages.map((file) => {
     route,
     raw: html.length,
     gzip,
-    brotli,
     problems: problems.join(", ") || "ok",
   };
 });

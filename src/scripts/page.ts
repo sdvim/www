@@ -102,7 +102,6 @@ export async function changePage(
   if (isOver) return;
   flight?.oldArt.classList.add("art-out");
 
-  // Keep the dock live at opacity 1 when moving between two project pages.
   if (hasDock(document) && hasDock(doc)) {
     document.documentElement.dataset.dock = "keep";
   }

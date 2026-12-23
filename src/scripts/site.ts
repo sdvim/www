@@ -3,7 +3,8 @@ import { onHover } from "./hover";
 import { findInternalLink, onLinkIntent } from "./link-intent";
 import { enableNav, revealHero } from "./page";
 import { preloadPage, schedulePreload } from "./preload";
-import { closeReader, installReader } from "./reader";
+import { PopUp } from "./pop-up";
+import { PressBrowser } from "./press-browser";
 import { currentPlace, navigate, parseRoute, renderPath } from "./router";
 import { showSection } from "./sections";
 
@@ -28,7 +29,7 @@ document.addEventListener("click", (event) => {
 addEventListener("popstate", () => void renderPath(location.pathname));
 
 addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || closeReader()) return;
+  if (event.key !== "Escape" || event.defaultPrevented) return;
   const { page, section } = parseRoute(location.pathname);
   if (section) navigate(page);
   else showSection();
@@ -38,7 +39,8 @@ onLinkIntent((path) => {
   const { page } = parseRoute(path);
   if (page !== currentPlace().page) preloadPage(page);
 });
-installReader();
+customElements.define("pop-up", PopUp);
+customElements.define("press-browser", PressBrowser);
 onHover(
   "p [aria-controls]",
   ".panels",

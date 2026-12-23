@@ -31,7 +31,6 @@
   --ink: 0 0 0;
   --time: 0.2s;
   --clip: 0.8s;
-  background: var(--bg);
   color: #000;
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
@@ -52,6 +51,9 @@ body {
   overscroll-behavior: none;
 }
 body {
+  /* Safari 26+ tints its bars with the body's background-color over the root's, so paint an image. */
+  background: linear-gradient(var(--bg) 0 0);
+  position: relative;
   font:
     0.84375rem/1.28125rem system-ui,
     -apple-system,
@@ -184,8 +186,7 @@ main > dl {
   margin-top: 1rem;
 }
 .fade.away,
-.away .fade,
-.fade.away::backdrop {
+.away .fade {
   opacity: 0;
   transform: var(--away);
 }
@@ -211,12 +212,8 @@ main > dl {
     transition: calc(var(--time) * var(--weight)) ease-out;
     transition-property: opacity, transform;
   }
-  .fade::backdrop {
-    transition: opacity var(--time) ease-out;
-  }
   @starting-style {
-    .fade,
-    .fade::backdrop {
+    .fade {
       opacity: 0;
       transform: var(--away);
     }
