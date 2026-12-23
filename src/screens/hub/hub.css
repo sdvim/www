@@ -141,26 +141,43 @@
   .home {
     display: flex;
     flex-direction: column;
-    gap: 2em;
-    padding: 2.75em 3em 3.5em;
+    gap: 0.6em;
+    padding: 0 3em 3.5em;
     background: light-dark(#f1f3f6, #131314);
     color: light-dark(#1f2329, #e8eaed);
   }
   .tabs {
     display: flex;
-    align-items: baseline;
-    gap: 1.5em;
-    font-size: 2em;
+    align-items: center;
+    gap: 1em;
+    height: 4.3em;
+    font-size: 2.75em;
 
+    > div {
+      flex: 1;
+      display: flex;
+      gap: 2.47em;
+      padding-block: 0.6em;
+      white-space: nowrap;
+      overflow: clip;
+      mask: linear-gradient(90deg, #000 80%, #0000);
+    }
     span {
       opacity: 0.08;
     }
     strong {
-      border-bottom: 0.125em solid light-dark(#1a73e8, #8ab4f8);
-      padding-bottom: 0.2em;
+      position: relative;
+    }
+    strong::after {
+      content: "";
+      position: absolute;
+      left: calc(50% - 0.5em);
+      top: calc(100% + 0.25em);
+      width: 1em;
+      height: 0.1em;
+      background: currentColor;
     }
     time {
-      margin-left: auto;
       font-variant-numeric: tabular-nums;
     }
   }

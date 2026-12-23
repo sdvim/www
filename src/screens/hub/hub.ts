@@ -44,7 +44,7 @@ const markup = `
     <p class="caption"><span data-text="place"></span><span data-text="taken"></span></p>
   </section>
   <section class="home">
-    <div class="tabs"><strong data-text="day"></strong><span aria-hidden="true">Home control</span><span aria-hidden="true">Media</span><span aria-hidden="true">Communicate</span><time data-text="time"></time></div>
+    <div class="tabs"><div><strong data-text="day"></strong><span aria-hidden="true">Home control</span><span aria-hidden="true">Media</span><span aria-hidden="true">Communicate</span></div><time data-text="time"></time></div>
     <div class="cards">
       <div class="song-card">
         <button class="cover" data-open="spotify" aria-label="Spotify"></button>
