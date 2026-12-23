@@ -43,8 +43,8 @@ press-browser {
   grid-column: 1/-1;
   display: flex;
   background:
-    linear-gradient(color-mix(in srgb, rgb(var(--ink)) 5%, var(--bg)) 0 0) 0 /
-      calc(100% / var(--tabs)) no-repeat,
+    linear-gradient(color-mix(in srgb, rgb(var(--ink)) 5%, var(--raised)) 0 0)
+      0 / calc(100% / var(--tabs)) no-repeat,
     rgb(var(--ink) / 0.06);
 }
 .popup [role="tab"] {

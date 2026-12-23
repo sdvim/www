@@ -9,7 +9,7 @@ export let cutTransition: () => void = () => {};
 
 export function revealHero(root: ParentNode) {
   const hero = root.querySelector<HTMLElement>(".hero");
-  const img = hero?.querySelector<HTMLImageElement>(":scope > img");
+  const img = hero?.querySelector<HTMLImageElement>(".render img");
   if (!hero || !img) return;
   if (img.complete && img.naturalWidth) {
     hero.classList.add("ready");

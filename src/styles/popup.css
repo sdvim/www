@@ -30,7 +30,7 @@ pop-up {
   max-height: none;
   flex-direction: column;
   border: 0;
-  background: var(--bg);
+  background: var(--raised);
   color: inherit;
   border-radius: 1rem;
   overflow: hidden;

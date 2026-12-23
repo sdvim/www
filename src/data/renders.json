@@ -47,6 +47,30 @@
       "height": 1168
     }
   ],
+  "light-stage-dark": [
+    {
+      "src": "/renders/light-stage-dark-800.webp",
+      "width": 800,
+      "height": 584
+    },
+    {
+      "src": "/renders/light-stage-dark-1600.webp",
+      "width": 1600,
+      "height": 1168
+    }
+  ],
+  "light-stage-dark-backdrop": [
+    {
+      "src": "/renders/light-stage-backdrop-dark-800.webp",
+      "width": 800,
+      "height": 584
+    },
+    {
+      "src": "/renders/light-stage-backdrop-dark-1600.webp",
+      "width": 1600,
+      "height": 1168
+    }
+  ],
   "nest-hub-aqi": [
     {
       "src": "/renders/nest-hub-aqi-800.webp",
@@ -55,6 +79,18 @@
     },
     {
       "src": "/renders/nest-hub-aqi-1600.webp",
+      "width": 1600,
+      "height": 1070
+    }
+  ],
+  "nest-hub-aqi-dark": [
+    {
+      "src": "/renders/nest-hub-aqi-dark-800.webp",
+      "width": 800,
+      "height": 535
+    },
+    {
+      "src": "/renders/nest-hub-aqi-dark-1600.webp",
       "width": 1600,
       "height": 1070
     }
@@ -71,6 +107,18 @@
       "height": 1149
     }
   ],
+  "look-and-talk-dark": [
+    {
+      "src": "/renders/look-and-talk-dark-800.webp",
+      "width": 800,
+      "height": 574
+    },
+    {
+      "src": "/renders/look-and-talk-dark-1600.webp",
+      "width": 1600,
+      "height": 1149
+    }
+  ],
   "gem": [
     {
       "src": "/renders/gem-800.webp",
@@ -79,6 +127,18 @@
     },
     {
       "src": "/renders/gem-1600.webp",
+      "width": 1600,
+      "height": 495
+    }
+  ],
+  "gem-dark": [
+    {
+      "src": "/renders/gem-dark-800.webp",
+      "width": 800,
+      "height": 248
+    },
+    {
+      "src": "/renders/gem-dark-1600.webp",
       "width": 1600,
       "height": 495
     }

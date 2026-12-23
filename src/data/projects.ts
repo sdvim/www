@@ -21,7 +21,7 @@ export type Project = {
   company: string;
   project: string;
   alt: string;
-  blurbs: [Rich, Rich];
+  blurb: Rich;
   press: string[];
   overview: Record<(typeof overviewLabels)[number], string>;
   thread: Message[];
@@ -46,13 +46,8 @@ export const projects: Project[] = [
     company: "Courtyard",
     project: "Mobile App",
     alt: "Ripped Courtyard card pack beside a PSA 9 graded slab, front view",
-    blurbs: [
-      [
-        "Built with Courtyard’s product team to reimagine pack ripping, vault browsing, and instant buybacks as a tactile mobile experience.",
-      ],
-      [
-        "Transformed a web-first marketplace into a 3D unboxing flow tuned for daily collectors across 2025–2026.",
-      ],
+    blurb: [
+      "Built with Courtyard’s product team to make pack ripping, vault browsing, and instant buybacks feel tactile on mobile. The web-first marketplace became a 3D unboxing flow for daily collectors.",
     ],
     press: [],
     overview: {
@@ -72,13 +67,8 @@ export const projects: Project[] = [
     company: "Courtyard",
     project: "Graded Slab",
     alt: "PSA 9 graded card slab, front view",
-    blurbs: [
-      [
-        "Crafted with Courtyard’s design team to bring physical PSA-graded cards into interactive 3D with foil shimmer and edge refraction.",
-      ],
-      [
-        "Replaced static scans across the vault and marketplace in 2025 so collectors can inspect card condition and luster on any screen.",
-      ],
+    blurb: [
+      "Crafted with Courtyard’s design team to bring graded cards into interactive 3D, with foil shimmer and edge refraction. It replaced static scans, so collectors can inspect condition on any screen.",
     ],
     press: [],
     overview: {
@@ -98,13 +88,8 @@ export const projects: Project[] = [
     company: "Courtyard",
     project: "Activation Display",
     alt: "Courtyard 48-tile LED activation display, front view",
-    blurbs: [
-      [
-        "Created with Courtyard’s brand team for the 2026 National Sports Collectors Convention—a 48-tile LED wall anchoring our booth.",
-      ],
-      [
-        "Built real-time visualizers and spatial previews ahead of July 2026 so live booth rips triggered full-scale animations across the court.",
-      ],
+    blurb: [
+      "Created with Courtyard’s brand team for the 2026 National Sports Collectors Convention. Live rips at the booth triggered full-scale animations across a 48-tile LED wall.",
     ],
     press: [],
     overview: {
@@ -124,13 +109,8 @@ export const projects: Project[] = [
     company: "Google",
     project: "Light Stage",
     alt: "Relightables Light Stage sphere beside a studio monitor showing the capture UI, front view",
-    blurbs: [
-      [
-        "Built alongside Google’s capture team—a browser UI monitoring dual live camera feeds inside the Relightables volumetric sphere.",
-      ],
-      [
-        "Ran on studio monitors across 2020–2021 to align subjects, verify calibration, and preview relit volumetric captures in real time.",
-      ],
+    blurb: [
+      "Built alongside Google’s capture team to monitor two live camera feeds inside the Relightables sphere. It ran on studio monitors to align subjects, verify calibration, and preview relit captures.",
     ],
     press: [],
     overview: {
@@ -150,13 +130,8 @@ export const projects: Project[] = [
     company: "Google",
     project: "Nest Hub AQI",
     alt: "Google Nest Hub showing a local air quality reading, front view",
-    blurbs: [
-      [
-        "Implemented with the Assistant team to surface live local Air Quality Index readouts on Nest Hub’s ambient photo frame.",
-      ],
-      [
-        "Shipped to smart displays worldwide in 2021 during wildfire season, adding glanceable status tiers and voice forecast cards.",
-      ],
+    blurb: [
+      "Built with the Assistant team to show live local air quality on Nest Hub’s ambient photo frame. It shipped worldwide during the 2021 wildfire season, with status tiers and voice forecast cards.",
     ],
     press: [],
     overview: {
@@ -176,15 +151,10 @@ export const projects: Project[] = [
     company: "Google",
     project: "Look and Talk",
     alt: "Google Nest Hub Max with the four Assistant dots in the corner of its photo frame, front view",
-    blurbs: [
-      [
-        "Built with Google’s ",
-        { text: "Assistant team", panel: "team" },
-        " so people can talk to Nest Hub Max by looking at it, without saying “Hey Google.”",
-      ],
-      [
-        "Announced at Google I/O 2022, with eight machine learning models reading gaze, distance, voice, and intent on the device.",
-      ],
+    blurb: [
+      "Built with Google’s ",
+      { text: "Assistant team", panel: "team" },
+      " so people can talk to Nest Hub Max by looking at it, without saying “Hey Google.” Eight on-device models read gaze, distance, voice, and intent.",
     ],
     press: ["look-and-talk-google-research", "look-and-talk-9to5google"],
     overview: {
@@ -210,17 +180,12 @@ export const projects: Project[] = [
     company: "Essential",
     project: "GEM Prototype",
     alt: "Essential GEM prototype, front view",
-    blurbs: [
-      [
-        "Built with Essential’s ",
-        { text: "design team", panel: "team" },
-        " as a web prototype to research and validate interactions and apps on GEM’s narrow form factor.",
-      ],
-      [
-        "Essential shut down in ",
-        { text: "February 2020", panel: "timeline" },
-        " before GEM could ship—slow PH-1 sales, leadership controversy, and tight funding left no runway.",
-      ],
+    blurb: [
+      "Built with Essential’s ",
+      { text: "design team", panel: "team" },
+      " as a web prototype to test interactions and apps on GEM’s narrow form factor. Essential shut down in ",
+      { text: "February 2020", panel: "timeline" },
+      ", before GEM could ship.",
     ],
     press: ["gem-the-verge", "gem-wired", "gem-techcrunch"],
     overview: {

@@ -2,6 +2,7 @@
 import Base from "../layouts/Base.astro";
 import Nav from "../components/Nav.astro";
 import Press from "../components/Press.astro";
+import Render from "../components/Render.astro";
 import Rich from "../components/Rich.astro";
 import {
   overviewLabels,
@@ -11,11 +12,12 @@ import {
 } from "../data/projects";
 import {
   getClip,
+  getDarkBackdrop,
+  getDarkRenditions,
   getDiagram,
   getRenditions,
   getTurn,
   type Box,
-  type Rendition,
   type Turn,
 } from "../data/renders";
 import { sectionLabels, sectionTitle, type Section } from "../data/sections";
@@ -43,15 +45,14 @@ interface Props {
 
 const { project: p, open } = Astro.props;
 const title = `Steve at ${p.company}: ${p.project}`;
-const [small, large] = getRenditions(p.slug);
+const renditions = getRenditions(p.slug);
+const [small, large] = renditions;
 const diagram = getDiagram(p.slug);
 const turn = getTurn(p.slug);
 const ratio = Number((small.width / small.height).toFixed(3));
 const scaledWidth = (height: number) =>
   `${Number((height * ratio).toFixed(3))}em`;
-const srcset = (renditions: Rendition[]) =>
-  renditions.map(({ src, width }) => `${src} ${width}w`).join();
-const sizes = `(width >= 56.25em) min(100vw - 40.375em, ${scaledWidth(35)}), min(100vw - 2.75em, ${scaledWidth(16.25)})`;
+const sizes = `(width >= 56.25em) min(100vw - 40.375em, ${scaledWidth(35)}), min(100vw - 2.75em, ${scaledWidth(22.5)})`;
 
 function computeTurnGeometry({ frame, first, last, hero }: Turn) {
   const scale = (hero[2] / last[2] + hero[3] / last[3]) / 2;
@@ -85,23 +86,21 @@ for (let i = 0; i < p.thread.length; i++) {
 
 <Base
   title={sectionTitle(title, open)}
-  description={plainText(p.blurbs[0])}
+  description={plainText(p.blurb)}
   preview={{ path: p.path, image: p.slug, alt: p.alt }}
 >
   <noscript slot="head">
     <style is:inline>
-      .hero > img {
+      .hero > .render {
         opacity: 1 !important;
       }
     </style>
   </noscript>
   <main>
     <h1>{title}</h1>
-    {p.blurbs.map((blurb) => (
-      <p>
-        <Rich parts={blurb} page={p.path} open={open} />
-      </p>
-    ))}
+    <p>
+      <Rich parts={p.blurb} page={p.path} open={open} />
+    </p>
     {p.press.length > 0 && <Press slugs={p.press} />}
     <div class="panels">
       <dl class="overview">
@@ -162,13 +161,12 @@ for (let i = 0; i < p.thread.length; i++) {
     </div>
     <div class="media stage" style={{ "--ratio": ratio }}>
       {turn?.backdrop && (
-        <img
+        <Render
           class="backdrop"
-          src={turn.backdrop[0].src}
-          srcset={srcset(turn.backdrop)}
+          light={turn.backdrop}
+          dark={getDarkBackdrop(p.slug)}
           sizes={sizes}
           alt=""
-          decoding="async"
           fetchpriority="low"
         />
       )}
@@ -185,14 +183,12 @@ for (let i = 0; i < p.thread.length; i++) {
             />
           </picture>
         )}
-        <img
-          src={small.src}
-          srcset={srcset([small, large])}
+        <Render
+          class="render"
+          light={renditions}
+          dark={getDarkRenditions(p.slug)}
           sizes={sizes}
-          width={small.width}
-          height={small.height}
           alt={p.alt}
-          decoding="async"
         />
         {turn && (
           <video

@@ -20,27 +20,39 @@ heroes=(
   look-and-talk $hr/google-nest-hub-max/out/final/headon_look_and_talk.png
   gem $hr/essential-gem/out/final/headon_black.png
 )
+typeset -A dark=(
+  light-stage $hr/google-relightables-light-stage/out/transition_dark/hero.png
+  nest-hub-aqi $hr/google-nest-hub/out/final/headon_aqi_dark.png
+  look-and-talk $hr/google-nest-hub-max/out/final/headon_look_and_talk_dark.png
+  gem $hr/essential-gem/out/final/headon_dark.png
+)
 mkdir -p $www/public/renders
 sizes=()
 for slug src in $heroes; do
   vips extract_band $src $tmp/alpha.v 3
   box=($(vips find_trim $tmp/alpha.v --background 0 --threshold 0))
-  vips crop $src $tmp/$slug.v $((box[1] - 8)) $((box[2] - 8)) $((box[3] + 16)) $((box[4] + 16))
-  for size limit in 800 40000 1600 120000; do
-    out=$www/public/renders/$slug-$size.webp
-    vips thumbnail $tmp/$slug.v $tmp/$slug-$size.v $size --height $size --size down
-    for q in 88 85 82 80 75 70; do
-      vips webpsave $tmp/$slug-$size.v $out --Q $q --alpha-q $q --smart-subsample --effort 6 --strip
-      (( $(wc -c < $out) <= limit )) && break
+  for name image in $slug $src ${dark[$slug]:+$slug-dark} ${dark[$slug]}; do
+    vips crop $image $tmp/$name.v $((box[1] - 8)) $((box[2] - 8)) $((box[3] + 16)) $((box[4] + 16))
+    for size limit in 800 40000 1600 120000; do
+      out=$www/public/renders/$name-$size.webp
+      vips thumbnail $tmp/$name.v $tmp/$name-$size.v $size --height $size --size down
+      for q in 88 85 82 80 75 70; do
+        aq=$q
+        [[ $name == *-dark ]] && (( q < 75 )) && aq=75
+        vips webpsave $tmp/$name-$size.v $out --Q $q --alpha-q $aq --smart-subsample --effort 6 --strip
+        (( $(wc -c < $out) <= limit )) && break
+      done
+      sizes+=($name $size $(vipsheader -f width $out) $(vipsheader -f height $out))
     done
-    sizes+=($slug $size $(vipsheader -f width $out) $(vipsheader -f height $out))
   done
 done
 
-vips crop $hr/google-relightables-light-stage/out/transition/backdrop.png $tmp/backdrop.v 499 249 2556 1866
-for size in 800 1600; do
-  vips thumbnail $tmp/backdrop.v $tmp/backdrop-$size.v $size --height $size --size down
-  vips webpsave $tmp/backdrop-$size.v $www/public/renders/light-stage-backdrop-$size.webp --Q 70 --alpha-q 70 --smart-subsample --effort 6 --strip
+for folder name aq in transition light-stage-backdrop 70 transition_dark light-stage-backdrop-dark 75; do
+  vips crop $hr/google-relightables-light-stage/out/$folder/backdrop.png $tmp/backdrop.v 499 249 2556 1866
+  for size in 800 1600; do
+    vips thumbnail $tmp/backdrop.v $tmp/backdrop-$size.v $size --height $size --size down
+    vips webpsave $tmp/backdrop-$size.v $www/public/renders/$name-$size.webp --Q 70 --alpha-q $aq --smart-subsample --effort 6 --strip
+  done
 done
 
 mkdir -p $www/public/og
@@ -72,6 +84,9 @@ node -e '
       { src: `/renders/${slug}-${size}.webp`, width: +width, height: +height }
     ));
   }
+  out["light-stage-dark-backdrop"] = out["light-stage-dark"].map((image) => (
+    { ...image, src: image.src.replace("-dark-", "-backdrop-dark-") }
+  ));
   fs.writeFileSync(file, JSON.stringify(out, null, 2) + "\n");
 ' $www/src/data/renders.json $sizes
 

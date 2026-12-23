@@ -134,8 +134,8 @@ function planFlyIn(cell: Element, hero: HTMLElement, clip: string): Flight {
   const cellArt = measureArtBox(cell);
   const layer = createLayer();
   const stage = hero.parentElement!;
-  const backdrop = stage.querySelector<HTMLImageElement>(".backdrop");
-  const image = hero.querySelector<HTMLImageElement>(":scope > img")!;
+  const backdrop = stage.querySelector<HTMLElement>(".backdrop");
+  const image = hero.querySelector<HTMLImageElement>(".render img")!;
   return {
     oldArt: cell,
     takeOff() {
@@ -145,7 +145,10 @@ function planFlyIn(cell: Element, hero: HTMLElement, clip: string): Flight {
       if (clip) pauseFlight(hero);
     },
     async fly() {
-      Promise.all([backdrop?.decode(), ...cssAnimationEnds("leave")]).then(
+      Promise.all([
+        backdrop?.querySelector("img")!.decode(),
+        ...cssAnimationEnds("leave"),
+      ]).then(
         () => layer.classList.add("lit"),
         () => {},
       );
@@ -216,7 +219,7 @@ export async function planFlight(
 ): Promise<Flight | undefined> {
   const oldHero = oldMain.querySelector<HTMLElement>(".hero");
   const newHero = newMain.querySelector<HTMLElement>(".hero");
-  const image = newHero?.querySelector<HTMLImageElement>(":scope > img");
+  const image = newHero?.querySelector<HTMLImageElement>(".render img");
   const decoded =
     image &&
     Promise.race([image.decode().catch(() => {}), sleep(DECODE_TIMEOUT_MS)]);

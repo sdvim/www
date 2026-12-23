@@ -188,7 +188,7 @@ try {
     const t0 = performance.now();
     const frame = () => {
       const cells = [...document.querySelectorAll('.grid a[href="' + page + '"] .diagram')].filter(seen).length;
-      const layers = [...document.querySelectorAll(".hero")].flatMap((h) => [...h.querySelectorAll(":scope > .diagram, :scope > img, video")]).filter((e) => seen(e) && (e.localName !== "video" || e.readyState >= 2)).map((e) => e.localName);
+      const layers = [...document.querySelectorAll(".hero")].flatMap((h) => [...h.querySelectorAll(":scope > .diagram, :scope > .render, video")]).filter((e) => seen(e) && (e.localName !== "video" || e.readyState >= 2)).map((e) => e.localName);
       if (layers.includes("video")) window.videoFrames[window.videoFrames.length - 1]++;
       const handoff = !!document.querySelector("[data-fly] video")?.getAnimations().length;
       if (!handoff && (cells + layers.length > 2 || (cells && layers.length) || (layers.includes("video") && layers.length > 1))) window.copies.push(Math.round(performance.now() - t0) + "ms " + cells + " cell + " + layers);
@@ -203,7 +203,7 @@ try {
     links: [...document.querySelectorAll("nav a")].map((a) => (a.getAttribute("href") ?? "none") + (a.ariaCurrent ? ":current" : "")),
     running: document.querySelector("nav").getAnimations({ subtree: true }).length,
   })`;
-  const tops = `JSON.stringify(["h1", ".intro", "main > dl", ".grid", "nav"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)))`;
+  const tops = `JSON.stringify(["h1", "h1 + p", "main > dl", ".grid", "nav"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)))`;
   const homeNav = {
     opacity: "1",
     visibility: "visible",
@@ -311,7 +311,7 @@ try {
   );
   expect("nav reserves its space on home", await run(tops), freshTops);
 
-  const fetched = `[...new Set(performance.getEntriesByType("resource").map((e) => e.name.match(/[\\w-]+-transition|\\/(?:courtyard|essential|google)\\/.*|gem-(?:800|1600)/)?.[0]).filter(Boolean))].sort()`;
+  const fetched = `[...new Set(performance.getEntriesByType("resource").map((e) => e.name.match(/[\\w-]+-transition|\\/(?:courtyard|essential|google)\\/.*|gem(?:-dark)?-(?:800|1600)/)?.[0]).filter(Boolean))].sort()`;
   await view(1470, 800);
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
   await load("/");
@@ -325,7 +325,9 @@ try {
   await sleep(800);
   expect(
     "hovering GEM preloads its page, hero and clip",
-    (await run(fetched)).map((name) => name.replace(/-(800|1600)$/, "-hero")),
+    (await run(fetched)).map((name) =>
+      name.replace(/(-dark)?-(800|1600)$/, "-hero"),
+    ),
     [gem, "gem-hero", "gem-transition"],
   );
   await view(392, 844);
@@ -365,6 +367,20 @@ try {
   );
 
   for (const width of [1470, 392]) {
+    const watchText = `window.arrival = (async () => {
+    while (!document.querySelector("[data-fly=in]")) await new Promise(requestAnimationFrame);
+    const title = document.querySelector("h1").getBoundingClientRect().top;
+    const early = [];
+    let covered = 0, opacity = 0;
+    for (let hero; (hero = document.querySelector("[data-fly=in]")); await new Promise(requestAnimationFrame)) {
+      opacity = +getComputedStyle(document.documentElement, "::view-transition-new(root)").opacity;
+      const leaving = document.getAnimations().some((a) => a.animationName === "leave" && a.playState === "running");
+      if (!leaving && hero.getBoundingClientRect().bottom <= title) continue;
+      covered++;
+      if (opacity > 0) early.push(opacity);
+    }
+    return [covered > 5, early, opacity];
+  })(); 0`;
     await view(width, 844);
     await load("/");
     const turns = await run(
@@ -376,8 +392,15 @@ try {
       await run(sampler);
       for (const selector of [`.grid a[href="${path}"]`, ".home-link"]) {
         await run(`sample(${JSON.stringify(path)})`);
+        if (width < 900 && selector !== ".home-link") await run(watchText);
         await click(selector);
         await sleep(2200);
+        if (width < 900 && selector !== ".home-link")
+          expect(
+            `${path} text waits for the devices to leave at ${width}px`,
+            await run("window.arrival"),
+            [true, [], 1],
+          );
       }
       const tiers = await run(
         `[...new Set(performance.getEntriesByType("resource").filter((e) => e.name.includes("-transition")).map((e) => e.name.includes("-transition-sm")))]`,
@@ -406,6 +429,28 @@ try {
       );
     }
   }
+
+  await load(gem);
+  const pages = await run(
+    `[...document.querySelectorAll("nav div a")].map((a) => a.pathname)`,
+  );
+  for (const scheme of ["light", "dark"]) {
+    await send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-color-scheme", value: scheme }],
+    });
+    for (const path of pages) {
+      await load(path);
+      const [hasDark, src, width] = await run(
+        `(() => { const img = document.querySelector(".render img"); return [img.previousElementSibling !== null, img.currentSrc, img.naturalWidth]; })()`,
+      );
+      expect(
+        `${path} shows its ${scheme} hero`,
+        [src.includes("-dark-"), width > 0],
+        [scheme === "dark" && hasDark, true],
+      );
+    }
+  }
+  await send("Emulation.setEmulatedMedia", { features: [] });
 
   // Verify consistent text styles between Home and Project details on mobile & desktop, plus tap-highlight
   const textStyles = `JSON.stringify(["h1", "p"].map((sel) => { const s = getComputedStyle(document.querySelector(sel)); return [s.fontSize, s.lineHeight, s.fontWeight, s.color]; }))`;
@@ -743,8 +788,8 @@ try {
   await sleep(900);
 
   for (const [scheme, open, closed] of [
-    ["light", "153,153,153", "255,255,255"],
-    ["dark", "8,8,10", "14,14,16"],
+    ["light", "146,146,147", "244,244,245"],
+    ["dark", "13,13,14", "22,22,24"],
   ]) {
     await send("Emulation.setEmulatedMedia", {
       features: [{ name: "prefers-color-scheme", value: scheme }],
@@ -815,7 +860,7 @@ try {
   await click("[role=tab]:nth-child(2)");
   await sleep(300);
 
-  const pulled = `[new DOMMatrix(getComputedStyle(document.querySelector(".popup")).transform).f !== 0, getComputedStyle(document.documentElement).backgroundColor !== "color(srgb 0.6 0.6 0.6)"]`;
+  const pulled = `[new DOMMatrix(getComputedStyle(document.querySelector(".popup")).transform).f !== 0, getComputedStyle(document.documentElement).backgroundColor !== "color(srgb 0.574118 0.574118 0.576471)"]`;
   const short = await drag([200, 300], [200, 360], () => run(pulled));
   await sleep(600);
   expect(
@@ -907,7 +952,7 @@ try {
       await new Promise(requestAnimationFrame);
       return [document.querySelector(".popup").open, getComputedStyle(document.documentElement).backgroundColor];
     })()`),
-    [false, "color(srgb 1 1 1)"],
+    [false, "color(srgb 0.956863 0.956863 0.960784)"],
   );
   await load(gem);
   await run(`{
@@ -1131,14 +1176,24 @@ try {
 
   for (const [width, height] of [
     [392, 844],
-    [375, 667],
+    [402, 714],
+    [375, 553],
     [340, 640],
   ]) {
     await view(width, height);
     const artFirst = `document.querySelector(".media").getBoundingClientRect().bottom <= document.querySelector("h1").getBoundingClientRect().top`;
     await load("/");
-    expect(`art above the name at ${width}px`, await run(artFirst), true);
+    expect(
+      `art above the name at ${width}x${height}`,
+      await run(artFirst),
+      true,
+    );
+    const rows = `[".media", "h1", "h1 + p", "main dl", "nav"].map((s) => document.querySelector(s).getBoundingClientRect().top)`;
+    const rowTop = (selector) =>
+      `document.querySelector("${selector}").getBoundingClientRect().top`;
+    const homeRows = [await run(rows), await run(rowTop("h1 + p + p"))];
     await load(gem);
+    const gemRows = [await run(rows), await run(rowTop(".press"))];
     const paths = await run(
       `[...document.querySelectorAll("nav div a")].map((a) => a.pathname)`,
     );
@@ -1157,7 +1212,12 @@ try {
       );
     }
     expect(
-      `art above the title and one layout on every project at ${width}px`,
+      `home and project rows line up at ${width}x${height}`,
+      homeRows,
+      gemRows,
+    );
+    expect(
+      `art above the title and one layout on every project at ${width}x${height}`,
       layouts,
       layouts.map(() => [true, ...layouts[0].slice(1)]),
     );

@@ -1,0 +1,34 @@
+---
+import type { HTMLAttributes } from "astro/types";
+import type { Renditions } from "../data/renders";
+
+interface Props extends HTMLAttributes<"img"> {
+  class: string;
+  light: Renditions;
+  dark?: Renditions;
+  alt: string;
+}
+
+const { class: name, light, dark, sizes, ...rest } = Astro.props;
+const srcset = (renditions: Renditions) =>
+  renditions.map(({ src, width }) => `${src} ${width}w`).join();
+---
+
+<picture class={name}>
+  {dark && (
+    <source
+      media="(prefers-color-scheme:dark)"
+      srcset={srcset(dark)}
+      sizes={sizes}
+    />
+  )}
+  <img
+    src={light[0].src}
+    srcset={srcset(light)}
+    sizes={sizes}
+    width={light[0].width}
+    height={light[0].height}
+    decoding="async"
+    {...rest}
+  />
+</picture>

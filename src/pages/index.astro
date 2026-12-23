@@ -19,10 +19,8 @@ import { getClip, getDiagram } from "../data/renders";
   </script>
   <main>
     <h1>Steve Della Valentina</h1>
-    <div class="intro">
-      <p>{homeBlurb}</p>
-      <p>Updated December 2026.</p>
-    </div>
+    <p>{homeBlurb}</p>
+    <p>Updated December 2026.</p>
     <dl>
       {socials.map((s) => (
         <div>
@@ -33,29 +31,31 @@ import { getClip, getDiagram } from "../data/renders";
         </div>
       ))}
     </dl>
-    <div class="media grid">
-      {homeProjects.map((p, i) => {
-        const d = getDiagram(p.slug)!;
-        return (
-          <a
-            href={p.path}
-            style={`--name:cell-${i + 1}`}
-            aria-label={`${p.company} ${p.project}`}
-            data-clip={getClip(p.slug)}
-          >
-            <picture class="diagram">
-              <source media="(prefers-color-scheme:dark)" srcset={d.dark} />
-              <img
-                src={d.light}
-                width={d.width}
-                height={d.height}
-                alt=""
-                decoding="async"
-              />
-            </picture>
-          </a>
-        );
-      })}
+    <div class="media">
+      <div class="grid">
+        {homeProjects.map((p, i) => {
+          const d = getDiagram(p.slug)!;
+          return (
+            <a
+              href={p.path}
+              style={`--name:cell-${i + 1}`}
+              aria-label={`${p.company} ${p.project}`}
+              data-clip={getClip(p.slug)}
+            >
+              <picture class="diagram">
+                <source media="(prefers-color-scheme:dark)" srcset={d.dark} />
+                <img
+                  src={d.light}
+                  width={d.width}
+                  height={d.height}
+                  alt=""
+                  decoding="async"
+                />
+              </picture>
+            </a>
+          );
+        })}
+      </div>
     </div>
   </main>
   <Nav />

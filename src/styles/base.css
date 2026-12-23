@@ -25,7 +25,8 @@
 }
 :root {
   color-scheme: light dark;
-  --bg: #fff;
+  --bg: #f4f4f5;
+  --raised: #fff;
   --accent: #1e3a5f;
   --link: #46546a;
   --ink: 0 0 0;
@@ -37,7 +38,8 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0e0e10;
+    --bg: #161618;
+    --raised: #202023;
     --accent: #7da3d8;
     --link: #b0bcce;
     --ink: 255 255 255;
@@ -81,6 +83,9 @@ h1:focus {
 p {
   color: rgb(var(--ink) / 0.6);
 }
+h1 + p {
+  min-height: 3lh;
+}
 a {
   color: inherit;
   text-decoration: none;
@@ -120,17 +125,21 @@ svg {
 img {
   display: block;
 }
+.media {
+  min-height: 0;
+  container-type: size;
+}
 .media,
 .hero,
 [aria-current] {
   --highlight: var(--accent);
 }
-.diagram {
+picture {
   display: block;
   width: 100%;
   height: 100%;
 }
-.diagram img {
+picture img {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -155,6 +164,7 @@ img {
 }
 .list span,
 .press,
+main > p + p,
 dt {
   font-size: 0.78125rem;
   line-height: 1.1875rem;
@@ -225,7 +235,26 @@ main > dl {
 @media (width < 56.25em) {
   .media {
     order: -1;
+    flex: 1;
+    max-height: 22.5rem;
     margin-block: auto;
+  }
+  .panels,
+  main > dl {
+    height: 9.625rem;
+  }
+}
+@media (width < 37.5em) {
+  h1 + p {
+    min-height: 4lh;
+  }
+}
+@media (width < 22.5em) {
+  h1 {
+    min-height: 2lh;
+  }
+  h1 + p {
+    min-height: 5lh;
   }
 }
 @media (width >= 56.25em) {
@@ -236,10 +265,7 @@ main > dl {
     display: grid;
     grid-template-columns: 29.375rem 1fr;
     grid-template-rows:
-      max(0rem, 50dvh - 17.8125rem) auto minmax(2.875rem, auto) minmax(
-        2.875rem,
-        auto
-      )
+      max(0rem, 50dvh - 16.6875rem) auto auto
       1.25rem auto 1fr;
     gap: 0.8125rem 4rem;
   }
@@ -256,15 +282,13 @@ main > dl {
   main > p {
     grid-row: 3;
   }
+  .press,
   main > p + p {
     grid-row: 4;
   }
-  .press {
-    grid-row: 5;
-  }
   .panels,
   main > dl {
-    grid-row: 6;
+    grid-row: 5;
   }
   .list {
     gap: 0.6875rem;
@@ -273,6 +297,7 @@ main > dl {
   }
   .list span,
   .press,
+  main > p + p,
   dt {
     font-size: 0.8125rem;
     line-height: 1.25rem;
