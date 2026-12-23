@@ -4,6 +4,23 @@
   pointer-events: none;
   view-transition-name: art;
 }
+.flight > * {
+  position: fixed;
+  left: var(--left);
+  top: var(--top);
+  width: var(--width);
+  height: var(--height);
+}
+.flight > [data-fly="landed"] {
+  opacity: 0;
+}
+main .art-out {
+  view-transition-name: art-out;
+}
+.grid [data-arriving] {
+  opacity: 0;
+  view-transition-name: none;
+}
 @media (prefers-reduced-motion: no-preference) {
   :root {
     --pause: 0s;

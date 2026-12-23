@@ -239,6 +239,7 @@ try {
     [gem]: "Steve at Essential: GEM Prototype",
     "/google/light-stage": "Steve at Google: Light Stage",
   };
+  const shared = [];
   for (const [label, act, path] of steps) {
     if (label === "home -> gem" || label === "gem -> home")
       await run(`sample(${JSON.stringify(gem)})`);
@@ -256,7 +257,17 @@ try {
       title: titles[path],
       focus: "H1",
     });
+    shared.push(
+      await run(
+        `[...document.querySelectorAll('link[rel="canonical"], meta[property="og:url"]')].map((tag) => new URL(tag.href ?? tag.content).pathname)`,
+      ),
+    );
   }
+  expect(
+    "canonical and preview URLs follow the page",
+    shared,
+    steps.map(([, , path]) => [path, path]),
+  );
   expect(
     "one artwork per frame during both GEM flights",
     await run("window.copies"),
@@ -267,6 +278,25 @@ try {
     (await run("window.videoFrames")).map((frames) => frames > 40),
     [true, true],
   );
+  await load("/");
+  const raced = await run(`(async () => {
+    const slab = "/courtyard/slab";
+    const { decode } = HTMLImageElement.prototype;
+    HTMLImageElement.prototype.decode = async function () {
+      await new Promise((done) => setTimeout(done, 300));
+      return decode.call(this);
+    };
+    document.querySelector('.grid a[href="${gem}"]').click();
+    await new Promise((done) => setTimeout(done, 100));
+    document.querySelector('.grid a[href="' + slab + '"]').click();
+    await new Promise((done) => setTimeout(done, 2500));
+    return [location.pathname, document.querySelector("h1").textContent, document.querySelectorAll(".flight, .hero").length];
+  })()`);
+  expect("the last of two quick clicks wins", raced, [
+    "/courtyard/slab",
+    "Steve at Courtyard: Graded Slab",
+    1,
+  ]);
   const { identifier } = (
     await send("Page.addScriptToEvaluateOnNewDocument", {
       source: `new MutationObserver((records, observer) => { const nav = document.querySelector("nav"); if (nav) { window.parsedNav = getComputedStyle(nav).opacity; observer.disconnect(); } }).observe(document, { childList: true, subtree: true })`,

@@ -12,7 +12,22 @@
   will-change: transform;
 }
 .backdrop {
+  --away: translateX(-1.5%);
+  --shown: 0;
   opacity: 0;
+}
+.stage > .backdrop {
+  animation: fade-from calc(var(--time) * 1.1) linear;
+}
+.lit > .backdrop,
+.backdrop:has(+ [data-fly="back"]) {
+  opacity: 1;
+}
+.lit > .backdrop {
+  animation: enter calc(var(--time) * 2.5) ease-out;
+}
+.backdrop:has(+ .playing[data-fly="back"]) {
+  animation: enter calc(var(--time) * 1.5) ease-out reverse forwards;
 }
 .hero {
   position: relative;
@@ -93,6 +108,13 @@
 .playing[data-fly="back"] > img {
   animation: hand-off calc(var(--time) / 2) ease-in-out;
 }
+.settling > .video {
+  animation: hide calc(var(--time) * 0.4) linear both;
+}
+.settling[data-fly="in"] > img,
+.settling[data-fly="back"] > .diagram {
+  animation: show calc(var(--time) * 0.4) linear both;
+}
 .panels {
   display: grid;
   align-items: start;
@@ -145,6 +167,11 @@ li:not(.visitor) + .visitor {
 @keyframes fly {
   from {
     transform: var(--from);
+  }
+}
+@keyframes fade-from {
+  from {
+    opacity: var(--shown);
   }
 }
 @keyframes hand-off {

@@ -1,22 +1,9 @@
-import { fadeOut } from "./fade";
 import { onHover, opensInline } from "./hover";
+import { allowsMotion, fadeOut, sleep } from "./motion";
+import { fetchText } from "./once";
 
 const PLAY_AT_VISIBLE = 0.6;
 const IMAGE_TIMEOUT_MS = 2500;
-
-const articleCache = new Map<string, Promise<string>>();
-function fetchArticle(link: HTMLAnchorElement): Promise<string> {
-  const path = link.dataset.reader!;
-  let pending = articleCache.get(path);
-  if (!pending) {
-    pending = fetch(path).then((response) =>
-      response.ok ? response.text() : Promise.reject(response.status),
-    );
-    pending.catch(() => articleCache.delete(path));
-    articleCache.set(path, pending);
-  }
-  return pending;
-}
 
 const inView = new WeakSet<Element>();
 const loadedClips = new WeakMap<HTMLVideoElement, Promise<void>>();
@@ -30,10 +17,7 @@ async function loadAsBlob(video: HTMLVideoElement) {
 async function playInView(video: HTMLVideoElement) {
   if (!loadedClips.has(video)) loadedClips.set(video, loadAsBlob(video));
   await loadedClips.get(video);
-  const allowsMotion = matchMedia(
-    "(prefers-reduced-motion: no-preference)",
-  ).matches;
-  if (allowsMotion && inView.has(video)) await video.play();
+  if (allowsMotion() && inView.has(video)) await video.play();
 }
 
 const playVisible = new IntersectionObserver(
@@ -69,10 +53,7 @@ async function loadImages(page: Element, bottom: number) {
     poster.src = media.poster;
     return poster.decode();
   });
-  await Promise.race([
-    Promise.allSettled(decoding),
-    new Promise((done) => setTimeout(done, IMAGE_TIMEOUT_MS)),
-  ]);
+  await Promise.race([Promise.allSettled(decoding), sleep(IMAGE_TIMEOUT_MS)]);
 }
 
 let wanted: HTMLAnchorElement | undefined;
@@ -83,7 +64,7 @@ async function openReader(link: HTMLAnchorElement) {
   const isShown = () => reader.dataset.article === link.dataset.reader;
   if (!reader.open) reader.classList.toggle("full", !opensInline.matches);
   if (!isShown()) {
-    const html = await fetchArticle(link);
+    const html = await fetchText(link.dataset.reader!);
     const page = reader.querySelector(".page")!;
     const next = page.cloneNode() as Element;
     next.classList.add("staged");
