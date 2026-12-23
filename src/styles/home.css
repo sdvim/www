@@ -12,7 +12,6 @@
       var(--cell)
     );
   gap: 1.625rem 1.125rem;
-  margin-top: auto;
 }
 .grid a {
   view-transition-class: cell;

@@ -12,6 +12,8 @@ function isScrolled(target: Element, surface: Element) {
   return false;
 }
 
+export const resetPull = () => root.style.removeProperty("--pull");
+
 export function onPull(surface: HTMLElement, close: () => void) {
   let start: Touch | undefined;
   let isPulling = false;
@@ -60,9 +62,9 @@ export function onPull(surface: HTMLElement, close: () => void) {
     isPulling = false;
     start = undefined;
     surface.classList.remove("pulling");
-    root.style.removeProperty("--pull");
-    if (closes) close();
-    else tintBars();
+    if (closes) return close();
+    resetPull();
+    tintBars();
   };
   surface.addEventListener("touchend", () => release(pull > CLOSE_AT));
   surface.addEventListener("touchcancel", () => release(false));

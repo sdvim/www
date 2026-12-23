@@ -1,11 +1,10 @@
 import { opensInline } from "./hover";
 import { fadeOut } from "./motion";
-import { onPull } from "./pull";
+import { onPull, resetPull } from "./pull";
 import { tintBars } from "./scrim";
 
 export class PopUp extends HTMLElement {
   #dialog!: HTMLDialogElement;
-  #source!: HTMLElement;
   #wanted: HTMLElement | undefined;
   #life = new AbortController();
 
@@ -52,7 +51,6 @@ export class PopUp extends HTMLElement {
   }
 
   set source(source: HTMLElement) {
-    this.#source = source;
     if (this.isOpen && this.#isModal) {
       history.replaceState({ popup: source.id }, "");
     }
@@ -60,6 +58,7 @@ export class PopUp extends HTMLElement {
 
   async show(source: HTMLElement, prepare: () => Promise<void>) {
     this.#wanted = source;
+    resetPull();
     const { pathname } = location;
     const isWanted = () =>
       this.#wanted === source &&
@@ -71,8 +70,7 @@ export class PopUp extends HTMLElement {
     });
     if (!isWanted()) return false;
     if (this.isOpen) return true;
-    this.source = source;
-    this.#aim();
+    this.#aim(source);
     if (opensInline.matches) {
       this.#dialog.open = true;
     } else {
@@ -102,18 +100,19 @@ export class PopUp extends HTMLElement {
     this.#wanted = undefined;
     this.#dialog.classList.remove("staged");
     if (!this.isOpen) return;
-    this.#aim();
     // Safari skips exit transitions on a closed dialog, so fade before closing.
     void fadeOut(this.#dialog, () => {
       this.#dialog.close();
+      this.#dialog.style.transformOrigin = "";
+      resetPull();
       tintBars();
     });
     if (this.#isModal) tintBars();
     if (instantly) document.getAnimations().forEach((a) => a.finish());
   }
 
-  #aim() {
-    const { x, y, width, height } = this.#source.getBoundingClientRect();
+  #aim(source: HTMLElement) {
+    const { x, y, width, height } = source.getBoundingClientRect();
     const { offsetParent, offsetLeft, offsetTop, style } = this.#dialog;
     const origin = offsetParent?.getBoundingClientRect() ?? new DOMRect();
     const left = x + width / 2 - origin.x - offsetLeft;

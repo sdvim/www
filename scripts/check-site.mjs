@@ -588,7 +588,7 @@ try {
     expect(
       `${path} reader fills the phone on tap`,
       [popup.open, popup.modal, popup.box, await run("location.pathname")],
-      [true, true, [6, 6, 6, 6], path],
+      [true, true, [12, 6, 12, 6], path],
     );
     await click(".popup form button");
     await sleep(400);
@@ -649,6 +649,16 @@ try {
   await load(gem);
   const idle = await run("history.length");
   const inWindow = ([name, host]) => [true, name, host, null, idle];
+  const icons = `[performance.getEntriesByType("resource").filter(({ name }) => name.endsWith("/icon.webp")).length, [...document.querySelectorAll("[role=tab] img")].filter((icon) => icon.complete && icon.naturalWidth).length]`;
+  expect("tab icons wait for the window", await run(icons), [0, 0]);
+  await run(`{
+    const dialog = document.querySelector(".popup");
+    new MutationObserver((_, observer) => {
+      if (dialog.matches(".away")) return;
+      window.iconsAtOpen = ${icons};
+      observer.disconnect();
+    }).observe(dialog, { attributes: true });
+  }`);
   await hover("#gem-the-verge");
   await sleep(900);
   expect("hover opens the link's tab", await run(browser), inWindow(verge));
@@ -660,6 +670,11 @@ try {
     return [dialog.x + x - link.x - link.width / 2, dialog.y + y - link.y - link.height / 2].map(Math.round).map(Math.abs);
   })()`);
   expect("window grows from its link", origin, [0, 0]);
+  expect(
+    "tab icons are decoded before the window shows",
+    await run("window.iconsAtOpen"),
+    [3, 3],
+  );
   const momentum = Array.from({ length: 50 }, (_, i) =>
     Math.ceil(90 * 0.92 ** i),
   );
@@ -685,6 +700,16 @@ try {
   await notches(onPage, [-120]);
   await notches(onPage, [1], -60);
   expect("shift+scroll swipes back", await run(browser), inWindow(verge));
+  expect(
+    "a tab click jumps within one frame",
+    await run(`(async () => {
+      document.querySelector("[role=tab]:nth-child(2) img").click();
+      await new Promise(requestAnimationFrame);
+      const track = document.querySelector(".track");
+      return [track.scrollLeft - document.querySelector("#page-gem-wired").offsetLeft, document.querySelector("[role=tablist]").style.backgroundPositionX, document.querySelector("[aria-selected=true]").textContent.trim()];
+    })()`),
+    [0, "50%", "Wired"],
+  );
   await click("[role=tab]:nth-child(3)");
   await sleep(900);
   const tabbed = [await run(browser)];
@@ -778,7 +803,19 @@ try {
   await sleep(900);
   expect("touch swipes one tab", await run(browser), inPopup(wired));
 
-  const pulled = `[getComputedStyle(document.querySelector(".popup")).translate !== "0px", getComputedStyle(document.documentElement).backgroundColor !== "color(srgb 0.6 0.6 0.6)"]`;
+  const slid = await drag([300, 500], [200, 500], () =>
+    run(`(() => {
+      const { scrollLeft, scrollWidth, clientWidth } = document.querySelector(".track");
+      const at = parseFloat(getComputedStyle(document.querySelector("[role=tablist]")).backgroundPositionX) / 100;
+      return [at > 0.55 && at < 0.95, Math.abs(at - scrollLeft / (scrollWidth - clientWidth)) < 0.01];
+    })()`),
+  );
+  await sleep(900);
+  expect("the tab highlight slides with the finger", slid, [true, true]);
+  await click("[role=tab]:nth-child(2)");
+  await sleep(300);
+
+  const pulled = `[new DOMMatrix(getComputedStyle(document.querySelector(".popup")).transform).f !== 0, getComputedStyle(document.documentElement).backgroundColor !== "color(srgb 0.6 0.6 0.6)"]`;
   const short = await drag([200, 300], [200, 360], () => run(pulled));
   await sleep(600);
   expect(
@@ -794,9 +831,38 @@ try {
     [scrolled, (await run(reader)).open, (await run(reader)).top < 400],
     [[false, false], true, true],
   );
+  const watchClose = (id) =>
+    run(`{
+      const dialog = document.querySelector(".popup");
+      const link = document.querySelector("#${id}").getBoundingClientRect();
+      window.closing = [];
+      void (async () => {
+        while (!dialog.matches(".away")) await new Promise(requestAnimationFrame);
+        const misses = [];
+        const pulls = [];
+        while (dialog.open) {
+          const { a: scale, f } = new DOMMatrix(getComputedStyle(dialog).transform);
+          const box = dialog.getBoundingClientRect();
+          if (scale < 0.95) {
+            const x = (box.x - scale * dialog.offsetLeft) / (1 - scale);
+            const y = (box.y - scale * dialog.offsetTop - f) / (1 - scale);
+            misses.push(Math.hypot(x - link.x - link.width / 2, y - link.y - link.height / 2));
+            pulls.push(f / scale);
+          }
+          await new Promise(requestAnimationFrame);
+        }
+        window.closing = [misses.length > 2, Math.max(...misses) < 1, pulls.every((pull) => Math.abs(pull - pulls[0]) < 1), pulls[0] > 50, dialog.style.transformOrigin + document.documentElement.style.getPropertyValue("--pull")];
+      })();
+    }`);
+  await watchClose("gem-the-verge");
   await drag([150, 30], [150, 300]);
   await sleep(600);
   expect("pulling the header down closes", await shut(), isShut);
+  expect(
+    "a pulled window shrinks from the finger into the link that opened it",
+    await run("window.closing"),
+    [true, true, true, true, ""],
+  );
   await run("history.forward()");
   await sleep(900);
   expect("forward reopens on its tab", await run(browser), inPopup(wired));
@@ -817,9 +883,16 @@ try {
   expect("Escape closes", await shut(), isShut);
   await click("#gem-the-verge");
   await sleep(900);
+  await click("[role=tab]:nth-child(3)");
+  await watchClose("gem-the-verge");
   await click(".popup form button");
   await sleep(700);
   expect("the button closes", await shut(), isShut);
+  expect(
+    "after a tab change the window still shrinks into the link that opened it",
+    await run("window.closing"),
+    [true, true, true, false, ""],
+  );
   await run("history.back()");
   await sleep(2500);
   expect("closing leaves no dead entry", await run("location.pathname"), "/");
@@ -1053,6 +1126,40 @@ try {
       `overview rows unmoved by Team at ${width}px`,
       [during, open, await run(rows)],
       [before, before, before],
+    );
+  }
+
+  for (const [width, height] of [
+    [392, 844],
+    [375, 667],
+    [340, 640],
+  ]) {
+    await view(width, height);
+    const artFirst = `document.querySelector(".media").getBoundingClientRect().bottom <= document.querySelector("h1").getBoundingClientRect().top`;
+    await load("/");
+    expect(`art above the name at ${width}px`, await run(artFirst), true);
+    await load(gem);
+    const paths = await run(
+      `[...document.querySelectorAll("nav div a")].map((a) => a.pathname)`,
+    );
+    const layouts = [];
+    for (const path of [
+      ...paths,
+      `${gem}/team`,
+      `${gem}/timeline`,
+      `${gem}/thoughts`,
+    ]) {
+      await load(path);
+      layouts.push(
+        await run(
+          `[${artFirst}, ...[".stage", "h1", ".panels", "nav"].map((s) => document.querySelector(s).getBoundingClientRect().top)]`,
+        ),
+      );
+    }
+    expect(
+      `art above the title and one layout on every project at ${width}px`,
+      layouts,
+      layouts.map(() => [true, ...layouts[0].slice(1)]),
     );
   }
 

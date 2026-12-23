@@ -10,6 +10,7 @@ export class PressBrowser extends HTMLElement {
   #popup!: PopUp;
   #track!: HTMLElement;
   #links!: HTMLAnchorElement[];
+  #strip!: HTMLElement;
   #tabs!: HTMLElement[];
   #pages!: HTMLElement[];
   #active = 0;
@@ -21,6 +22,7 @@ export class PressBrowser extends HTMLElement {
     this.#popup = this.querySelector("pop-up")!;
     this.#track = this.querySelector(".track")!;
     this.#links = [...this.querySelectorAll<HTMLAnchorElement>(".press a")];
+    this.#strip = this.querySelector("[role=tablist]")!;
     this.#tabs = [...this.querySelectorAll<HTMLElement>("[role=tab]")];
     this.#pages = [...this.querySelectorAll<HTMLElement>(".page")];
 
@@ -48,7 +50,7 @@ export class PressBrowser extends HTMLElement {
     const slides = this.#popup.isOpen;
     const prepare = async () => {
       await this.#load(index);
-      await decodeVisible(this.#pages[index]!);
+      await Promise.all([this.#pages[index]!, this.#strip].map(decodeVisible));
     };
     if (!(await this.#popup.show(link, prepare))) return;
     this.#goTo(index, slides ? "auto" : "instant");
@@ -71,7 +73,9 @@ export class PressBrowser extends HTMLElement {
   }
 
   #followScroll() {
-    const { scrollLeft, scrollWidth } = this.#track;
+    const { scrollLeft, scrollWidth, clientWidth } = this.#track;
+    const progress = scrollLeft / (scrollWidth - clientWidth);
+    this.#strip.style.backgroundPositionX = `${progress * 100}%`;
     const index = Math.round((scrollLeft / scrollWidth) * this.#pages.length);
     const link = this.#links[index]!;
     if (index !== this.#active) {
@@ -91,8 +95,8 @@ export class PressBrowser extends HTMLElement {
 
   #onClick(event: MouseEvent) {
     const target = event.target as Element;
-    const tab = this.#tabs.indexOf(target as HTMLElement);
-    if (tab >= 0) this.#goTo(tab);
+    const tab = this.#tabs.indexOf(target.closest<HTMLElement>("[role=tab]")!);
+    if (tab >= 0) this.#goTo(tab, "instant");
     const link = target.closest<HTMLAnchorElement>(".press a");
     if (
       !link ||

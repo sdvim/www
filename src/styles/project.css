@@ -194,10 +194,9 @@ li:not(.visitor) + .visitor {
 }
 @media (width < 56.25em) {
   .stage {
-    flex: 1 1 6.25rem;
+    flex: 1;
     min-height: 0;
     max-height: 16.25rem;
-    margin-top: auto;
     container-type: size;
   }
   .stage > * {
@@ -205,6 +204,12 @@ li:not(.visitor) + .visitor {
   }
   main > p:not(.press) {
     min-height: 3lh;
+  }
+  .panels {
+    height: 9.625rem;
+  }
+  p + .panels {
+    margin-top: 2.8125rem;
   }
 }
 @media (width < 22.5em) {

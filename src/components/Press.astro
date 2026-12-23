@@ -41,9 +41,10 @@ const links = Astro.props.slugs.map((slug) => ({
             </svg>
           </button>
         </form>
-        <div role="tablist">
+        <div role="tablist" style={`--tabs:${links.length}`}>
           {links.map(({ slug, site }) => (
             <button role="tab" aria-controls={`page-${slug}`}>
+              <img src={`/press/${slug}/icon.webp`} alt="" loading="lazy" />
               {site}
             </button>
           ))}
