@@ -32,6 +32,7 @@
   --time: 0.2s;
   --clip: 0.8s;
   --backlight: 0.98;
+  --map-filter: saturate(0.75) brightness(1.04);
   color: #000;
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -48,6 +49,7 @@
     --link: #b0bcce;
     --ink: 255 255 255;
     --backlight: 0.86;
+    --map-filter: invert(1) hue-rotate(180deg) saturate(0.6);
     color: #fff;
   }
   :root:has([role="switch"]) {

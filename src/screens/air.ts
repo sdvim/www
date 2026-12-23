@@ -1,8 +1,13 @@
+import type { Point } from "./map";
+
+export type Station = Point & { name: string; aqi: number };
+
 export type Air = {
   temperature: number;
   weatherCode: number;
   isDay: boolean;
-  aqi: number[];
+  stations: Station[];
+  source: string;
 };
 
 export type Tier = {
@@ -14,15 +19,21 @@ export type Tier = {
   accent: string;
 };
 
+const saltLakeCity = [
+  { name: "Hawthorne", latitude: 40.7335, longitude: -111.8717, aqi: 72 },
+  { name: "Rose Park", latitude: 40.7955, longitude: -111.9309, aqi: 78 },
+  { name: "Red Butte", latitude: 40.7665, longitude: -111.8284, aqi: 64 },
+];
+
 export const renderedAir: Air = {
   temperature: 74,
   weatherCode: 0,
   isDay: true,
-  aqi: [72, 78, 91, 104, 112, 96, 83, 70],
+  stations: saltLakeCity,
+  source: "Simulated",
 };
 
 export const ALERT_ABOVE = 100;
-const HOURS = 8;
 const TIMEOUT_MS = 2_000;
 
 export const tiers: Tier[] = [
@@ -97,14 +108,22 @@ export const placeOnScale = (aqi: number) =>
 export const readScale = (place: number) =>
   Math.round(interpolate(place, SCALE_OFFSETS, SCALE_STOPS));
 
-const SMOKE_CURVE = [1, 1.06, 1.12, 1.08, 0.96, 0.85, 0.76, 0.7];
+const SMOKE_SPREAD = [1, 1.08, 0.9];
 
 export const simulateAir = (air: Air, aqi: number): Air => ({
   ...air,
-  aqi: SMOKE_CURVE.map((share) => Math.min(500, Math.round(aqi * share))),
+  source: "Simulated",
+  stations: (air.stations.length > 1 ? air.stations : saltLakeCity).map(
+    (station, i) => ({
+      ...station,
+      aqi: Math.min(500, Math.round(aqi * SMOKE_SPREAD[i]!)),
+    }),
+  ),
 });
 
 export type Forecast = {
+  place: Point;
+  stations: Station[];
   weather: {
     start: number;
     temperature: number[];
@@ -117,21 +136,26 @@ export type Forecast = {
 const hoursSince = (start: number) =>
   Math.floor((Date.now() / 1000 - start) / 3600);
 
-export function readForecast({ weather, air }: Forecast): Air | undefined {
+export function readForecast(forecast: Forecast): Air | undefined {
+  const { place, stations, weather, air } = forecast;
   const hour = hoursSince(weather.start);
-  const first = hoursSince(air.start);
-  const aqi = air.aqi.slice(first, first + HOURS);
-  if (aqi.length < HOURS || aqi.includes(null)) return;
+  const modelled = air.aqi[hoursSince(air.start)];
+  if (!stations.length && modelled == null) return;
   return {
     temperature: Math.round(weather.temperature[hour]!),
     weatherCode: weather.code[hour]!,
     isDay: weather.isDay[hour] === 1,
-    aqi: aqi as number[],
+    ...(stations.length
+      ? { stations, source: "From airnow.gov" }
+      : {
+          stations: [{ ...place, name: "Near you", aqi: modelled! }],
+          source: "From Open-Meteo",
+        }),
   };
 }
 
 export async function fetchForecast(): Promise<Forecast | undefined> {
-  const response = await fetch("/air", {
+  const response = await fetch("/nearby-air", {
     signal: AbortSignal.timeout(TIMEOUT_MS),
   }).catch(() => undefined);
   if (response?.ok) return response.json();

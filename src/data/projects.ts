@@ -139,7 +139,7 @@ export const projects: Project[] = [
     blurb: [
       "Built with the Assistant team to show ",
       { text: "live local air quality", panel: "sources" },
-      " on Nest Hub’s ambient photo frame. It shipped worldwide during the 2021 wildfire season, with status tiers and voice forecast cards.",
+      " on Nest Hub’s ambient photo frame. It launched in the US during the 2021 wildfire season, with status tiers and voice forecast cards.",
     ],
     press: [
       "nest-hub-aqi-9to5google",
@@ -166,13 +166,22 @@ export const projects: Project[] = [
       {
         about: "Air quality here",
         names: [
+          { text: "AirNow", href: "https://www.airnow.gov/" },
           { text: "CAMS", href: "https://atmosphere.copernicus.eu/" },
-          { text: "Open-Meteo", href: "https://open-meteo.com/" },
         ],
       },
       {
         about: "Weather here",
         names: [{ text: "Open-Meteo", href: "https://open-meteo.com/" }],
+      },
+      {
+        about: "Map here",
+        names: [
+          {
+            text: "OpenStreetMap",
+            href: "https://www.openstreetmap.org/copyright",
+          },
+        ],
       },
     ],
   },

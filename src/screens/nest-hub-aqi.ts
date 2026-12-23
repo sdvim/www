@@ -11,6 +11,7 @@ import {
   type Air,
   type Forecast,
 } from "./air";
+import { drawMap } from "./map";
 import css from "./nest-hub-aqi.css?inline";
 import { weatherIcon } from "./weather-icon";
 import { flipMedia } from "../scripts/light";
@@ -22,7 +23,6 @@ const HANDS_OFF_MS = 10_000;
 const AMBIENT_MS = 6_000;
 const READ_MS = 2_200;
 const TAP_MS = 450;
-const DRAG_STEP_MS = 420;
 const SWIPE_SHARE = 0.25;
 
 const scale = `<span class="scale">${tiers.map(({ color }) => `<i style="background:${color}"></i>`).join("")}</span>`;
@@ -45,17 +45,14 @@ const markup = `
     </button>
   </section>
   <section class="report">
-    <div class="card reading">
+    <div class="reading">
       <button class="back" data-open="ambient"><svg viewBox="0 0 24 24"><path d="M20 12H5m7-7-7 7 7 7"/></svg>Air quality</button>
       <output><b data-text="aqi"></b><strong data-text="tier"></strong></output>
-      <p data-text="advice"></p>
-      <span class="pointer"><b></b></span>${scale}
+      <span class="spot"></span>${scale}
+      <div class="stations"></div>
+      <small data-text="source"></small>
     </div>
-    <div class="card hours">
-      <h2>Next 8 hours</h2>
-      <ol aria-hidden="true"></ol>
-      <input type="range" min="0" max="7" value="0" aria-label="Hour" />
-    </div>
+    <div class="map" aria-hidden="true"><div class="tiles"></div><div class="pins"></div><small>© OpenStreetMap</small></div>
   </section>
   <i class="handle"></i>`;
 
@@ -89,16 +86,6 @@ const formatTime = (now: Date) =>
       hourCycle: usesTwelveHours ? "h12" : "h23",
     })
     .replace(/ .*/u, "");
-
-const formatHour = (now: Date, offset: number) =>
-  offset === 0
-    ? "Now"
-    : new Date(now.getTime() + offset * 3_600_000)
-        .toLocaleTimeString("en-US", {
-          hour: "numeric",
-          hourCycle: usesTwelveHours ? "h12" : "h23",
-        })
-        .replace(/\s/u, " ");
 
 const systemScheme = () => (prefers("color-scheme: dark") ? "dark" : "light");
 
@@ -144,8 +131,9 @@ class NestHubAqi extends HTMLElement {
       (event) => this.#swipe(event),
       { signal },
     );
-    this.#hourInput.addEventListener("input", () => this.#showReading(), {
+    this.#find(".stations").addEventListener("toggle", () => this.#markPin(), {
       signal,
+      capture: true,
     });
     this.#tick();
     this.#ready.then(
@@ -164,10 +152,6 @@ class NestHubAqi extends HTMLElement {
 
   #find = <E extends HTMLElement>(selector: string) =>
     this.#lcd.querySelector<E>(selector)!;
-
-  get #hourInput() {
-    return this.#find<HTMLInputElement>("input");
-  }
 
   #setText(name: string, text: string) {
     for (const element of this.#lcd.querySelectorAll(`[data-text="${name}"]`)) {
@@ -206,7 +190,7 @@ class NestHubAqi extends HTMLElement {
     this.#showAir(air);
     this.#markLive(true);
     this.#slider.querySelector("input")!.valueAsNumber = placeOnScale(
-      air.aqi[0]!,
+      air.stations[0]!.aqi,
     );
     this.#describeSlider();
   }
@@ -224,58 +208,92 @@ class NestHubAqi extends HTMLElement {
   }
 
   #describeSlider() {
-    const aqi = this.#air.aqi[0]!;
+    const { aqi } = this.#air.stations[0]!;
     this.#slider.querySelector("input")!.ariaValueText =
       `${aqi}, ${findTier(aqi).name}`;
   }
 
   #showAir(air: Air) {
     this.#air = air;
-    const now = air.aqi[0]!;
-    this.#lcd.classList.toggle("alerting", now > ALERT_ABOVE);
-    this.#find(".alert").inert = now <= ALERT_ABOVE;
-    this.#find(".badge").textContent = `${now} AQI`;
+    const { aqi } = air.stations[0]!;
+    const { name, color, tint, accent } = findTier(aqi);
+    this.#lcd.classList.toggle("alerting", aqi > ALERT_ABOVE);
+    this.#find(".alert").inert = aqi <= ALERT_ABOVE;
+    this.#find(".badge").textContent = `${aqi} AQI`;
+    this.#setText("aqi", `${aqi}`);
+    this.#setText("tier", name);
+    this.#setText("source", air.source);
     this.#setText("temperature", `${air.temperature}°`);
+    this.#lcd.style.cssText = `--color:${color};--tint:${tint};--accent:${accent};--place:${placeOnScale(aqi)}`;
     this.#find("[data-icon]").innerHTML = weatherIcon(
       air.weatherCode,
       air.isDay,
     );
-    this.#showHours();
-    this.#showReading();
+    this.#showStations();
+    if (this.dataset.view === "report") this.#showMap();
   }
 
-  #showHours() {
-    const now = new Date();
-    const { max } = findTier(Math.max(...this.#air.aqi));
-    this.#find("ol").innerHTML = this.#air.aqi
-      .map(
-        (aqi, i) =>
-          `<li style="--share:${Math.min(aqi / max, 1)};--color:${findTier(aqi).color}"><b>${aqi}</b><i></i>${formatHour(now, i)}</li>`,
-      )
+  #showStations() {
+    const stations = this.#find(".stations");
+    const names = this.#air.stations.map(({ name }) => name);
+    const openName = stations.querySelector("[open] span")?.textContent;
+    const opened = Math.max(0, names.indexOf(openName ?? ""));
+    stations.replaceChildren(
+      ...this.#air.stations.map(({ name, aqi }, i) => {
+        const tier = findTier(aqi);
+        const station = document.createElement("details");
+        station.name = "station";
+        station.style.setProperty("--color", tier.color);
+        station.innerHTML = `<summary><span></span>${tier.name}<b>${aqi}</b></summary><p>${tier.advice}</p>`;
+        station.querySelector("span")!.textContent = name;
+        station.open = i === opened;
+        return station;
+      }),
+    );
+  }
+
+  #showMap() {
+    const { tiles, pins } = drawMap(this.#air.stations);
+    const layer = this.#find(".tiles");
+    const place = tiles[0]!.src + tiles[0]!.x;
+    if (layer.dataset.place !== place) {
+      layer.dataset.place = place;
+      layer.innerHTML = tiles
+        .map(
+          ({ src, x, y }) =>
+            `<img src="${src}" alt="" style="left:${x}px;top:${y}px" />`,
+        )
+        .join("");
+    }
+    this.#find(".pins").innerHTML = pins
+      .map(({ x, y }, i) => {
+        const { aqi } = this.#air.stations[i]!;
+        return `<b style="left:${x}px;top:${y}px;--color:${findTier(aqi).color}">${aqi}</b>`;
+      })
       .join("");
+    this.#markPin();
   }
 
-  #showReading() {
-    const hour = this.#hourInput.valueAsNumber;
-    const aqi = this.#air.aqi[hour]!;
-    const { name, advice, color, tint, accent } = findTier(aqi);
-    this.#setText("aqi", `${aqi}`);
-    this.#setText("tier", name);
-    this.#setText("advice", advice);
-    this.#lcd.style.cssText = `--color:${color};--tint:${tint};--accent:${accent};--place:${placeOnScale(aqi)}`;
-    this.#hourInput.ariaValueText = `${aqi} AQI, ${name}`;
-    this.#find("ol .picked")?.classList.remove("picked");
-    this.#find(`li:nth-child(${hour + 1})`).classList.add("picked");
+  #openStation(position: number) {
+    this.#find<HTMLDetailsElement>(`details:nth-child(${position})`).open =
+      true;
   }
 
-  #pickHour(hour: number) {
-    this.#hourInput.valueAsNumber = hour;
-    this.#showReading();
+  #markPin() {
+    const opened = [...this.#lcd.querySelectorAll("details")].findIndex(
+      ({ open }) => open,
+    );
+    this.#lcd
+      .querySelectorAll(".pins b")
+      .forEach((pin, i) => pin.classList.toggle("picked", i === opened));
   }
 
   #open(view: View) {
     this.dataset.view = view;
-    this.#pickHour(0);
+    if (view === "report") {
+      this.#openStation(1);
+      this.#showMap();
+    }
     this.#find(".ambient").inert = view !== "ambient";
     this.#find(".report").inert = view !== "report";
   }
@@ -287,7 +305,6 @@ class NestHubAqi extends HTMLElement {
     this.#setText("time", formatTime(now));
     if (now.getMinutes() === 0) {
       if (this.#slider.querySelector("[aria-pressed=true]")) this.#showLive();
-      else this.#showHours();
     }
     setTimeout(() => this.#tick(), 60_000 - (now.getTime() % 60_000));
   }
@@ -305,7 +322,6 @@ class NestHubAqi extends HTMLElement {
 
   #swipe(start: PointerEvent) {
     const report = this.#find(".report");
-    if ((start.target as Element).closest("input")) return;
     const { width } = this.#lcd.getBoundingClientRect();
     const share = ({ clientX }: PointerEvent) =>
       Math.max(0, (clientX - start.clientX) / width);
@@ -357,13 +373,12 @@ class NestHubAqi extends HTMLElement {
         this.#finger.remove();
         this.#open("report");
         await wait(READ_MS);
-        for (let hour = 1; hour < this.#air.aqi.length; hour++) {
-          this.#pickHour(hour);
-          this.#find(`li:nth-child(${hour + 1})`).append(this.#finger);
-          await wait(DRAG_STEP_MS);
+        for (let i = 2; i <= this.#air.stations.length; i++) {
+          await press(`details:nth-child(${i}) summary`);
+          this.#finger.remove();
+          this.#openStation(i);
+          await wait(READ_MS);
         }
-        this.#finger.remove();
-        await wait(READ_MS);
         await press(".report");
         this.#open("ambient");
         await wait(TAP_MS);

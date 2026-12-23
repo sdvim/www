@@ -1538,7 +1538,7 @@ try {
   expect(
     "the live screen loads only after the page",
     await run(
-      `performance.getEntriesByType("resource").filter(({ name }) => /nest-hub-aqi-[^/]+js|plate|\\/air$/.test(name)).map(({ startTime }) => startTime >= performance.getEntriesByType("navigation")[0].loadEventEnd)`,
+      `performance.getEntriesByType("resource").filter(({ name }) => /nest-hub-aqi-[^/]+js|plate|\\/nearby-air$/.test(name)).map(({ startTime }) => startTime >= performance.getEntriesByType("navigation")[0].loadEventEnd)`,
     ),
     [true, true, true],
   );
@@ -1611,6 +1611,15 @@ try {
     "the report fills the display",
     await run(`document.querySelector(".lcd").scrollLeft`),
     0,
+  );
+  await click(".stations details:nth-child(2) summary");
+  await sleep(300);
+  expect(
+    "a station opens its advice and its pin",
+    await run(
+      `[[...document.querySelectorAll(".stations details")].map(({ open }) => open), document.querySelector(".pins .picked").textContent === document.querySelector(".stations [open] b").textContent]`,
+    ),
+    [[false, true, false], true],
   );
   await dragMouse(await across(".report", 0.05), await across(".report", 0.6));
   expect("a swipe from the left closes the report", await run(hubState), [
