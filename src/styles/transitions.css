@@ -17,6 +17,14 @@
 main .art-out {
   view-transition-name: art-out;
 }
+/* WebKit flattens perspective inside a snapshot, but keeps it on a named element. */
+.screen-out {
+  view-transition-name: screen-out;
+}
+:root:active-view-transition .screen:not(:has(.screen-out)) {
+  opacity: 0;
+  transition: none;
+}
 .grid [data-arriving] {
   opacity: 0;
   view-transition-name: none;
@@ -76,6 +84,15 @@ main .art-out {
   ::view-transition-group(nav-dock),
   ::view-transition-new(nav-dock) {
     animation: none;
+  }
+  ::view-transition-group(screen-out) {
+    z-index: 1;
+  }
+  ::view-transition-old(screen-out) {
+    animation: hide calc(var(--time) * 1.6) ease-in-out both;
+  }
+  :root:has(.flight)::view-transition-old(screen-out) {
+    animation-duration: calc(var(--time) / 2);
   }
   ::view-transition-new(art) {
     animation: hold 1.5s linear both;

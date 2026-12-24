@@ -169,6 +169,11 @@ try {
       return { inside: 0, outside: 0 };
     })()`);
   };
+  const useDefaultMedia = () =>
+    send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-color-scheme", value: "light" }],
+    });
+  await useDefaultMedia();
   await send("Page.enable");
   await send("Runtime.enable");
 
@@ -429,7 +434,7 @@ try {
       );
     }
   }
-  await send("Emulation.setEmulatedMedia", { features: [] });
+  await useDefaultMedia();
 
   // Verify consistent text styles between Home and Project details on mobile & desktop, plus tap-highlight
   const textStyles = `JSON.stringify(["h1", "p"].map((sel) => { const s = getComputedStyle(document.querySelector(sel)); return [s.fontSize, s.lineHeight, s.fontWeight, s.color]; }))`;
@@ -1098,7 +1103,7 @@ try {
   await send("Fetch.disable");
   await send("Network.setCacheDisabled", { cacheDisabled: false });
   await send("Emulation.setTouchEmulationEnabled", { enabled: false });
-  await send("Emulation.setEmulatedMedia", { features: [] });
+  await useDefaultMedia();
 
   await view(1470, 800);
   await load(gem);
@@ -1167,7 +1172,7 @@ try {
     true,
     false,
   ]);
-  await send("Emulation.setEmulatedMedia", { features: [] });
+  await useDefaultMedia();
   await load(gem);
   await hover("#gem-the-verge");
   await sleep(600);
@@ -1279,7 +1284,7 @@ try {
     ],
     [gem, 0],
   );
-  await send("Emulation.setEmulatedMedia", { features: [] });
+  await useDefaultMedia();
 
   for (const width of [1470, 392]) {
     await view(width, 844);
@@ -1727,6 +1732,20 @@ try {
   );
   await run("localStorage.clear()");
   await load(lookAndTalk);
+  await until(() => run(`!!document.querySelector(".screen.ready")`));
+  await run(`document.querySelector('nav a[href="${hub}"]').click()`);
+  expect(
+    "a page change fades the old screen on its own layer and hides the new one",
+    await until(() =>
+      run(`(() => {
+        const layers = document.getAnimations().map(({ effect }) => effect.pseudoElement);
+        const screen = document.querySelector("nest-hub-aqi-screen");
+        return layers.includes("::view-transition-old(screen-out)") && screen && getComputedStyle(screen).opacity;
+      })()`),
+    ),
+    "0",
+  );
+  await load(lookAndTalk);
   const talk = `(() => {
     const { stage, view } = document.querySelector("look-and-talk-screen").dataset;
     return [stage, view, document.querySelector("[data-text=words]").textContent];
@@ -1765,7 +1784,7 @@ try {
       ),
     );
   }
-  await send("Emulation.setEmulatedMedia", { features: [] });
+  await useDefaultMedia();
   expect("the voice bar follows the theme", plateColours, [
     "rgb(255, 255, 255)",
     "rgb(48, 49, 52)",

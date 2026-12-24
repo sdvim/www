@@ -103,6 +103,8 @@ export async function changePage(
   const flight = await planFlight(oldMain, newMain, fromPage, toPage);
   if (isOver) return;
   flight?.oldArt.classList.add("art-out");
+  const oldScreen = oldMain.querySelector(".lcd");
+  oldScreen?.classList.add("screen-out");
 
   if (hasDock(document) && hasDock(doc)) {
     document.documentElement.dataset.dock = "keep";
@@ -113,6 +115,7 @@ export async function changePage(
   let airborne = undefined as Flight | undefined;
   const transition = document.startViewTransition(() => {
     if (isOver) return;
+    oldScreen?.classList.remove("screen-out");
     swapPage(doc, oldMain, newMain);
     flight?.takeOff();
     airborne = flight;
